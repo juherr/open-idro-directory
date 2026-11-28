@@ -14,7 +14,10 @@ export interface ApiClientOptions {
    * browser. A service binding needs an absolute URL, so SSR passes a placeholder origin.
    */
   baseUrl?: string;
-  /** Covers the whole exchange, body read included. Defaults to 10 000 ms. */
+  /**
+   * Covers the whole exchange, fetcher call and body read included, even when the fetcher
+   * ignores the signal. Defaults to 10 000 ms.
+   */
   timeoutMs?: number;
 }
 
@@ -127,10 +130,14 @@ async function send<T>(
     let response: Response;
     let text: string;
     try {
-      response = await fetcher(url, { method: "GET", headers, signal: controller.signal });
+      // A fetcher may ignore the signal, for the call or for the body stream: race both
+      // against it.
+      response = await Promise.race([
+        fetcher(url, { method: "GET", headers, signal: controller.signal }),
+        aborted.promise,
+      ]);
       const responseHeaders = readHeaders(response.headers);
       if (response.status === 304) return { notModified: true, headers: responseHeaders };
-      // A fetcher may not wire the signal into the body stream: race the read against it.
       text = await Promise.race([response.text(), aborted.promise]);
     } catch (error) {
       throw transportError(error, timedOut, timeoutMs, signal);

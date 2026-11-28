@@ -63,6 +63,19 @@ const deafBodyFetcher: ApiFetcher = async () => {
   return new Response(body, { status: 200 });
 };
 
+/** Never settles and ignores the signal, like a service binding that does not honour it. */
+const deafFetcher: ApiFetcher = () => new Promise<Response>(() => {});
+
+/** Records whether `promise` settled, without awaiting it. */
+function settlement(promise: Promise<unknown>) {
+  let settled = false;
+  promise.then(
+    () => (settled = true),
+    () => (settled = true),
+  );
+  return () => settled;
+}
+
 /** Counts the abort listeners added to and removed from `signal`. */
 function abortListenerBalance(signal: AbortSignal) {
   const added = vi.spyOn(signal, "addEventListener");
@@ -415,6 +428,42 @@ describe("createApiClient timeout and abort", () => {
     caller.abort();
     const error = await pending;
 
+    expect(error.kind).toBe("aborted");
+    expect(vi.getTimerCount()).toBe(0);
+    expect(listenersLeft()).toBe(0);
+  });
+
+  it("times out a fetcher call that ignores the signal", async () => {
+    vi.useFakeTimers();
+    const client = createApiClient({ fetch: deafFetcher, baseUrl: BASE_URL, timeoutMs: 500 });
+    const caller = new AbortController();
+    const listenersLeft = abortListenerBalance(caller.signal);
+
+    const pending = captureError(client.request("/api/v1/stats", { signal: caller.signal }));
+    const settled = settlement(pending);
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(settled()).toBe(true);
+    const error = await pending;
+    expect(error.kind).toBe("timeout");
+    expect(vi.getTimerCount()).toBe(0);
+    expect(listenersLeft()).toBe(0);
+  });
+
+  it("reports a caller abort during a deaf fetcher call as aborted", async () => {
+    vi.useFakeTimers();
+    const client = createApiClient({ fetch: deafFetcher, baseUrl: BASE_URL });
+    const caller = new AbortController();
+    const listenersLeft = abortListenerBalance(caller.signal);
+
+    const pending = captureError(client.request("/api/v1/stats", { signal: caller.signal }));
+    const settled = settlement(pending);
+    await vi.advanceTimersByTimeAsync(100);
+    caller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(settled()).toBe(true);
+    const error = await pending;
     expect(error.kind).toBe("aborted");
     expect(vi.getTimerCount()).toBe(0);
     expect(listenersLeft()).toBe(0);

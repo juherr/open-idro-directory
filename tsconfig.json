@@ -23,5 +23,5 @@
     "vite.config.ts",
     "playwright.config.ts"
   ],
-  "exclude": ["dist", "node_modules"]
+  "exclude": ["dist", "node_modules", "packages/api-client/**"]
 }

@@ -1,4 +1,4 @@
-import { ApiError, parseErrorEnvelope } from "./errors.js";
+import { ApiError, isRecord, parseErrorEnvelope } from "./errors.js";
 
 /**
  * Structural on purpose: the SSR side passes the `API` service binding's `fetch`, the browser
@@ -192,9 +192,27 @@ function parseBody<T>(response: Response, text: string): FreshResult<T> {
     });
   }
 
-  // No runtime validation by design: the payload shape is the API's contract.
-  const { data, meta } = body as { data: T; meta: ResponseMeta };
-  return { notModified: false, data, meta, headers };
+  // The `{ data, meta }` envelope is checked; the `data` payload DTOs are not, their shape is
+  // the API's contract.
+  if (!isEnvelope(body)) {
+    throw new ApiError({
+      kind: "invalid-envelope",
+      message: `The API answered HTTP ${response.status} with a body that is not a { data, meta } envelope.`,
+      status: response.status,
+      requestId: headers.requestId,
+    });
+  }
+  return { notModified: false, data: body.data as T, meta: body.meta, headers };
+}
+
+function isEnvelope(body: unknown): body is { data: unknown; meta: ResponseMeta } {
+  if (!isRecord(body) || !Object.hasOwn(body, "data") || !isRecord(body.meta)) return false;
+  const { datasetReleaseId, generatedAt, schemaVersion } = body.meta;
+  return (
+    typeof datasetReleaseId === "string" &&
+    typeof generatedAt === "string" &&
+    typeof schemaVersion === "string"
+  );
 }
 
 function transportError(

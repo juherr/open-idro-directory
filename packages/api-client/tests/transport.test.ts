@@ -344,6 +344,42 @@ describe("createApiClient errors", () => {
     expect(error.cause).toBeInstanceOf(SyntaxError);
   });
 
+  it.each([
+    ["null", null],
+    ["an empty object", {}],
+    ["an array", [{ data: {}, meta: META }]],
+    ["a body without data", { meta: META }],
+    ["a body without meta", { data: {} }],
+    ["a null meta", { data: {}, meta: null }],
+    ["a meta without generatedAt", { data: {}, meta: { ...META, generatedAt: undefined } }],
+    ["a meta with a non-string schemaVersion", { data: {}, meta: { ...META, schemaVersion: 1 } }],
+    [
+      "a meta with a non-string datasetReleaseId",
+      { data: {}, meta: { ...META, datasetReleaseId: null } },
+    ],
+  ])("raises an invalid-envelope ApiError on a 2xx JSON body that is %s", async (_label, body) => {
+    const { fetcher } = recordingFetcher(() =>
+      jsonResponse(body, 200, { "X-Request-Id": "req-envelope" }),
+    );
+    const client = createApiClient({ fetch: fetcher, baseUrl: BASE_URL });
+
+    const error = await captureError(client.request("/api/v1/stats"));
+
+    expect(error.kind).toBe("invalid-envelope");
+    expect(error.status).toBe(200);
+    expect(error.requestId).toBe("req-envelope");
+    expect(error.envelope).toBeUndefined();
+  });
+
+  it("accepts a null data inside a valid envelope", async () => {
+    const { fetcher } = recordingFetcher(() => jsonResponse({ data: null, meta: META }));
+    const client = createApiClient({ fetch: fetcher, baseUrl: BASE_URL });
+
+    const result = await client.request("/api/v1/stats");
+
+    expect(result).toMatchObject({ notModified: false, data: null, meta: META });
+  });
+
   it("raises a network ApiError when the fetcher rejects", async () => {
     const failure = new TypeError("fetch failed");
     const fetcher: ApiFetcher = async () => {

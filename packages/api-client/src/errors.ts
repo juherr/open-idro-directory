@@ -4,9 +4,17 @@
  * - `network`: the fetcher rejected (DNS, connection, service binding failure);
  * - `timeout`: the client's own deadline elapsed before the body was read;
  * - `aborted`: the caller's signal aborted the request;
- * - `invalid-json`: a 2xx answer whose body is not JSON.
+ * - `invalid-json`: a 2xx answer whose body is not JSON;
+ * - `invalid-envelope`: a 2xx JSON answer that is not a `{ data, meta }` envelope with a
+ *   string `datasetReleaseId`, `generatedAt` and `schemaVersion` in `meta`.
  */
-export type ApiErrorKind = "http" | "network" | "timeout" | "aborted" | "invalid-json";
+export type ApiErrorKind =
+  | "http"
+  | "network"
+  | "timeout"
+  | "aborted"
+  | "invalid-json"
+  | "invalid-envelope";
 
 /** The API error envelope body, `{ error: ApiErrorEnvelope }` (see `apps/api/src/http/errors.ts`). */
 export interface ApiErrorEnvelope {
@@ -55,6 +63,7 @@ export function parseErrorEnvelope(body: unknown): ApiErrorEnvelope | undefined 
     : { code, message, details, requestId };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+/** A plain object: not `null`, not an array. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

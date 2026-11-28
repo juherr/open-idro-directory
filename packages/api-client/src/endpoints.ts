@@ -131,9 +131,10 @@ export function createDirectoryApi(client: ApiClient): DirectoryApi {
   };
 }
 
-/** Keeps only the parameters the endpoint declares, so the table is the whole contract. */
+/**
+ * Keeps only the parameters the endpoint declares, so the table is the whole contract;
+ * `queryString` drops the `undefined` ones.
+ */
 function declaredQuery(endpoint: EndpointDefinition, query: Record<string, QueryValue>) {
-  return Object.fromEntries(
-    endpoint.query.filter((name) => query[name] !== undefined).map((name) => [name, query[name]]),
-  );
+  return Object.fromEntries(endpoint.query.map((name) => [name, query[name]]));
 }

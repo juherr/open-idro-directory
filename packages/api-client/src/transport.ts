@@ -88,7 +88,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 }
 
 /** Sorted keys, `undefined` dropped, values form-encoded; empty string when nothing is left. */
-export function queryString(query: Record<string, QueryValue> | undefined): string {
+function queryString(query: Record<string, QueryValue> | undefined): string {
   if (!query) return "";
   const params = new URLSearchParams();
   for (const key of Object.keys(query).sort()) {
@@ -128,6 +128,7 @@ async function send<T>(
   const aborted = rejectOnAbort(controller.signal);
   try {
     let response: Response;
+    let responseHeaders: ResponseHeaders;
     let text: string;
     try {
       // A fetcher may ignore the signal, for the call or for the body stream: race both
@@ -136,13 +137,13 @@ async function send<T>(
         fetcher(url, { method: "GET", headers, signal: controller.signal }),
         aborted.promise,
       ]);
-      const responseHeaders = readHeaders(response.headers);
+      responseHeaders = readHeaders(response.headers);
       if (response.status === 304) return { notModified: true, headers: responseHeaders };
       text = await Promise.race([response.text(), aborted.promise]);
     } catch (error) {
       throw transportError(error, timedOut, timeoutMs, signal);
     }
-    return parseBody<T>(response, text);
+    return parseBody<T>(response, responseHeaders, text);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", forwardAbort);
@@ -162,8 +163,7 @@ function rejectOnAbort(signal: AbortSignal) {
   return { promise, dispose: () => signal.removeEventListener("abort", onAbort) };
 }
 
-function parseBody<T>(response: Response, text: string): FreshResult<T> {
-  const headers = readHeaders(response.headers);
+function parseBody<T>(response: Response, headers: ResponseHeaders, text: string): FreshResult<T> {
   let body: unknown;
   let parseError: unknown;
   try {

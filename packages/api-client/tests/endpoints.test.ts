@@ -1,27 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  ENDPOINTS,
-  createApiClient,
-  createDirectoryApi,
-  endpointPath,
-  type ApiFetcher,
-} from "../src/index.js";
-
-const BASE_URL = "https://api.internal";
-
-const META = {
-  datasetReleaseId: "release-1",
-  generatedAt: "2026-11-01T00:00:00.000Z",
-  schemaVersion: "1.4.0",
-};
+import { ENDPOINTS, createApiClient, createDirectoryApi, endpointPath } from "../src/index.js";
+import { BASE_URL, META, recordingFetcher } from "./support/fixtures.js";
 
 function recordingApi() {
-  const calls: Array<{ url: string; init: RequestInit | undefined }> = [];
-  const fetcher: ApiFetcher = async (input, init) => {
-    calls.push({ url: input instanceof Request ? input.url : input.toString(), init });
-    return Response.json({ data: { ok: true }, meta: META });
-  };
+  const { calls, fetcher } = recordingFetcher(() =>
+    Response.json({ data: { ok: true }, meta: META }),
+  );
   const api = createDirectoryApi(createApiClient({ fetch: fetcher, baseUrl: BASE_URL }));
   return { api, calls };
 }

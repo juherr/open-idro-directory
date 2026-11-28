@@ -1,36 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, createApiClient, type ApiFetcher } from "../src/index.js";
-
-const BASE_URL = "https://api.internal";
-
-const META = {
-  datasetReleaseId: "release-1",
-  generatedAt: "2026-11-01T00:00:00.000Z",
-  schemaVersion: "1.4.0",
-};
-
-interface RecordedCall {
-  url: string;
-  init: RequestInit | undefined;
-}
-
-function recordingFetcher(respond: (call: RecordedCall) => Response | Promise<Response>) {
-  const calls: RecordedCall[] = [];
-  const fetcher: ApiFetcher = async (input, init) => {
-    const call = { url: input instanceof Request ? input.url : input.toString(), init };
-    calls.push(call);
-    return respond(call);
-  };
-  return { calls, fetcher };
-}
-
-function jsonResponse(body: unknown, status = 200, headers: Record<string, string> = {}) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json", ...headers },
-  });
-}
+import { BASE_URL, META, jsonResponse, recordingFetcher } from "./support/fixtures.js";
 
 /** Never settles on its own: rejects with the signal's reason once it aborts. */
 const hangingFetcher: ApiFetcher = (_input, init) =>

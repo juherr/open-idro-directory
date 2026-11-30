@@ -156,7 +156,7 @@ const en = {
     generated: (timestamp: string) => `Dataset generated ${timestamp}.`,
   },
   // The client replaces the `data-i18n` texts with the same keys of
-  // EXPLORER_COPY in public/explorer.js, in the language of <html lang>.
+  // EXPLORER_COPY in public/explorer-copy.js, in the language of <html lang>.
   search: {
     title: "Search identifiers",
     scope: "Every search is limited to",

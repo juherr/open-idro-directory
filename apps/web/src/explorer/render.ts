@@ -244,6 +244,10 @@ export function contextLabelHtml(
     `${copy.context} ${separator} ${explorerCountryCount(countryCount, lang)}`,
   );
   if (!country) return label;
-  const name = escapeHtml(countryName(country, lang));
-  return `${label} ${separator} ${linkOrName(countryPagePath(country, lang), name)}`;
+  return `${label} ${separator} ${countryLinkHtml(country, lang)}`;
+}
+
+/** The country's name in `lang`, linked to its page when the code is valid. */
+export function countryLinkHtml(code: string, lang: Lang): string {
+  return linkOrName(countryPagePath(code, lang), escapeHtml(countryName(code, lang)));
 }

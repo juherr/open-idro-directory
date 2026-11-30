@@ -13,6 +13,7 @@ import {
   onLanguageChange,
 } from "../i18n/client.ts";
 import { COUNTRY_CODES } from "../i18n/shared.ts";
+import { copyText } from "./clipboard.ts";
 import { explorerCopy } from "./copy.ts";
 import { createExplorerSearchScope, explorerLanguage, readExplorerScope } from "./core.ts";
 import {
@@ -220,11 +221,11 @@ export function mountExplorer(root: HTMLElement): void {
     renderApiLine(search.view());
   });
   byId("copy-request")?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(`${location.origin}${search.view().apiPath}`);
-    } catch {
-      // The clipboard can be unavailable in non-secure local contexts.
-    }
+    const done = await copyText(
+      (text) => navigator.clipboard.writeText(text),
+      `${location.origin}${search.view().apiPath}`,
+    );
+    if (!done) return;
     copied = true;
     renderApiLine(search.view());
     setTimeout(() => {

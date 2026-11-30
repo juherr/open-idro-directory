@@ -6,7 +6,9 @@
 //     [--astro-assets-dir <dir>]
 //
 // `--expect=legacy`: the pages come from apps/api (before the cutover, or
-// after a rollback). `--expect=astro`: they come from apps/web.
+// after a rollback). `--expect=astro`: they come from apps/web, and the
+// `/countries/fr/` canonical and `hreflang` links are on https://idro.juherr.dev
+// whatever the base URL, a workers.dev preview included.
 // `--allow-proxy`: the API paths may go through the web Worker's proxy, as on
 // workers.dev; without it, a response carrying the proxy marker fails. With
 // --expect=astro it also skips the legacy scripts, which only the production
@@ -72,6 +74,14 @@ export const PROXY_MARKER_VALUE = "web";
  * once both are merged.
  */
 export const ASTRO_HTML_CACHE_CONTROL = "public, max-age=0, must-revalidate";
+
+/**
+ * `siteOrigin` of apps/web/src/site.ts: the Astro pages publish their
+ * canonical and `hreflang` URLs on it whatever host serves them, a
+ * `workers.dev` preview included. Spelled out, so a change of the published
+ * origin fails here too.
+ */
+export const ASTRO_SITE_ORIGIN = "https://idro.juherr.dev";
 
 /** The scripts the API keeps for cached legacy pages until #144. */
 export const LEGACY_SCRIPTS = [
@@ -181,6 +191,44 @@ function htmlPage(options: SmokeOptions, path: string, extra?: (r: Snapshot) => 
   } satisfies SmokeCheck;
 }
 
+/** The attributes of each `<link>` tag of `html`, names lowercased. */
+function linkTags(html: string): Record<string, string>[] {
+  return [...html.matchAll(/<link\b([^>]*)>/gi)].map(([, attributes]) =>
+    Object.fromEntries(
+      [...attributes!.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map(
+        ([, name, double, single]) => [
+          name!.toLowerCase(),
+          (double ?? single)!.replace(/&amp;/g, "&"),
+        ],
+      ),
+    ),
+  );
+}
+
+/**
+ * The canonical link of the English `/countries/fr/` page and its `hreflang`
+ * alternates, each exactly on the published site origin.
+ */
+function countrySeoLinks(response: Snapshot): string[] {
+  const english = `${ASTRO_SITE_ORIGIN}/countries/fr/`;
+  const links = linkTags(response.body);
+  const expected: [string, string | undefined, string][] = [
+    ["canonical", links.find((link) => link.rel === "canonical")?.href, english],
+    ...(["en", "fr", "x-default"] as const).map((lang): [string, string | undefined, string] => [
+      `hreflang ${lang}`,
+      links.find((link) => link.rel === "alternate" && link.hreflang === lang)?.href,
+      lang === "fr" ? `${english}?lang=fr` : english,
+    ]),
+  ];
+  return expected
+    .filter(([, found, want]) => found !== want)
+    .map(([what, found, want]) =>
+      found === undefined
+        ? `${what} missing, expected "${want}"`
+        : `${what} "${found}", expected "${want}"`,
+    );
+}
+
 function staticFile(path: string, contentType: string): SmokeCheck {
   return {
     method: "GET",
@@ -266,17 +314,22 @@ function items(body: string, { atMost }: { atMost?: number } = {}): string[] {
 
 /** Every check, in report order, for the frontend the run expects. */
 export function smokeChecks(options: SmokeOptions): SmokeCheck[] {
-  const countryCacheControl = (response: Snapshot): string[] => {
+  // Only the Astro page is held to these: the legacy one revalidates hourly
+  // and builds its URLs on the request origin.
+  const astroCountryPage = (response: Snapshot): string[] => {
     if (options.expect !== "astro") return [];
     const value = response.headers.get("Cache-Control");
-    return value === ASTRO_HTML_CACHE_CONTROL
-      ? []
-      : [`Cache-Control "${value ?? ""}", expected "${ASTRO_HTML_CACHE_CONTROL}"`];
+    return [
+      ...(value === ASTRO_HTML_CACHE_CONTROL
+        ? []
+        : [`Cache-Control "${value ?? ""}", expected "${ASTRO_HTML_CACHE_CONTROL}"`]),
+      ...countrySeoLinks(response),
+    ];
   };
   return [
     htmlPage(options, "/"),
     htmlPage(options, "/explore/"),
-    htmlPage(options, "/countries/fr/", countryCacheControl),
+    htmlPage(options, "/countries/fr/", astroCountryPage),
     {
       method: "GET",
       path: "/countries/FR",

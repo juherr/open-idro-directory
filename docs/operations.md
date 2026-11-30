@@ -198,7 +198,11 @@ the API through its service binding. `--astro-assets-dir` names the `_astro`
 directory of the build just deployed (`apps/web/dist/client/_astro`): the
 first `.js` or `.css` file by name must answer `200`, with `Cache-Control`
 containing `immutable` and a JavaScript or CSS content type. A directory with
-no such file is a usage error.
+no such file is a usage error. With `--expect=astro`, on the preview as in
+production, the `/countries/fr/` canonical must be exactly
+`https://idro.juherr.dev/countries/fr/` and its `hreflang` alternates must
+share that origin and path: the website never publishes its own
+`workers.dev` origin.
 
 ### Deployment order
 

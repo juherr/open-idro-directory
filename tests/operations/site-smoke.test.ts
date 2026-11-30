@@ -28,9 +28,22 @@ const legacyPage = '<script src="/shared.js"></script><script src="/explorer.js"
 const html = { "Content-Type": "text/html; charset=utf-8" };
 const json = { "Content-Type": "application/json; charset=utf-8" };
 
+/** The SEO links of a country page, all on `origin`. */
+function countryHeadLinks(origin: string): string {
+  return [
+    `<link rel="canonical" href="${origin}/countries/fr/">`,
+    `<link rel="alternate" hreflang="en" href="${origin}/countries/fr/">`,
+    `<link rel="alternate" hreflang="fr" href="${origin}/countries/fr/?lang=fr">`,
+    `<link rel="alternate" hreflang="x-default" href="${origin}/countries/fr/">`,
+  ].join("");
+}
+
 /** A healthy site serving the given frontend, as production answers. */
 function healthySite(frontend: Frontend): Record<string, Canned> {
   const page = frontend === "astro" ? astroPage : legacyPage;
+  // Legacy renders the request origin; only Astro is held to the published one.
+  const countryPage =
+    countryHeadLinks(frontend === "astro" ? "https://idro.juherr.dev" : BASE) + page;
   const countryCacheControl =
     frontend === "astro" ? ASTRO_HTML_CACHE_CONTROL : "public, max-age=3600";
   const script = { headers: { "Content-Type": "text/javascript" }, body: "export {};" };
@@ -39,7 +52,7 @@ function healthySite(frontend: Frontend): Record<string, Canned> {
     "GET /explore/": { headers: html, body: page },
     "GET /countries/fr/": {
       headers: { ...html, "Cache-Control": countryCacheControl },
-      body: page,
+      body: countryPage,
     },
     "GET /countries/FR": { status: 301, headers: { Location: `${BASE}/countries/fr/` } },
     "GET /countries/zz/": { status: 404, headers: { ...html, "Cache-Control": "no-store" } },
@@ -272,7 +285,81 @@ describe("runSmoke", () => {
       "GET /countries/fr/": [
         "rendered by legacy, expected astro",
         `Cache-Control "public, max-age=3600", expected "${ASTRO_HTML_CACHE_CONTROL}"`,
+        `canonical "${BASE}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
+        `hreflang en "${BASE}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
+        `hreflang fr "${BASE}/countries/fr/?lang=fr", expected "https://idro.juherr.dev/countries/fr/?lang=fr"`,
+        `hreflang x-default "${BASE}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
       ],
+    });
+  });
+
+  describe("the SEO links of an Astro country page", () => {
+    const preview = "https://open-idro-directory-web.example.workers.dev";
+    const withCountryBody = (body: string) => ({
+      ...healthySite("astro"),
+      "GET /countries/fr/": {
+        headers: { ...html, "Cache-Control": ASTRO_HTML_CACHE_CONTROL },
+        body: body + astroPage,
+      },
+    });
+    const countryProblems = async (body: string, opts = options("astro", true)) =>
+      (await failures(withCountryBody(body), opts))["GET /countries/fr/"];
+
+    it("fails a canonical and alternates published on a preview origin", async () => {
+      expect(await countryProblems(countryHeadLinks(preview))).toEqual([
+        `canonical "${preview}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
+        `hreflang en "${preview}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
+        `hreflang fr "${preview}/countries/fr/?lang=fr", expected "https://idro.juherr.dev/countries/fr/?lang=fr"`,
+        `hreflang x-default "${preview}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
+      ]);
+    });
+
+    it("fails a canonical on plain http or another path", async () => {
+      const links = countryHeadLinks("https://idro.juherr.dev");
+      expect(
+        await countryProblems(links.replace('canonical" href="https:', 'canonical" href="http:')),
+      ).toEqual([
+        'canonical "http://idro.juherr.dev/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"',
+      ]);
+      expect(
+        await countryProblems(
+          links.replace(
+            'hreflang="fr" href="https://idro.juherr.dev/countries/fr/',
+            'hreflang="fr" href="https://idro.juherr.dev/countries/de/',
+          ),
+        ),
+      ).toEqual([
+        'hreflang fr "https://idro.juherr.dev/countries/de/?lang=fr", expected "https://idro.juherr.dev/countries/fr/?lang=fr"',
+      ]);
+    });
+
+    it("fails a page without its canonical or an alternate", async () => {
+      expect(await countryProblems(astroPage)).toEqual([
+        'canonical missing, expected "https://idro.juherr.dev/countries/fr/"',
+        'hreflang en missing, expected "https://idro.juherr.dev/countries/fr/"',
+        'hreflang fr missing, expected "https://idro.juherr.dev/countries/fr/?lang=fr"',
+        'hreflang x-default missing, expected "https://idro.juherr.dev/countries/fr/"',
+      ]);
+    });
+
+    it("reads the links whatever the attribute order and quoting", async () => {
+      const body =
+        "<link href='https://idro.juherr.dev/countries/fr/' rel='canonical' />" +
+        '<link href="https://idro.juherr.dev/countries/fr/" hreflang="en" rel="alternate">' +
+        '<link hreflang="fr" rel="alternate" href="https://idro.juherr.dev/countries/fr/?lang=fr">' +
+        '<link rel="alternate" href="https://idro.juherr.dev/countries/fr/" hreflang="x-default">';
+      expect(await countryProblems(body)).toBeUndefined();
+    });
+
+    it("is not checked on a legacy site, which renders the request origin", async () => {
+      const site = {
+        ...healthySite("legacy"),
+        "GET /countries/fr/": {
+          headers: { ...html, "Cache-Control": "public, max-age=3600" },
+          body: countryHeadLinks(preview) + legacyPage,
+        },
+      };
+      expect(await failures(site, options("legacy"))).toEqual({});
     });
   });
 

@@ -3,12 +3,16 @@ import { LEGACY_TRANSITION_SCRIPTS } from "../../operations/route-table.js";
 import { transitionPorts, upstreamFor } from "./routing.js";
 
 describe("upstreamFor", () => {
-  it.each(["/", "/explore/", "/countries/fr/", "/_astro/page.js", "/api/v1/health", "/shared.js"])(
+  it.each(["/", "/explore/", "/countries/fr/", "/api/v1/health", "/shared.js"])(
     "sends %s to the legacy server before the cutover",
     (path) => {
       expect(upstreamFor(path, { phase: "legacy", build: "a" })).toBe("legacy");
     },
   );
+
+  it("sends /_astro/* to the deployed build before the cutover too", () => {
+    expect(upstreamFor("/_astro/page.js", { phase: "legacy", build: "b" })).toBe("astro-b");
+  });
 
   it.each([
     ["/", "astro-a"],

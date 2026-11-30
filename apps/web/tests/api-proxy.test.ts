@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { handleApiProxyRoute, isApiProxyPath, proxyToApi } from "../src/proxy/api-proxy.ts";
+import {
+  PROXY_MARKER_HEADER,
+  PROXY_MARKER_VALUE,
+  handleApiProxyRoute,
+  isApiProxyPath,
+  proxyToApi,
+} from "../src/proxy/api-proxy.ts";
 
 const origin = "https://web.example.test";
 
@@ -65,8 +71,46 @@ describe("handleApiProxyRoute", () => {
       expect(response.status).toBe(404);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
       expect(response.headers.has("ETag")).toBe(false);
+      expect(response.headers.get(PROXY_MARKER_HEADER)).toBe(PROXY_MARKER_VALUE);
     },
   );
+});
+
+describe("the proxy marker", () => {
+  it("is X-Open-Idro-Proxy: web, the header the site smoke test looks for", () => {
+    expect([PROXY_MARKER_HEADER, PROXY_MARKER_VALUE]).toEqual(["X-Open-Idro-Proxy", "web"]);
+  });
+
+  it("marks a proxied response, so production can prove the API bypasses the website", async () => {
+    const { api } = apiStub(() => Response.json({ status: "ok" }));
+
+    const response = await handleApiProxyRoute(new Request(`${origin}/api/v1/health`), api);
+
+    expect(response.headers.get(PROXY_MARKER_HEADER)).toBe(PROXY_MARKER_VALUE);
+    expect(await response.json()).toEqual({ status: "ok" });
+  });
+
+  it("marks a 304 without giving it a body", async () => {
+    const { api } = apiStub(() => new Response(null, { status: 304, headers: { ETag: '"a"' } }));
+
+    const response = await proxyToApi(new Request(`${origin}/api/v1/dataset`), api);
+
+    expect(response.status).toBe(304);
+    expect(response.body).toBeNull();
+    expect(response.headers.get(PROXY_MARKER_HEADER)).toBe(PROXY_MARKER_VALUE);
+  });
+
+  it("marks the website's own 502 on an API path", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { api } = apiStub(() => {
+      throw new Error("binding down");
+    });
+
+    const response = await proxyToApi(new Request(`${origin}/api/v1`), api);
+
+    expect(response.status).toBe(502);
+    expect(response.headers.get(PROXY_MARKER_HEADER)).toBe(PROXY_MARKER_VALUE);
+  });
 });
 
 describe("proxyToApi", () => {
@@ -122,7 +166,7 @@ describe("proxyToApi", () => {
     expect(response.headers.get("Location")).toBe("/api/v1/countries/fr");
   });
 
-  it("returns the API's status, headers and body unchanged and adds none", async () => {
+  it("returns the API's status, headers and body unchanged and adds only the marker", async () => {
     const apiHeaders = {
       "Content-Type": "application/json; charset=utf-8",
       ETag: '"release-1"',
@@ -138,7 +182,7 @@ describe("proxyToApi", () => {
 
     expect(response.status).toBe(404);
     expect(Object.fromEntries(response.headers)).toEqual(
-      Object.fromEntries(new Headers(apiHeaders)),
+      Object.fromEntries(new Headers({ ...apiHeaders, [PROXY_MARKER_HEADER]: PROXY_MARKER_VALUE })),
     );
     expect(await response.text()).toBe('{"error":"nope"}');
   });

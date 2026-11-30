@@ -115,9 +115,14 @@ must-revalidate"`, the Workers static assets default the prerendered `/` and
   production strips HTML ETags (#164) no `304` is possible, so each view is also
   a full `200` body.
 - Keeping the old `/_astro/*` assets online instead, so that long-lived HTML
-  stays valid, was rejected: a Workers deployment serves only its own assets, so
-  it would need a store outside the build with a retention and cleanup policy,
-  and the old HTML would still show an old dataset release for up to an hour.
+  stays valid, was rejected: it would need a store outside the build with a
+  retention and cleanup policy, and the old HTML would still show an old
+  dataset release for up to an hour. A version only serves the assets of its
+  own manifest: "Uploading a file does not add it to other versions'
+  manifests." ([Version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)).
+  Observed on the `workers.dev` preview: the previous build's `/_astro/*`
+  answered `404` after a redeploy. The same mechanism causes the version skew
+  listed under Consequences.
 - Legacy-script window: a legacy country page may be reused for up to 25 h
   after the cutover (`max-age=3600, stale-while-revalidate=86400`) and loads
   `/shared.js`, `/explorer.js`, `/explorer-core.js` and `/explorer-copy.js`,
@@ -133,35 +138,118 @@ must-revalidate"`, the Workers static assets default the prerendered `/` and
 Applied in #143, not before:
 
 - The API keeps its custom domain `idro.juherr.dev`.
-- The web Worker gets the route `idro.juherr.dev/*`.
+- The web Worker gets the route `idro.juherr.dev/_astro/*` before the
+  cutover. The legacy pages never request `/_astro/`, so production traffic
+  does not change; its first deploy shows on the real platform that a route
+  wins over the API's Custom Domain; and at the cutover, a location that
+  already serves Astro HTML while another still sends `/*` to the API finds
+  the hashed assets on the web Worker anyway.
+- The web Worker gets the route `idro.juherr.dev/*`, in a cutover change of
+  its own.
 - The API gets the more specific routes `idro.juherr.dev/api/*`,
-  `idro.juherr.dev/docs` and `idro.juherr.dev/openapi.json`.
+  `idro.juherr.dev/docs` and `idro.juherr.dev/openapi.json`, plus exact routes
+  for the four scripts a cached legacy country page loads (`/shared.js`,
+  `/explorer.js`, `/explorer-core.js`, `/explorer-copy.js`) until #144.
+
+`tests/operations/route-table.ts` lists these routes, and
+`tests/operations/wrangler-routes.test.ts` checks both `wrangler.jsonc` files
+against it.
 
 Cloudflare states that routes "take precedence if configured on the same
 hostname" as a custom domain, and that "the most specific route pattern wins"
 ([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)).
+The same page states: "Route pattern matching considers the entire request
+URL, including the query parameter string.", and that a pattern must end with
+a wildcard to match URLs with query parameters. `routeOwner` in
+`tests/operations/route-table.ts` matches the path with its query the same
+way.
 
 Consequences of this split:
 
 - API traffic gains no hop and does not depend on the web Worker: a web outage
-  never takes the API down.
+  never takes the API down. Exception, after the cutover: a query string on an
+  exact route (`/docs?...`, `/openapi.json?...`) misses that route and reaches
+  the web Worker, whose proxy forwards it to the API through the binding, so
+  it is still served but depends on the web Worker. A legacy script with a
+  query (`/shared.js?...`, `/explorer.js?...`, `/explorer-core.js?...`,
+  `/explorer-copy.js?...`) reaches the web Worker too, which does not serve it
+  (404). This limitation is accepted, not fixed: no legacy document requests
+  these scripts with a query (`docs/operations.md`, "Checks after the cutover"). `/api/*` ends
+  with a wildcard and keeps every `/api/` URL. Before the cutover nothing
+  changes: the API's Custom Domain answers every path but `/_astro/*`.
 - Rollback = delete the web `/*` route. The API serves the legacy frontend from
   `apps/api/public` again, with no API redeploy. The legacy frontend therefore
-  stays in `apps/api` until the rollback window closes (#144).
+  stays in `apps/api` until the rollback window closes (#144). The
+  `/_astro/*` route stays attached after a rollback; it is harmless, since the
+  legacy pages never request `/_astro/`.
+- Deploys add routes and never remove any. The deploy token holds Workers
+  Routes: Edit on the zone `juherr.dev` only, not on All zones, so Wrangler
+  4.169 cannot replace the script's route set
+  (`PUT /accounts/<account>/workers/scripts/<script>/routes`) and falls back
+  to adding routes one by one through `POST /zones/<zone>/workers/routes`,
+  never deleting any; it also skips the route call when the configuration has
+  no zone route. Rollback is therefore always the explicit deletion of the
+  `/*` route (dashboard, or `GET` then `DELETE /zones/<zone>/workers/routes`),
+  then the `--expect=legacy` site smoke test, then the revert of the cutover
+  commit. The same holds in #144: the legacy-script routes of the API must be
+  deleted explicitly, removing them from its configuration is not enough.
+  Wrangler refuses a route already held by another Worker rather than take it
+  over (both paths, except that the pre-check is skipped when `workers_dev` is
+  on, leaving the answer to the API). The steps are in `docs/operations.md`,
+  "Website deployment, cutover and rollback".
 
 ## Deployment order
 
-1. API first: deploy the API Worker with its specific routes.
-2. Web second: deploy `open-idro-directory-web` and check it on `workers.dev`.
-3. Routes last: attach `idro.juherr.dev/*` to the web Worker.
+1. API first: `deploy-api.yml` deploys the API Worker with its specific
+   routes, which change nothing while the API also holds the custom domain.
+2. Web second: `deploy-web.yml` deploys `open-idro-directory-web` to
+   `workers.dev` with the route `idro.juherr.dev/_astro/*`, and
+   `tests/operations/site-smoke.ts` checks it. Every deploy before the cutover
+   also checks production (`site-smoke.ts --expect=legacy --astro-assets-dir`):
+   a hashed asset of the build just deployed must answer `200` `immutable`
+   there, while the pages stay legacy.
+3. Routes last: the cutover change adds `idro.juherr.dev/*` to
+   `apps/web/wrangler.jsonc`, and its deploy attaches the route.
 
-Rollback walks back the last step only.
+Rollback walks back the last step only. The website proxies `/api/*`, `/docs`
+and `/openapi.json` on `workers.dev` and in development, and marks those
+responses with `X-Open-Idro-Proxy: web`; in production it sees them only with
+a query string on `/docs` or `/openapi.json` (see above), and the site smoke
+test requires the marker to be absent on the bare paths.
+
+Rolling back code is a separate operation. Each deploy tags the Worker
+version with its commit (`wrangler deploy --tag`), and `deploy-scope.ts`
+reads the commit Cloudflare serves before deploying: a run whose commit is an
+ancestor of it is skipped, so a CI run that finished late never ships an
+older build, and an older commit deploys only through `workflow_dispatch`
+with `allow_older: true`. The guard fails closed: a failed Wrangler call fails
+the run without deploying, and a deployed commit it cannot verify (no tag, a
+gradual rollout, a commit missing from or off the history) refuses the run
+unless a `workflow_dispatch` sets `allow_unverified: true`. Only a deployment
+Cloudflare confirms is absent deploys without a comparison.
 
 ## Consequences
 
-- Two Workers to deploy and monitor; the web deploy workflow and the
-  `workers.dev` preview arrive with #143. Until then CI builds the website and
-  runs `wrangler deploy --dry-run` for both Workers, and merging deploys nothing.
+- Two Workers to deploy and monitor, each with its own workflow
+  (`deploy-api.yml`, `deploy-web.yml`) that deploys only when a change
+  concerns it (`scripts/ci/deploy-scope.ts`, against the commit tag of the
+  version Cloudflare serves): a data-only registry update redeploys the API,
+  never the website.
+- The deploy token is scoped to the zone `juherr.dev`, so a deploy never
+  removes a route: every route removal, rollback included, is an explicit
+  deletion (`docs/cloudflare-deployment.md`).
+- Version skew, a known limitation: after each web deploy, during
+  propagation, an HTML page and its `/_astro/*` requests can be served by
+  different versions. Cloudflare
+  ([Version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)):
+  "Until the change reaches every location, locations can use different
+  deployment configurations." and "Uploading a file does not add it to other
+  versions' manifests." Observed on the preview: a script `404` and an
+  uninitialized explorer between 0 and 11 s after a deploy in a 7-minute
+  loop, and once about 2 minutes after another deploy. Open tabs are not
+  affected (no lazy-loaded chunks); a reload fixes the page. Mitigations
+  (carrying the previous assets, a two-phase deploy) are tracked in
+  #168.
 - `bun run check` also runs `web:typecheck`, `web:test` and `web:build`.
 - The `.astro` markup is not type-checked until #146.
 - The legacy frontend in `apps/api` is frozen (fixes only) until #144 removes

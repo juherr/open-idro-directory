@@ -90,6 +90,14 @@ behaviour or the SEO tags, and with a tested rollback.
   sorted query. A markup change bumps `WEB_COUNTRY_PAGE_VERSION`. Errors are
   `no-store`, carry no ETag and are never answered `304`. No API change is
   needed: the API ETag already covers the release id and the dataset checksum.
+- The page ETag also covers the web Worker deployment id
+  (`CF_VERSION_METADATA.id`, the Version Metadata binding). Each deploy rebuilds
+  the hashed `/_astro/*` scripts and stops serving the old ones, so a `304` to
+  a page from an earlier deploy would keep HTML pointing at a missing script
+  and leave the search section hidden. `WEB_COUNTRY_PAGE_VERSION` is kept for
+  explicit markup bumps. A browser copy still within `max-age` (1 h) is not
+  revalidated at all and can reference an old script until it expires; that
+  window is left to the cutover (#143).
 
 ## Domain ownership and rollback
 

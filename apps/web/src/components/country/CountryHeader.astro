@@ -1,0 +1,31 @@
+---
+import type { Lang } from "../../i18n/lang.ts";
+import { SHARED_COPY } from "../../i18n/shared.ts";
+import { LAYOUT_CONSTANTS } from "../../layout/nav.ts";
+import { siteTitle } from "../../site.ts";
+import { COUNTRY_COPY } from "../../country/copy.ts";
+
+interface Props {
+  lang: Lang;
+}
+
+// The legacy country page's own top bar: its language comes from `?lang`,
+// so it has no language switch and loads no script.
+const { lang } = Astro.props;
+const t = COUNTRY_COPY[lang].nav;
+const shared = SHARED_COPY[lang].nav;
+---
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label={siteTitle}>
+      <span class="brand-name">{siteTitle}</span>
+    </a>
+    <div class="nav-links">
+      <a href="/explore/">{t.explorer}</a>
+      <a href="/#pays">{shared.countries}</a>
+      <a href="/#sources">{shared.trust}</a>
+      <a class="nav-muted" href={LAYOUT_CONSTANTS.docsHref}>{t.api}</a>
+    </div>
+  </div>
+</nav>

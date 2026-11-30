@@ -1,0 +1,32 @@
+---
+import type { CardSection } from "../../country/view-model.ts";
+import CountryFacts from "./CountryFacts.astro";
+import CountrySection from "./CountrySection.astro";
+import CountryValue from "./CountryValue.astro";
+
+interface Props {
+  section: CardSection;
+}
+
+const { section } = Astro.props;
+---
+
+<CountrySection id={section.id} title={section.title}>
+  {
+    section.cards.length > 0 ? (
+      <div class="country-cards">
+        {section.cards.map((card) => (
+          <article class="trust-card">
+            <h3>
+              <CountryValue value={card.title} />
+            </h3>
+            <CountryFacts facts={card.facts} />
+            {card.notes && <p>{card.notes}</p>}
+          </article>
+        ))}
+      </div>
+    ) : (
+      <p>{section.empty}</p>
+    )
+  }
+</CountrySection>

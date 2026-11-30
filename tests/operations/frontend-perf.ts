@@ -10,6 +10,12 @@
 // target and page is discarded, and the targets are measured in turn within
 // each run, so a slow period of the machine weighs on all of them.
 //
+// Requests are counted by outcome: finished OK, HTTP error (status 400 or
+// more), network failure, and blocked by the script. A failed request makes
+// a page look faster, so a run with an HTTP error or a network failure is a
+// failed run: the table shows the count in bold and the script names the
+// rows on stderr and exits 1, after printing the table.
+//
 // No thresholds: the script reports, a reader judges. Bytes are the encoded
 // body sizes Chromium received (`wrangler dev` answers gzip; production may
 // answer Brotli), and times include no real network latency on a local
@@ -37,20 +43,38 @@ export interface PageSample {
   htmlTotalMs: number;
   jsBytes: number;
   cssBytes: number;
-  /** Requests the page made and that were not aborted. */
-  requests: number;
-  /** Requests to the font hosts, aborted. */
+  /** Requests that finished with a status below 400. */
+  okRequests: number;
+  /** Requests that finished with a status of 400 or more. */
+  httpErrors: number;
+  /** Requests that failed without a response, other than the blocked ones. */
+  networkFailures: number;
+  /** Requests to the font hosts, aborted by the script. */
   blockedRequests: number;
   /** Navigation start to the first result row in the page; null without an explorer. */
   explorerReadyMs: number | null;
 }
+
+/** How one request of a page load ended. */
+export type RequestOutcome =
+  | { kind: "finished"; status: number }
+  | { kind: "failed"; blocked: boolean };
+
+export type RequestCounts = Pick<
+  PageSample,
+  "okRequests" | "httpErrors" | "networkFailures" | "blockedRequests"
+>;
 
 export interface Spread {
   median: number | null;
   p90: number | null;
 }
 
-export type PerfSummary = { runs: number } & { [K in keyof PageSample]: Spread };
+export type PerfSummary = {
+  runs: number;
+  /** Runs with an HTTP error or a network failure: their timings are not comparable. */
+  failedRuns: number;
+} & { [K in keyof PageSample]: Spread };
 
 export interface PerfRow {
   target: string;
@@ -79,10 +103,41 @@ const METRICS = [
   "htmlTotalMs",
   "jsBytes",
   "cssBytes",
-  "requests",
+  "okRequests",
+  "httpErrors",
+  "networkFailures",
   "blockedRequests",
   "explorerReadyMs",
 ] as const satisfies ReadonlyArray<keyof PageSample>;
+
+/**
+ * Counts the outcomes of a page load's requests: finished below 400, HTTP
+ * errors (400 and above), network failures, and the requests the script
+ * aborted on purpose, which are the only expected failures.
+ */
+export function countRequests(outcomes: readonly RequestOutcome[]): RequestCounts {
+  const counts: RequestCounts = {
+    okRequests: 0,
+    httpErrors: 0,
+    networkFailures: 0,
+    blockedRequests: 0,
+  };
+  for (const outcome of outcomes) {
+    if (outcome.kind === "finished") {
+      if (outcome.status >= 400) counts.httpErrors += 1;
+      else counts.okRequests += 1;
+    } else if (outcome.blocked) counts.blockedRequests += 1;
+    else counts.networkFailures += 1;
+  }
+  return counts;
+}
+
+const isFailedRun = (sample: PageSample) => sample.httpErrors + sample.networkFailures > 0;
+
+/** The rows with at least one failed run, which the script flags. */
+export function failedRows(rows: readonly PerfRow[]): PerfRow[] {
+  return rows.filter((row) => row.summary.failedRuns > 0);
+}
 
 export function summarizeSamples(samples: readonly PageSample[]): PerfSummary {
   const spread = (metric: keyof PageSample): Spread => {
@@ -93,6 +148,7 @@ export function summarizeSamples(samples: readonly PageSample[]): PerfSummary {
   };
   return {
     runs: samples.length,
+    failedRuns: samples.filter(isFailedRun).length,
     ...(Object.fromEntries(METRICS.map((metric) => [metric, spread(metric)])) as {
       [K in keyof PageSample]: Spread;
     }),
@@ -108,17 +164,24 @@ const milliseconds = (value: number) => String(Math.round(value));
 const kibibytes = (value: number) => (value / 1024).toFixed(1);
 const count = (value: number) => String(value);
 
-/** The rows as a Markdown table, each cell `median / p90`. */
+/**
+ * The rows as a Markdown table, each metric cell `median / p90`. A non-zero
+ * count of failed runs is bold, so a row that looks fast because requests
+ * failed stands out.
+ */
 export function renderPerfTable(rows: readonly PerfRow[]): string {
   const header = [
     "Target",
     "Page",
     "Runs",
+    "Failed runs",
     "HTML TTFB ms",
     "HTML total ms",
     "JS KiB",
     "CSS KiB",
-    "Requests",
+    "Requests OK",
+    "HTTP errors",
+    "Network failures",
     "Blocked (fonts)",
     "Explorer ready ms",
   ];
@@ -131,11 +194,14 @@ export function renderPerfTable(rows: readonly PerfRow[]): string {
         target,
         `\`${path}\``,
         String(summary.runs),
+        summary.failedRuns > 0 ? `**${summary.failedRuns}**` : "0",
         formatSpread(summary.ttfbMs, milliseconds),
         formatSpread(summary.htmlTotalMs, milliseconds),
         formatSpread(summary.jsBytes, kibibytes),
         formatSpread(summary.cssBytes, kibibytes),
-        formatSpread(summary.requests, count),
+        formatSpread(summary.okRequests, count),
+        formatSpread(summary.httpErrors, count),
+        formatSpread(summary.networkFailures, count),
         formatSpread(summary.blockedRequests, count),
         formatSpread(summary.explorerReadyMs, milliseconds),
       ]),
@@ -229,23 +295,25 @@ function watchFirstRow(rowText: string) {
 async function measure(browser: Browser, target: PerfTarget, page: PerfPage): Promise<PageSample> {
   const context = await browser.newContext({ baseURL: target.origin, locale: "en-US" });
   try {
-    let blockedRequests = 0;
-    await context.route(
-      (url) => BLOCKED_HOSTS.has(url.hostname),
-      (route) => {
-        blockedRequests += 1;
-        return route.abort();
-      },
-    );
+    const isBlocked = (url: URL) => BLOCKED_HOSTS.has(url.hostname);
+    await context.route(isBlocked, (route) => route.abort());
     if (page.rowText !== null) await context.addInitScript(watchFirstRow, page.rowText);
     const tab = await context.newPage();
-    const finished: Array<Promise<{ type: string; bytes: number }>> = [];
+    const finished: Array<Promise<{ type: string; bytes: number; status: number }>> = [];
+    const failed: RequestOutcome[] = [];
     tab.on("requestfinished", (request: Request) => {
       finished.push(
-        request
-          .sizes()
-          .then((sizes) => ({ type: request.resourceType(), bytes: sizes.responseBodySize })),
+        Promise.all([request.sizes(), request.response()]).then(([sizes, response]) => ({
+          type: request.resourceType(),
+          bytes: sizes.responseBodySize,
+          status: response?.status() ?? 0,
+        })),
       );
+    });
+    // Every request to a blocked host is aborted by the route above, so a
+    // failure there is the script's doing; any other one is unexpected.
+    tab.on("requestfailed", (request: Request) => {
+      failed.push({ kind: "failed", blocked: isBlocked(new URL(request.url())) });
     });
 
     await tab.goto(page.path, { waitUntil: "load" });
@@ -272,8 +340,10 @@ async function measure(browser: Browser, target: PerfTarget, page: PerfPage): Pr
       ...timings,
       jsBytes: bytesOf("script"),
       cssBytes: bytesOf("stylesheet"),
-      requests: resources.length,
-      blockedRequests,
+      ...countRequests([
+        ...resources.map(({ status }): RequestOutcome => ({ kind: "finished", status })),
+        ...failed,
+      ]),
     };
   } finally {
     await context.close();
@@ -316,6 +386,17 @@ async function main() {
     `\nEach cell: median / p90 (nearest rank) of ${options.runs} cold-cache runs, after one ` +
       "discarded warm-up. HTML TTFB of /countries/fr/ is the country page SSR latency.",
   );
+  const failures = failedRows(rows);
+  if (failures.length > 0) {
+    console.error(
+      `\nFAILED: ${failures.length} row(s) had runs with an HTTP error or a network failure; ` +
+        "their figures are not comparable:\n" +
+        failures
+          .map(({ target, path, summary }) => `- ${target} ${path}: ${summary.failedRuns} run(s)`)
+          .join("\n"),
+    );
+    process.exitCode = 1;
+  }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

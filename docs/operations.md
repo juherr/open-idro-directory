@@ -101,10 +101,14 @@ through roles: language, one `h1`, landmarks, image alternatives, named
 controls).
 
 `tests/operations/frontend-perf.ts` compares the page loads of running
-sites in headless Chromium: HTML TTFB and total, JS and CSS bytes, request
-count and the time to the first explorer row, as median and p90 over cold
+sites in headless Chromium: HTML TTFB and total, JS and CSS bytes, the
+requests that finished OK, HTTP errors (status 400 or more), network
+failures and the time to the first explorer row, as median and p90 over cold
 runs, printed as a Markdown table. It has no thresholds, starts no server
-and aborts the Google Fonts requests, which it counts apart. Compare sites
+and aborts the Google Fonts requests, which it counts apart. A failed request
+makes a page look faster, so a run with an HTTP error or a network failure
+counts as failed: the `Failed runs` column shows it in bold, and the script
+names those rows on stderr and exits 1 after printing the table. Compare sites
 serving the same data: the two targets started with the `webServer`
 commands of `tests/e2e/support/targets.ts`, or two deployments.
 

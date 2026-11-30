@@ -35,3 +35,9 @@ export function preferredLanguage(
   const candidates = languages?.length ? languages : [language];
   return candidates.some((tag) => tag?.toLowerCase().startsWith("fr")) ? "fr" : "en";
 }
+
+/** The country page of `code`, with `?lang=fr` when the linking page is French. */
+export function countryPageHref(code: string, lang: Lang): string {
+  const query = lang === "fr" ? "?lang=fr" : "";
+  return `/countries/${encodeURIComponent(code.toLowerCase())}/${query}`;
+}

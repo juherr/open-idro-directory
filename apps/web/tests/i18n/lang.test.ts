@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { LANG_STORAGE_KEY, pageLanguage, preferredLanguage } from "../../src/i18n/lang.ts";
+import {
+  countryPageHref,
+  LANG_STORAGE_KEY,
+  pageLanguage,
+  preferredLanguage,
+} from "../../src/i18n/lang.ts";
 
 describe("LANG_STORAGE_KEY", () => {
   it("is the localStorage key of the legacy pages", () => {
@@ -62,5 +67,16 @@ describe("preferredLanguage", () => {
     expect(preferredLanguage(null, [], undefined)).toBe("en");
     expect(preferredLanguage(null, [undefined])).toBe("en");
     expect(preferredLanguage(null, undefined)).toBe("en");
+  });
+});
+
+describe("countryPageHref", () => {
+  it("adds ?lang=fr in French only, as landing.js does", () => {
+    expect(countryPageHref("DE", "fr")).toBe("/countries/de/?lang=fr");
+    expect(countryPageHref("DE", "en")).toBe("/countries/de/");
+  });
+
+  it("lower-cases and encodes the code", () => {
+    expect(countryPageHref("a/B", "en")).toBe("/countries/a%2Fb/");
   });
 });

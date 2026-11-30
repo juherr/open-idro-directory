@@ -163,6 +163,32 @@ describe("createLandingController", () => {
     expectShown(shown, LANDING_FALLBACK, "fr");
   });
 
+  for (const missing of ["stats", "index"] as const) {
+    it(`keeps what it shows when the ${missing} envelope carries no data`, async () => {
+      const { view, shown } = fakeView();
+      const timers: (() => void)[] = [];
+      const answer = <T>(value: T, empty: boolean) =>
+        ({ ...fresh(value), data: empty ? null : value }) as ApiResult<T>;
+      const live = liveData(42);
+      const controller = createLandingController({
+        api: {
+          stats: async () => answer(live.stats as Stats, missing === "stats"),
+          index: async () => answer(live.root as ApiIndex, missing === "index"),
+        },
+        view,
+        now: () => NOW,
+        every: (_ms, task) => timers.push(task),
+      });
+
+      await controller.start("fr");
+      expectShown(shown, LANDING_FALLBACK, "fr");
+
+      timers[0]!();
+      controller.changeLanguage("en");
+      expectShown(shown, LANDING_FALLBACK, "en");
+    });
+  }
+
   it("keeps the newer data when an older load resolves last", async () => {
     const older = deferred<LandingData>();
     const newer = deferred<LandingData>();

@@ -41,7 +41,7 @@ const OTHER_LANGUAGE: Record<Lang, Lang> = { en: "fr", fr: "en" };
 
 /**
  * JSON text for a `<script type="application/ld+json">` element. Every `<`
- * is escaped as `<`, which JSON reads back unchanged, so no value can
+ * is escaped as `\u003c`, which JSON reads back unchanged, so no value can
  * close the tag or open a comment, as the legacy country page does.
  */
 export function jsonLdText(data: unknown): string {

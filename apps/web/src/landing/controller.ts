@@ -73,6 +73,8 @@ export function createLandingController(seams: LandingSeams): LandingController 
       const [stats, root] = await Promise.all([api.stats(), api.index()]);
       // A 304 cannot happen without `If-None-Match`; it would mean "keep what you show".
       if (current !== generation || stats.notModified || root.notModified) return;
+      // The client accepts `{ data: null }`; the legacy fell back on it, so keep what is shown.
+      if (stats.data == null || root.data == null) return;
       data = { stats: stats.data, root: root.data };
     } catch {
       return;

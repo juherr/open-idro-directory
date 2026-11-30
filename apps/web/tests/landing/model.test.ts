@@ -97,6 +97,18 @@ describe("countryGridHtml", () => {
     );
     expect(html).toContain('class="country-card country-card-cta"');
   });
+
+  it("escapes a hostile country key from the API stats", () => {
+    const hostile = '<img src=x onerror=1>"';
+    const html = countryGridHtml({ countsByIdentifierCountry: { [hostile]: 3 } }, "en");
+
+    expect(html).not.toMatch(/<img/i);
+    expect(html).not.toContain(hostile);
+    expect(html).toContain(
+      '<a class="country-card country-card-supported" href="/countries/%3Cimg%20src%3Dx%20onerror%3D1%3E%22/">',
+    );
+    expect(html).toContain('<div class="country-name">&lt;img src=x onerror=1&gt;&quot;</div>');
+  });
 });
 
 describe("popularChips", () => {

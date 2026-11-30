@@ -24,11 +24,25 @@ inside the workflow's concurrency group (`api-deploy`, `web-deploy`):
   back code");
 - otherwise the deploy is skipped when nothing relevant changed since the
   deployed commit, and a manual dispatch always deploys;
-- an unknown deployed commit deploys, with a notice: no tag (the first deploy
-  after this mechanism, or a manual `wrangler deploy` without `--tag`), a
-  gradual rollout splitting the traffic between versions, a failed Wrangler
-  call, a commit missing from the clone, or one that has diverged from the
-  commit to deploy. The stale-deploy guard cannot apply in these cases.
+- a Worker that Cloudflare confirms has no deployment (API error code 10007 or
+  10090 on its deployments, which Wrangler itself reads as "Worker not found",
+  or Wrangler's `The Worker <name> has no deployments.`) deploys, with a
+  notice: it is the first deploy;
+- any other Wrangler failure or unexpected output is a read error: the guard
+  step fails with an `::error::` and nothing is deployed, whatever the
+  dispatch inputs. Re-run the workflow once Cloudflare answers;
+- a deployed commit that cannot be verified refuses the run: the guard step
+  fails with an `::error::` naming `allow_unverified`. That covers an active
+  version without a commit tag (a manual `wrangler deploy` without `--tag`, or
+  the versions deployed before this mechanism), a gradual rollout splitting
+  the traffic between versions, a commit missing from the clone, and one that
+  has diverged from the commit to deploy. Only a `workflow_dispatch` with
+  `allow_unverified: true` deploys over it.
+
+The guard fails closed because an out-of-order deploy is worst for the API,
+whose D1 migrations and import run before the Worker deploy: every step after
+the guard is gated on its `deploy` output and on its success, which
+`tests/unit/deploy-workflows.test.ts` checks for both workflows.
 
 What counts as relevant depends on the Worker:
 

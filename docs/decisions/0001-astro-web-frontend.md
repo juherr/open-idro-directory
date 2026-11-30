@@ -220,8 +220,11 @@ version with its commit (`wrangler deploy --tag`), and `deploy-scope.ts`
 reads the commit Cloudflare serves before deploying: a run whose commit is an
 ancestor of it is skipped, so a CI run that finished late never ships an
 older build, and an older commit deploys only through `workflow_dispatch`
-with `allow_older: true`. An unknown deployed commit (no tag, a gradual
-rollout, a failed Wrangler call) deploys with a notice.
+with `allow_older: true`. The guard fails closed: a failed Wrangler call fails
+the run without deploying, and a deployed commit it cannot verify (no tag, a
+gradual rollout, a commit missing from or off the history) refuses the run
+unless a `workflow_dispatch` sets `allow_unverified: true`. Only a deployment
+Cloudflare confirms is absent deploys without a comparison.
 
 ## Consequences
 

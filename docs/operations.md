@@ -385,10 +385,34 @@ gh workflow run deploy-web.yml --ref <branch or tag> -f allow_older=true   # or 
 The run uses the workflow file of that ref, so the ref must already declare
 the `allow_older` input. For the API, an older commit also re-runs its D1
 migrations and imports its dataset. A rollback in the Cloudflare dashboard or
-a manual `wrangler deploy` needs no flag, but the
-next run then compares against what Cloudflare serves: a version without a
-commit tag, such as a manual `wrangler deploy` without `--tag`, leaves the
-deployed commit unknown, and that run deploys.
+a manual `wrangler deploy` needs no flag, but the next run then compares
+against what Cloudflare serves.
+
+### When the deploy guard refuses or fails
+
+The guard fails closed, before any migration, import or deploy:
+
+- **`Cannot read the commit Cloudflare serves`**: Wrangler failed (an API
+  error, a timeout, an unexpected answer). Nothing was deployed. Re-run the
+  workflow once Cloudflare answers; no input bypasses it.
+- **`Cannot verify the deployed commit`**: the active version carries no
+  commit tag (a manual `wrangler deploy` without `--tag`), a gradual rollout
+  splits the traffic, or the deployed commit is missing from the clone or off
+  `main`'s history. Check what Cloudflare serves (`bunx wrangler deployments
+status` from `apps/api` or `apps/web`), then dispatch the workflow with
+  `allow_unverified` on the commit to deploy:
+
+  ```bash
+  gh workflow run deploy-api.yml --ref main -f allow_unverified=true   # or deploy-web.yml
+  ```
+
+  A run without the input, manual or not, still refuses.
+
+**First run after merging #170.** The production versions deployed before
+the guard carry no commit tag, so the first automatic run of each workflow
+refuses. Dispatch it once per workflow with `allow_unverified: true`, Deploy
+API first, then Deploy web; those runs tag the versions they deploy, and every
+later run is verified.
 
 This is a code rollback. Rolling back the cutover stays the deletion of the
 `idro.juherr.dev/*` route above: deploying an older website does not detach

@@ -13,6 +13,7 @@ import {
   readPackageManifests,
   webSourcePaths,
 } from "../../scripts/ci/deploy-scope.js";
+import type { DeployedCommit } from "../../scripts/ci/deployed-commit.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 
@@ -154,16 +155,17 @@ describe("deployDecision", () => {
 
   function decide(
     head: string,
-    deployed: string | undefined,
-    { force = false, allowOlder = false } = {},
+    deployed: string | DeployedCommit,
+    { force = false, allowOlder = false, allowUnverified = false } = {},
   ) {
     const git = history();
     const decision = deployDecision({
       target: "web",
       head,
-      deployed,
+      deployed: typeof deployed === "string" ? { state: "tagged", sha: deployed } : deployed,
       force,
       allowOlder,
+      allowUnverified,
       webPaths,
       changedFilesSince: git.changedFilesSince,
       relation,
@@ -236,30 +238,102 @@ describe("deployDecision", () => {
       expect(decide(D, A).decision.deploy).toBe(true);
     });
 
-    it("deploys with a notice when the deployed commit is unknown", () => {
-      expect(decide(D, undefined).decision).toEqual({
+    it("deploys the same commit by its scope", () => {
+      expect(decide(D, D).decision).toEqual({
+        deploy: false,
+        reason: "no change affects the website",
+      });
+    });
+
+    it("deploys when Cloudflare confirms that no deployment exists", () => {
+      expect(
+        decide(D, { state: "none", detail: "Worker not found [code: 10007]" }).decision,
+      ).toEqual({
         deploy: true,
         reason: "no previous successful deployment",
-        notice: "No known deployed commit: deploying.",
+        notice: "No deployment exists (Worker not found [code: 10007]): first deploy.",
       });
     });
 
-    it("deploys with a notice when the deployed commit is not in the clone", () => {
+    it("fails the run without deploying when the deployed commit cannot be read", () => {
+      const error = { state: "error", detail: "wrangler deployments status failed: 502" } as const;
+
+      for (const options of [{}, { force: true, allowUnverified: true, allowOlder: true }]) {
+        const { decision, bases } = decide(D, error, options);
+
+        expect(bases).toEqual([]);
+        expect(decision).toEqual({
+          deploy: false,
+          reason: "the deployed commit cannot be read",
+          error:
+            "Cannot read the commit Cloudflare serves (wrangler deployments status failed: 502): not deploying. Re-run the workflow once Cloudflare answers.",
+        });
+      }
+    });
+
+    describe("refuses what it cannot verify unless allow_unverified is dispatched", () => {
       const E = "e".repeat(40);
+      const untagged = {
+        state: "unverifiable",
+        detail: "the active version is not tagged with a commit",
+      } as const;
+      const cases = [
+        [
+          "an active version without a commit tag",
+          untagged,
+          "the active version is not tagged with a commit",
+        ],
+        [
+          "a deployed commit missing from the clone",
+          E,
+          `the deployed commit ${E} is not in this clone`,
+        ],
+        [
+          "a deployed commit off main's history",
+          X,
+          `the deployed commit ${X} and ${D} have diverged`,
+        ],
+      ] as const;
 
-      expect(decide(D, E).decision).toEqual({
-        deploy: true,
-        reason: `${E} is not in this clone`,
-        notice: `The deployed commit ${E} is not in this clone: deploying.`,
+      it.each(cases)("refuses %s", (_, deployed, why) => {
+        for (const options of [{}, { force: true }, { allowUnverified: true }]) {
+          const { decision, bases } = decide(D, deployed, options);
+
+          expect(bases).toEqual([]);
+          expect(decision).toEqual({
+            deploy: false,
+            reason: `cannot verify the deployed commit: ${why}`,
+            error: `Cannot verify the deployed commit: ${why}. Not deploying: dispatch the workflow with allow_unverified to deploy anyway.`,
+          });
+        }
       });
+
+      it.each(cases)(
+        "deploys %s on a manual dispatch with allow_unverified",
+        (_, deployed, why) => {
+          expect(decide(D, deployed, { force: true, allowUnverified: true }).decision).toEqual({
+            deploy: true,
+            reason: "manual dispatch (allow_unverified)",
+            notice: `Deploying over an unverified deployed commit (allow_unverified): ${why}.`,
+          });
+        },
+      );
     });
 
-    it("deploys with a notice when the deployed commit is off main's history", () => {
-      expect(decide(D, X).decision).toEqual({
-        deploy: true,
-        reason: `${X} and ${D} have diverged`,
-        notice: `The deployed commit ${X} is not an ancestor of ${D}: deploying.`,
+    it("fails when the changes since a reachable deployed commit cannot be listed", () => {
+      const decision = deployDecision({
+        target: "web",
+        head: D,
+        deployed: { state: "tagged", sha: A },
+        force: false,
+        allowOlder: false,
+        allowUnverified: false,
+        webPaths,
+        changedFilesSince: () => undefined,
+        relation,
       });
+
+      expect(decision).toMatchObject({ deploy: false, error: expect.stringContaining(A) });
     });
   });
 });

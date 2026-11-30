@@ -11,6 +11,12 @@ on:
         description: Deploy even when the commit is older than the deployed one (a rollback)
         type: boolean
         default: false
+      allow_unverified:
+        description: >-
+          Deploy even when the deployed commit cannot be verified (an untagged
+          version, a gradual rollout, a commit missing from or off the history)
+        type: boolean
+        default: false
   workflow_run:
     workflows:
       - CI
@@ -64,17 +70,22 @@ jobs:
       # finished late) before any migration or import, unless allow_older asks
       # for a rollback. Otherwise skips only when every change since the
       # deployed commit is web, browser-test or documentation only; data
-      # merges always deploy.
+      # merges always deploy. Fails the job, before any migration or import,
+      # when the deployed commit cannot be read, or cannot be verified unless
+      # a dispatch sets allow_unverified (tests/unit/deploy-workflows.test.ts
+      # checks that every later step depends on this one).
       - name: Decide the deploy scope
         id: scope
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ALLOW_OLDER: ${{ inputs.allow_older }}
+          ALLOW_UNVERIFIED: ${{ inputs.allow_unverified }}
         run: |
           flags=()
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then flags+=(--force); fi
           if [ "$ALLOW_OLDER" = true ]; then flags+=(--allow-older); fi
+          if [ "$ALLOW_UNVERIFIED" = true ]; then flags+=(--allow-unverified); fi
           bun scripts/ci/deploy-scope.ts --target api --head "$DEPLOY_SHA" "${flags[@]}"
       - name: Install system dependencies
         if: steps.scope.outputs.deploy == 'true'

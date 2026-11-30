@@ -17,9 +17,11 @@ import {
   existingCountryPagePath,
   explorerLanguage,
   formatEnum,
+  formatIdentifier,
   normalizeIdentifierInput,
   observationTypeLabel,
   readExplorerScope,
+  statusLabel,
   type SearchState,
 } from "../../src/explorer/core.ts";
 import type { Lang } from "../../src/i18n/lang.ts";
@@ -579,5 +581,32 @@ describe("enum labels of the detail panel", () => {
   it("formats a scheme as before", () => {
     expect(formatEnum("EMI3_PARTY_ID")).toBe("Emi3 party id");
     expect(formatEnum("")).toBe("—");
+  });
+});
+
+describe("statusLabel (statusLabel of shared.js)", () => {
+  it("words a known status from the shared dictionary", () => {
+    expect(statusLabel("ACTIVE", "en")).toBe("Active");
+    expect(statusLabel("RESERVED", "fr")).toBe("Réservé");
+  });
+
+  it.each<Lang>(["en", "fr"])("shows a dash for a missing status in %s", (lang) => {
+    expect(statusLabel("", lang)).toBe("—");
+    expect(statusLabel(null, lang)).toBe("—");
+  });
+
+  it("falls back to formatEnum for an unknown status", () => {
+    expect(statusLabel("ON_HOLD", "fr")).toBe("On hold");
+  });
+});
+
+describe("formatIdentifier (formatIdentifier of shared.js)", () => {
+  it("joins the country code and the party id", () => {
+    expect(formatIdentifier("FR", "SHR")).toBe("FR-SHR");
+  });
+
+  it("keeps the country code alone without a party id", () => {
+    expect(formatIdentifier("FR", null)).toBe("FR");
+    expect(formatIdentifier("", "SHR")).toBe("");
   });
 });

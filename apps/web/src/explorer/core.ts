@@ -320,3 +320,17 @@ export function authorityLevelLabel(value: string | null | undefined, lang: Lang
 export function observationTypeLabel(value: string | null | undefined, lang: Lang): string {
   return enumLabel(SHARED_COPY[lang].observationType, value);
 }
+
+/**
+ * The status of an identifier in `lang`, worded as the shared dictionary
+ * does. An unknown value falls back to `formatEnum`, where shared.js showed
+ * it raw.
+ */
+export function statusLabel(value: string | null | undefined, lang: Lang): string {
+  return enumLabel(SHARED_COPY[lang].status, value);
+}
+
+/** `FR-SHR` for a country code and a party id; the country code alone without a party id. */
+export function formatIdentifier(countryCode: string, partyId: string | null | undefined): string {
+  return countryCode && partyId != null ? `${countryCode}-${partyId}` : countryCode || "";
+}

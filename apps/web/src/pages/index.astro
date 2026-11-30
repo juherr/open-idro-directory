@@ -1,14 +1,226 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { LANDING_CONSTANTS as C, landingDictionary } from "../landing/copy.ts";
+import { LANDING_FALLBACK } from "../landing/data.ts";
+import { statsView } from "../landing/model.ts";
+import { chipsHtml, countryGridHtml } from "../landing/render.ts";
 import { buildHead } from "../seo.ts";
 import { siteDescription, siteTitle } from "../site.ts";
 
-// French initial markup, as the legacy `index.html`; the language switch then
-// applies the stored or browser language. No canonical, hreflang, Open Graph
-// or JSON-LD: the legacy landing has none.
+// French initial markup, as the legacy `index.html`, with the fallback data
+// already rendered; the script then applies the stored or browser language
+// and the API data. No canonical, hreflang, Open Graph or JSON-LD: the legacy
+// landing has none.
 const head = buildHead({ title: siteTitle, description: siteDescription });
+const lang = "fr";
+const t = landingDictionary(lang);
+const stats = statsView(LANDING_FALLBACK, lang);
 ---
 
-<BaseLayout lang="fr" head={head}>
-  <main></main>
+<BaseLayout lang={lang} head={head}>
+  <header class="hero">
+    <div class="live-pill">
+      <span class="pulse" aria-hidden="true"></span>
+      <span data-i18n="kicker">{t.kicker}</span>
+    </div>
+    <h1 class="hero-title" data-i18n="heroTitle">{t.heroTitle}</h1>
+    <p class="hero-subtitle" data-i18n="heroSub">{t.heroSub}</p>
+    <form class="search-form" id="landing-search">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#5a6b7b"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+      </svg>
+      <input
+        id="landing-query"
+        type="text"
+        autocomplete="off"
+        data-i18n-placeholder="searchPlaceholder"
+        placeholder={t.searchPlaceholder}
+      />
+      <button class="primary-button" type="submit" data-i18n="searchBtn">{t.searchBtn}</button>
+    </form>
+    <div class="chips">
+      <span class="chips-label" data-i18n="chipsLabel">{t.chipsLabel}</span>
+      <span id="popular-chips" set:html={chipsHtml(lang)} />
+    </div>
+  </header>
+
+  <main>
+    <section class="content" aria-labelledby="stats-title">
+      <h2 id="stats-title" hidden>{C.statsHeading}</h2>
+      <div class="stats-card">
+        <div class="stats-top">
+          <div class="live-line">
+            <span class="pulse orange" aria-hidden="true"></span>
+            <span class="live-label" data-i18n="live">{t.live}</span>
+            <span class="updated-label"
+              >{C.separator} <span data-i18n="updated">{t.updated}</span>
+              <span id="updated-at">{C.initialUpdatedAt}</span></span
+            >
+          </div>
+          <span class="source-label"
+            ><span data-i18n="source">{t.source}</span> {C.apiSource}</span
+          >
+        </div>
+        <div class="stats-grid">
+          <div>
+            <div class="metric-value" id="metric-identifiers">{stats.identifiers}</div>
+            <div class="metric-label" data-i18n="mIdentifiers">{t.mIdentifiers}</div>
+          </div>
+          <div>
+            <div class="metric-value" id="metric-parties">{stats.parties}</div>
+            <div class="metric-label" data-i18n="mParties">{t.mParties}</div>
+          </div>
+          <div>
+            <div class="metric-value" id="metric-countries">{stats.countries}</div>
+            <div class="metric-label" data-i18n="mCountries">{t.mCountries}</div>
+          </div>
+          <div>
+            <div class="metric-value" id="metric-sources">{stats.sources}</div>
+            <div class="metric-label" data-i18n="mSources">{t.mSources}</div>
+          </div>
+        </div>
+        <div class="role-split">
+          <div class="role-labels">
+            <span
+              ><strong id="metric-cpo">{stats.cpo}</strong> <span data-i18n="cpo">{t.cpo}</span
+              ></span
+            >
+            <span data-i18n="roleSplit">{t.roleSplit}</span>
+            <span
+              ><strong id="metric-emsp">{stats.emsp}</strong> <span data-i18n="emsp"
+                >{t.emsp}</span
+              ></span
+            >
+          </div>
+          <div class="split-bar" aria-hidden="true">
+            <div class="split-cpo" id="split-cpo" style={`width: ${stats.cpoWidth}`}></div>
+            <div class="split-emsp" id="split-emsp" style={`width: ${stats.emspWidth}`}></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="content section" id="pays">
+      <div class="section-heading">
+        <div>
+          <h2 data-i18n="countriesTitle">{t.countriesTitle}</h2>
+          <p data-i18n="countriesSub">{t.countriesSub}</p>
+        </div>
+        <a class="text-link" href="/explore/" data-i18n="seeAll">{t.seeAll}</a>
+      </div>
+      <div
+        class="country-grid"
+        id="country-grid"
+        set:html={countryGridHtml(LANDING_FALLBACK.stats, lang)}
+      />
+    </section>
+
+    <section class="content section" id="sources">
+      <div class="trust-grid">
+        <article class="trust-card">
+          <div class="trust-icon">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"></path>
+              <path d="M9 12l2 2 4-4"></path>
+            </svg>
+          </div>
+          <h3 data-i18n="trust1Title">{t.trust1Title}</h3>
+          <p data-i18n="trust1Body">{t.trust1Body}</p>
+        </article>
+        <article class="trust-card">
+          <div class="trust-icon">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M12 7v5l3 2"></path>
+            </svg>
+          </div>
+          <h3 data-i18n="trust2Title">{t.trust2Title}</h3>
+          <p data-i18n="trust2Body">{t.trust2Body}</p>
+        </article>
+        <article class="trust-card">
+          <div class="trust-icon orange">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+              <path d="M7 11V8a5 5 0 0 1 9.5-2"></path>
+            </svg>
+          </div>
+          <h3 data-i18n="trust3Title">{t.trust3Title}</h3>
+          <p data-i18n="trust3Body">{t.trust3Body}</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="content section">
+      <div class="cta-band">
+        <h2 data-i18n="ctaTitle">{t.ctaTitle}</h2>
+        <p data-i18n="ctaSub">{t.ctaSub}</p>
+        <a class="primary-button" href="/explore/"
+          ><span data-i18n="ctaBtn">{t.ctaBtn}</span> <span>{C.arrow}</span></a
+        >
+        <div class="dev-note">
+          <span data-i18n="devNote">{t.devNote}</span>
+          <a href="/docs" target="_blank" rel="noreferrer">{C.apiLink}</a>
+        </div>
+      </div>
+    </section>
+  </main>
 </BaseLayout>
+
+<script>
+  import { createApiClient, createDirectoryApi } from "@open-idro-directory/api-client";
+  import { browserEnvironment, currentLanguage, onLanguageChange } from "../i18n/client.ts";
+  import { createLandingController } from "../landing/controller.ts";
+  import { createLandingView } from "../landing/view.ts";
+
+  const env = browserEnvironment();
+  const view = createLandingView(document, location);
+  const controller = createLandingController({
+    api: createDirectoryApi(createApiClient()),
+    view,
+    now: () => Date.now(),
+    every: (ms, task) => void setInterval(task, ms),
+  });
+  view.onSearch((query) => controller.search(query));
+  onLanguageChange(env.document, (lang) => controller.changeLanguage(lang));
+  void controller.start(currentLanguage(env));
+</script>

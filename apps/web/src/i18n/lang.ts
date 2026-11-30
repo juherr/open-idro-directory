@@ -4,7 +4,7 @@ export type Lang = "en" | "fr";
 /** The localStorage key holding the language chosen on the landing and explorer pages. */
 export const LANG_STORAGE_KEY = "oid-lang";
 
-function isLang(value: unknown): value is Lang {
+export function isLang(value: unknown): value is Lang {
   return value === "en" || value === "fr";
 }
 

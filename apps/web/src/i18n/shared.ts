@@ -76,32 +76,9 @@ export interface SharedDictionary {
   authorityLevel: Record<AuthorityLevel, string>;
   observationType: Record<ObservationType, string>;
   countryNames: Record<CountryCode, string>;
-  /** The strings the explorer and the country page search both show. */
+  /** The search button, which the landing and the explorer both show. */
   search: {
     searchBtn: string;
-    request: string;
-    copy: string;
-    openJson: string;
-    showApiLabel: string;
-    resolved: string;
-    viewProvenance: string;
-    colId: string;
-    colName: string;
-    colCountry: string;
-    colStatus: string;
-    colRoles: string;
-    loading: string;
-    emptyTitle: string;
-    emptyBody: string;
-    more: string;
-    conflict: string;
-    legalName: string;
-    authority: string;
-    roles: string;
-    lastSeen: string;
-    website: string;
-    provenance: string;
-    provenanceSub: string;
   };
 }
 
@@ -175,29 +152,6 @@ const en: SharedDictionary = {
   },
   search: {
     searchBtn: "Search",
-    request: "API request",
-    copy: "Copy",
-    openJson: "Open JSON",
-    showApiLabel: "Show API request",
-    resolved: "Identifier resolved",
-    viewProvenance: "View provenance",
-    colId: "Identifier",
-    colName: "Operator",
-    colCountry: "Country",
-    colStatus: "Status",
-    colRoles: "Roles",
-    loading: "Loading...",
-    emptyTitle: "No results",
-    emptyBody: "Adjust your search or filters.",
-    more: "Load more",
-    conflict: "Conflict",
-    legalName: "Legal name",
-    authority: "Authority level",
-    roles: "Roles",
-    lastSeen: "Last seen",
-    website: "Website",
-    provenance: "Provenance",
-    provenanceSub: "Where this identifier comes from, and which authority to verify it with.",
   },
 };
 
@@ -271,29 +225,6 @@ const fr: SharedDictionary = {
   },
   search: {
     searchBtn: "Rechercher",
-    request: "Requête API",
-    copy: "Copier",
-    openJson: "Ouvrir le JSON",
-    showApiLabel: "Voir la requête API",
-    resolved: "Identifiant résolu",
-    viewProvenance: "Voir la provenance",
-    colId: "Identifiant",
-    colName: "Opérateur",
-    colCountry: "Pays",
-    colStatus: "Statut",
-    colRoles: "Rôles",
-    loading: "Chargement...",
-    emptyTitle: "Aucun résultat",
-    emptyBody: "Ajustez votre recherche ou vos filtres.",
-    more: "Charger plus",
-    conflict: "Conflit",
-    legalName: "Raison sociale",
-    authority: "Niveau d'autorité",
-    roles: "Rôles",
-    lastSeen: "Vu pour la dernière fois",
-    website: "Site web",
-    provenance: "Provenance",
-    provenanceSub: "D'où provient cet identifiant, et chez quelle autorité le vérifier.",
   },
 };
 

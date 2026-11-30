@@ -1,0 +1,74 @@
+---
+// The detail panel of the explorer, as explore/index.html and the country
+// page's search section write it. The explorer's script fills it by id.
+import { EXPLORER_CONSTANTS as C, type ExplorerCommonCopy } from "../../explorer/copy.ts";
+
+interface Props {
+  copy: ExplorerCommonCopy & { detailLabel: string; close: string };
+  /** The `data-i18n` attributes of `key`, empty when the text is not switched. */
+  i18n: (key: string) => Record<string, string>;
+}
+
+const { copy: t, i18n } = Astro.props;
+const facts = [
+  ["legalName", "detail-legal-name"],
+  ["authority", "detail-authority"],
+  ["roles", "detail-roles"],
+  ["lastSeen", "detail-last-seen"],
+] as const;
+---
+
+<div class="detail-backdrop" id="detail-backdrop" hidden></div>
+<aside class="detail-panel" id="detail-panel" aria-label={t.detailLabel} hidden>
+  <div class="detail-header">
+    <div class="detail-topline">
+      <span class="mono-id" id="detail-emid"></span>
+      <button class="close-button" type="button" id="close-detail" aria-label={t.close}>
+        {C.closeGlyph}
+      </button>
+    </div>
+    <h2 class="detail-title" id="detail-name"></h2>
+    <div class="detail-meta-line">
+      <span id="detail-status"></span>
+      <span class="detail-country" id="detail-country"></span>
+      <span class="conflict-badge" id="detail-conflict" {...i18n("conflict")} hidden
+        >{t.conflict}</span
+      >
+    </div>
+  </div>
+  <div class="state-box" id="detail-loading" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <span {...i18n("loading")}>{t.loading}</span>
+  </div>
+  <div class="detail-body" id="detail-body" hidden>
+    <div class="meta-grid">
+      {
+        facts.map(([key, id]) => (
+          <div>
+            <div class="meta-label" {...i18n(key)}>
+              {t[key]}
+            </div>
+            <div class="meta-value" id={id} />
+          </div>
+        ))
+      }
+      <div class="meta-item full" id="detail-website-wrap" hidden>
+        <div class="meta-label" {...i18n("website")}>{t.website}</div>
+        <div class="meta-value">
+          <a id="detail-website" href="#" target="_blank" rel="noreferrer"></a>
+        </div>
+      </div>
+    </div>
+    <div class="panel-section">
+      <div class="panel-title" {...i18n("provenance")}>{t.provenance}</div>
+      <p class="panel-subtitle" {...i18n("provenanceSub")}>{t.provenanceSub}</p>
+      <div id="observations"></div>
+    </div>
+    <div class="detail-api">
+      <code id="detail-path"></code>{" "}
+      <a id="detail-open-json" href="#" target="_blank" rel="noreferrer"
+        ><span {...i18n("openJson")}>{t.openJson}</span> {C.external}</a
+      >
+    </div>
+  </div>
+</aside>

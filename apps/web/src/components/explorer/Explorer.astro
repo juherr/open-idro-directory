@@ -1,11 +1,192 @@
 ---
-// Placeholder of the explorer component: it renders the scope it was given
-// and nothing interactive. #142 implements the explorer behind these props.
+// The explorer component: the markup of the legacy explore/index.html for
+// the global scope, and of the country page's search section for a country
+// scope. The global explorer is served in French, as the legacy page; its
+// script then applies the stored or browser language. A country explorer
+// speaks the language of its page and stays hidden until its script runs.
+// The page's footer goes in the slot, inside <main>, as the legacy page has it.
 import { explorerScopeAttributes, type ExplorerProps } from "../../explorer/contract.ts";
+import { EXPLORER_CONSTANTS as C, explorerCopy } from "../../explorer/copy.ts";
+import {
+  countryOptionsHtml,
+  EXPLORER_FALLBACK_COUNTRIES,
+  roleOptionsHtml,
+  statusOptionsHtml,
+} from "../../explorer/filters.ts";
+import { countryName } from "../../i18n/shared.ts";
+import DetailPanel from "./DetailPanel.astro";
 
 type Props = ExplorerProps;
 
 const { scope } = Astro.props;
+const isGlobal = scope.kind === "global";
+const lang = scope.kind === "global" ? "fr" : scope.lang;
+const t = explorerCopy(scope.kind, lang);
+const global = explorerCopy("global", lang);
+// Only the global explorer switches language in place.
+const i18n = (key: string): Record<string, string> => (isGlobal ? { "data-i18n": key } : {});
+const Root = isGlobal ? "main" : "section";
+const rootAttributes = isGlobal
+  ? { class: "content wide" }
+  : {
+      class: "section country-section country-search",
+      "aria-labelledby": "search-title",
+      hidden: true,
+    };
+const Panel = isGlobal ? "section" : "div";
+const Table = isGlobal ? "section" : "div";
+const columns = ["colId", "colName", "colCountry", "colStatus", "colRoles"] as const;
 ---
 
-<div data-explorer data-explorer-placeholder {...explorerScopeAttributes(scope)}></div>
+<Root data-explorer {...explorerScopeAttributes(scope)} {...rootAttributes}>
+  {
+    isGlobal ? (
+      <header class="page-header">
+        <h1 class="page-title" {...i18n("title")}>
+          {global.title}
+        </h1>
+        <p class="page-subtitle" {...i18n("subtitle")}>
+          {global.subtitle}
+        </p>
+      </header>
+    ) : (
+      <div class="section-heading">
+        <h2 id="search-title">{t.title}</h2>
+      </div>
+    )
+  }
+
+  <Panel class="filter-panel" aria-label={isGlobal ? C.filtersLabel : undefined}>
+    <form class="filter-form" id="explore-form">
+      <label class="filter-search">
+        {
+          isGlobal && (
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#5a6b7b"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <line x1="16.5" y1="16.5" x2="21" y2="21" />
+            </svg>
+          )
+        }
+        <input
+          id="query"
+          type="text"
+          autocomplete="off"
+          placeholder={t.placeholder}
+          {...isGlobal ? { "data-i18n-placeholder": "placeholder" } : {}}
+        />
+      </label>
+      {
+        isGlobal && (
+          <select
+            id="country"
+            aria-label={t.countryFilterLabel}
+            set:html={countryOptionsHtml(EXPLORER_FALLBACK_COUNTRIES, "", t, lang)}
+          />
+        )
+      }
+      <select id="role" aria-label={t.roleFilterLabel} set:html={roleOptionsHtml("", t)} />
+      <select
+        id="status"
+        aria-label={t.statusFilterLabel}
+        set:html={statusOptionsHtml("", t, lang)}
+      />
+      <button class="primary-button" type="submit" {...i18n("searchBtn")}>{t.searchBtn}</button>
+    </form>
+    {
+      scope.kind === "country" && (
+        <p class="country-page-meta">
+          {explorerCopy("country", scope.lang).scope} <strong>{countryName(scope.countryCode, lang)}</strong>.
+        </p>
+      )
+    }
+    <div class="api-line" id="api-line" hidden>
+      <span class="api-label" {...i18n("request")}>{t.request}</span>
+      <code id="request-path"></code>
+      <button class="ghost-button" type="button" id="copy-request">{t.copy}</button>
+      <a class="open-json" id="open-json" href="#" target="_blank" rel="noreferrer"
+        ><span {...i18n("openJson")}>{t.openJson}</span> {C.external}</a
+      >
+    </div>
+    <div class="api-toggle-wrap">
+      <button class="link-button" type="button" id="toggle-api">
+        {
+          isGlobal && (
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="16 18 22 12 16 6" />
+              <polyline points="8 6 2 12 8 18" />
+            </svg>
+          )
+        }
+        <span id="toggle-api-label">{t.showApiLabel}</span>
+      </button>
+    </div>
+  </Panel>
+
+  {
+    !isGlobal && (
+      <p class="resolve-banner foreign-notice" id="foreign-notice" role="status" hidden />
+    )
+  }
+  <Panel class="resolve-banner" id="resolve-banner" hidden></Panel>
+
+  <div class="results-meta">
+    <div class="result-label" id="result-label" aria-live="polite"></div>
+    {
+      isGlobal && (
+        <div class="context-label" id="context-label">
+          {global.context}
+        </div>
+      )
+    }
+  </div>
+
+  <Table class="table-shell" aria-label={isGlobal ? C.resultsLabel : undefined}>
+    <div class="table-head">
+      {columns.map((key) => <span {...i18n(key)}>{t[key]}</span>)}
+      <span></span>
+    </div>
+    <div id="results"></div>
+    <div class="state-box" id="loading" hidden>
+      <span class="spinner" aria-hidden="true"></span>
+      <span {...i18n("loading")}>{t.loading}</span>
+    </div>
+    <div class="empty-state" id="empty" hidden>
+      <strong {...i18n("emptyTitle")}>{t.emptyTitle}</strong>{" "}
+      <span {...i18n("emptyBody")}>{t.emptyBody}</span>
+    </div>
+  </Table>
+
+  <div class="load-more-wrap" id="load-more-wrap" hidden>
+    <button class="load-more" type="button" id="load-more" {...i18n("more")}>{t.more}</button>
+  </div>
+
+  <slot />
+  {!isGlobal && <DetailPanel copy={t} i18n={i18n} />}
+</Root>
+{isGlobal && <DetailPanel copy={t} i18n={i18n} />}
+
+<script>
+  import { mountExplorer } from "../../explorer/mount.ts";
+
+  const root = document.querySelector<HTMLElement>("[data-explorer]");
+  if (root) mountExplorer(root);
+</script>

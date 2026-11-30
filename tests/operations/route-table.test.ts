@@ -42,9 +42,25 @@ describe("routeOwner", () => {
     }
   });
 
-  it("ignores the query string", () => {
-    expect(routeOwner("/docs?lang=fr", "astro")).toBe("api");
+  // Cloudflare matches a route on the whole URL, query string included: an exact
+  // pattern matches only the URL without a query, a `*` matches the query too
+  // (developers.cloudflare.com/workers/configuration/routing/routes/).
+  it("matches an exact pattern only without a query string", () => {
+    expect(routeOwner("/docs", "astro")).toBe("api");
+    expect(routeOwner("/docs?lang=fr", "astro")).toBe("web");
+    expect(routeOwner("/shared.js?v=1", "astro")).toBe("web");
+    expect(routeOwner("/openapi.json?x=1", "astro")).toBe("web");
+  });
+
+  it("matches a prefix pattern with a query string", () => {
+    expect(routeOwner("/api/v1/health?x=1", "astro")).toBe("api");
     expect(routeOwner("/?q=FR", "astro")).toBe("web");
+  });
+
+  it("leaves URLs with a query string to the API before the cutover", () => {
+    for (const path of ["/docs?lang=fr", "/api/v1/health?x=1", "/shared.js?v=1"]) {
+      expect(routeOwner(path, "legacy")).toBe("api");
+    }
   });
 });
 

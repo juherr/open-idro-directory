@@ -4,32 +4,39 @@ import {
   COUNTRY_PAGE_CACHE_CONTROL,
   ifNoneMatchMatches,
   pageEtag,
-  UNVERSIONED_DEPLOYMENT,
   WEB_COUNTRY_PAGE_VERSION,
 } from "../../src/country/cache.ts";
 
 const url = (pathAndQuery: string) => new URL(`https://web.example.test${pathAndQuery}`);
+const deployment = { deploymentId: "deploy-1" };
 
 describe("country page ETag", () => {
   it("is a strong quoted sha256 hex digest", async () => {
-    await expect(pageEtag('"api-1"', url("/countries/fr/"))).resolves.toMatch(/^"[0-9a-f]{64}"$/);
+    await expect(pageEtag('"api-1"', url("/countries/fr/"), deployment)).resolves.toMatch(
+      /^"[0-9a-f]{64}"$/,
+    );
   });
 
   it("is stable whatever the query order", async () => {
-    await expect(pageEtag('"api-1"', url("/countries/fr/?b=2&a=1"))).resolves.toBe(
-      await pageEtag('"api-1"', url("/countries/fr/?a=1&b=2")),
+    await expect(pageEtag('"api-1"', url("/countries/fr/?b=2&a=1"), deployment)).resolves.toBe(
+      await pageEtag('"api-1"', url("/countries/fr/?a=1&b=2"), deployment),
     );
   });
 
   it("changes with the API ETag, so a new dataset never revalidates the old page", async () => {
-    await expect(pageEtag('"api-2"', url("/countries/fr/"))).resolves.not.toBe(
-      await pageEtag('"api-1"', url("/countries/fr/")),
+    await expect(pageEtag('"api-2"', url("/countries/fr/"), deployment)).resolves.not.toBe(
+      await pageEtag('"api-1"', url("/countries/fr/"), deployment),
     );
   });
 
   it("changes with the markup version, so a web deploy never revalidates the old page", async () => {
-    await expect(pageEtag('"api-1"', url("/countries/fr/"), { version: "next" })).resolves.not.toBe(
-      await pageEtag('"api-1"', url("/countries/fr/"), { version: WEB_COUNTRY_PAGE_VERSION }),
+    await expect(
+      pageEtag('"api-1"', url("/countries/fr/"), { ...deployment, version: "next" }),
+    ).resolves.not.toBe(
+      await pageEtag('"api-1"', url("/countries/fr/"), {
+        ...deployment,
+        version: WEB_COUNTRY_PAGE_VERSION,
+      }),
     );
   });
 
@@ -41,22 +48,16 @@ describe("country page ETag", () => {
     );
   });
 
-  it("uses a fixed deployment id when the Worker has no version metadata", async () => {
-    await expect(pageEtag('"api-1"', url("/countries/fr/"))).resolves.toBe(
-      await pageEtag('"api-1"', url("/countries/fr/"), { deploymentId: UNVERSIONED_DEPLOYMENT }),
-    );
-  });
-
   it("differs between the English and the French page", async () => {
-    await expect(pageEtag('"api-1"', url("/countries/fr/?lang=fr"))).resolves.not.toBe(
-      await pageEtag('"api-1"', url("/countries/fr/")),
+    await expect(pageEtag('"api-1"', url("/countries/fr/?lang=fr"), deployment)).resolves.not.toBe(
+      await pageEtag('"api-1"', url("/countries/fr/"), deployment),
     );
   });
 
   it("does not depend on the origin", async () => {
     await expect(
-      pageEtag('"api-1"', new URL("https://other.example.test/countries/fr/")),
-    ).resolves.toBe(await pageEtag('"api-1"', url("/countries/fr/")));
+      pageEtag('"api-1"', new URL("https://other.example.test/countries/fr/"), deployment),
+    ).resolves.toBe(await pageEtag('"api-1"', url("/countries/fr/"), deployment));
   });
 
   it("is cached for an hour and revalidated in the background for a day", () => {

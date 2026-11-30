@@ -18,7 +18,7 @@ export interface CountryPageDependencies {
   /** The request id of an answer the API did not give one to. */
   requestId?: () => string;
   /** The web Worker version id (`CF_VERSION_METADATA.id`), part of the page ETag. */
-  deploymentId?: string;
+  deploymentId: string;
 }
 
 const CONFLICT_MESSAGE = "The country query parameter names another country than the page path.";

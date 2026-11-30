@@ -8,6 +8,7 @@ import { countrySummary, errorResponse, fakeApi, summaryResponse } from "./suppo
 
 const ORIGIN = "https://web.example.test";
 const requestId = () => "req-page";
+const deploymentId = "deploy-1";
 
 function get(pathAndQuery: string, headers: Record<string, string> = {}) {
   return new Request(`${ORIGIN}${pathAndQuery}`, { headers });
@@ -36,13 +37,13 @@ describe("countryPage", () => {
   it("renders the canonical page with its cache headers", async () => {
     const { api } = fakeApi(() => summaryResponse());
 
-    const outcome = await countryPage(get("/countries/fr/"), { api, requestId });
+    const outcome = await countryPage(get("/countries/fr/"), { api, requestId, deploymentId });
 
     expectRender(outcome);
     expect(outcome.view).toEqual(countryPageView(countrySummary(), "en", ORIGIN));
     expect(Object.fromEntries(outcome.headers)).toEqual({
       "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
-      etag: await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`)),
+      etag: await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`), { deploymentId }),
       "x-dataset-release": "release-1",
       "x-request-id": "req-page",
       "content-type": "text/html; charset=utf-8",
@@ -52,8 +53,8 @@ describe("countryPage", () => {
   it("renders the French page under its own ETag", async () => {
     const { api } = fakeApi(() => summaryResponse());
 
-    const en = await countryPage(get("/countries/fr/"), { api, requestId });
-    const fr = await countryPage(get("/countries/fr/?lang=fr"), { api, requestId });
+    const en = await countryPage(get("/countries/fr/"), { api, requestId, deploymentId });
+    const fr = await countryPage(get("/countries/fr/?lang=fr"), { api, requestId, deploymentId });
 
     expectRender(en);
     expectRender(fr);
@@ -63,10 +64,14 @@ describe("countryPage", () => {
 
   it("answers an empty 304 with the cache headers when the page ETag matches", async () => {
     const { api } = fakeApi(() => summaryResponse());
-    const etag = await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`));
+    const etag = await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`), { deploymentId });
 
     const res = response(
-      await countryPage(get("/countries/fr/", { "If-None-Match": etag }), { api, requestId }),
+      await countryPage(get("/countries/fr/", { "If-None-Match": etag }), {
+        api,
+        requestId,
+        deploymentId,
+      }),
     );
 
     expect(res.status).toBe(304);
@@ -81,13 +86,17 @@ describe("countryPage", () => {
   it("never forwards the browser's If-None-Match to the API", async () => {
     const { api, requests } = fakeApi(() => summaryResponse());
 
-    await countryPage(get("/countries/fr/", { "If-None-Match": '"api-1"' }), { api, requestId });
+    await countryPage(get("/countries/fr/", { "If-None-Match": '"api-1"' }), {
+      api,
+      requestId,
+      deploymentId,
+    });
 
     expect(requests[0]?.headers.get("If-None-Match")).toBeNull();
   });
 
   it("renders a 200 for the old ETag once the dataset changed", async () => {
-    const old = await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`));
+    const old = await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`), { deploymentId });
     const { api } = fakeApi(() =>
       summaryResponse(countrySummary(), { ETag: '"api-2"', "X-Dataset-Release": "release-2" }),
     );
@@ -95,6 +104,7 @@ describe("countryPage", () => {
     const outcome = await countryPage(get("/countries/fr/", { "If-None-Match": old }), {
       api,
       requestId,
+      deploymentId,
     });
 
     expectRender(outcome);
@@ -128,6 +138,7 @@ describe("countryPage", () => {
     const outcome = await countryPage(get("/countries/fr/", { "If-None-Match": "*" }), {
       api,
       requestId,
+      deploymentId,
     });
 
     expectRender(outcome);
@@ -144,7 +155,7 @@ describe("countryPage", () => {
   ])("redirects %s to %s without calling the API", async (path, location) => {
     const { api, requests } = fakeApi(() => summaryResponse());
 
-    const res = response(await countryPage(get(path), { api, requestId }));
+    const res = response(await countryPage(get(path), { api, requestId, deploymentId }));
 
     expect(res.status).toBe(301);
     expect(res.headers.get("Location")).toBe(location);
@@ -156,7 +167,9 @@ describe("countryPage", () => {
   it("rejects a conflicting country before any redirect or API call", async () => {
     const { api, requests } = fakeApi(() => summaryResponse());
 
-    const res = response(await countryPage(get("/countries/FR?country=de"), { api, requestId }));
+    const res = response(
+      await countryPage(get("/countries/FR?country=de"), { api, requestId, deploymentId }),
+    );
 
     expectErrorPage(res, 400);
     expect(res.headers.get("X-Request-Id")).toBe("req-page");
@@ -171,7 +184,7 @@ describe("countryPage", () => {
     async (path) => {
       const { api, requests } = fakeApi(() => summaryResponse());
 
-      const res = response(await countryPage(get(path), { api, requestId }));
+      const res = response(await countryPage(get(path), { api, requestId, deploymentId }));
 
       expectErrorPage(res, 404);
       await expect(res.text()).resolves.toContain("Route not found.");
@@ -183,7 +196,9 @@ describe("countryPage", () => {
     const message = "No source covers this country and no identifier carries it.";
     const { api } = fakeApi(() => errorResponse(404, "COUNTRY_NOT_FOUND", message, "req-api"));
 
-    const res = response(await countryPage(get("/countries/zz/"), { api, requestId }));
+    const res = response(
+      await countryPage(get("/countries/zz/"), { api, requestId, deploymentId }),
+    );
 
     expectErrorPage(res, 404);
     expect(res.headers.get("X-Request-Id")).toBe("req-api");
@@ -198,7 +213,11 @@ describe("countryPage", () => {
     );
 
     const res = response(
-      await countryPage(get("/countries/fr/", { "If-None-Match": "*" }), { api, requestId }),
+      await countryPage(get("/countries/fr/", { "If-None-Match": "*" }), {
+        api,
+        requestId,
+        deploymentId,
+      }),
     );
 
     expectErrorPage(res, 503);
@@ -208,7 +227,11 @@ describe("countryPage", () => {
     const { api } = fakeApi(() => summaryResponse(countrySummary("DE")));
 
     const res = response(
-      await countryPage(get("/countries/fr/", { "If-None-Match": "*" }), { api, requestId }),
+      await countryPage(get("/countries/fr/", { "If-None-Match": "*" }), {
+        api,
+        requestId,
+        deploymentId,
+      }),
     );
 
     expectErrorPage(res, 502);
@@ -220,10 +243,14 @@ describe("countryPage", () => {
     // passes it and breaks the view model.
     const { coverage: _dropped, ...broken } = countrySummary();
     const { api } = fakeApi(() => summaryResponse(broken as never));
-    const etag = await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`));
+    const etag = await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`), { deploymentId });
 
     const res = response(
-      await countryPage(get("/countries/fr/", { "If-None-Match": etag }), { api, requestId }),
+      await countryPage(get("/countries/fr/", { "If-None-Match": etag }), {
+        api,
+        requestId,
+        deploymentId,
+      }),
     );
 
     expectErrorPage(res, 500);
@@ -238,7 +265,9 @@ describe("countryPage", () => {
       country: () => Promise.reject(new Error("bug")),
     } as unknown as DirectoryApi;
 
-    const res = response(await countryPage(get("/countries/fr/"), { api, requestId }));
+    const res = response(
+      await countryPage(get("/countries/fr/"), { api, requestId, deploymentId }),
+    );
 
     expectErrorPage(res, 500);
     await expect(res.text()).resolves.toContain("Unexpected server failure.");
@@ -249,7 +278,9 @@ describe("countryPage", () => {
       throw new TypeError("binding failed");
     });
 
-    const res = response(await countryPage(get("/countries/fr/"), { api, requestId }));
+    const res = response(
+      await countryPage(get("/countries/fr/"), { api, requestId, deploymentId }),
+    );
 
     expectErrorPage(res, 503);
     await expect(res.text()).resolves.toContain("The directory API is unavailable.");

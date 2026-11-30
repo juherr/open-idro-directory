@@ -12,20 +12,14 @@ export const COUNTRY_PAGE_CACHE_CONTROL = "public, max-age=3600, stale-while-rev
 /** Errors are never stored, so a release that fixes them is seen at once. */
 export const ERROR_CACHE_CONTROL = "no-store";
 
-/**
- * The deployment id used when the caller passes none, as the unit tests do.
- * The page itself always passes `CF_VERSION_METADATA.id`, which wrangler also
- * provides locally (a random id per dev start).
- */
-export const UNVERSIONED_DEPLOYMENT = "unversioned";
-
 export interface PageEtagInputs {
   /**
-   * The id of the web Worker version serving the page (`CF_VERSION_METADATA.id`).
-   * Every deployment rebuilds the hashed `/_astro/*` scripts the page loads, so
-   * a page from an earlier deployment must never be revalidated.
+   * The id of the web Worker version serving the page (`CF_VERSION_METADATA.id`,
+   * which wrangler also provides locally: a random id per dev start). Every
+   * deployment rebuilds the hashed `/_astro/*` scripts the page loads, so a
+   * page from an earlier deployment must never be revalidated.
    */
-  deploymentId?: string | undefined;
+  deploymentId: string;
   /** The markup version; defaults to `WEB_COUNTRY_PAGE_VERSION`. */
   version?: string;
 }
@@ -39,10 +33,7 @@ export interface PageEtagInputs {
 export async function pageEtag(
   apiEtag: string,
   url: URL,
-  {
-    deploymentId = UNVERSIONED_DEPLOYMENT,
-    version = WEB_COUNTRY_PAGE_VERSION,
-  }: PageEtagInputs = {},
+  { deploymentId, version = WEB_COUNTRY_PAGE_VERSION }: PageEtagInputs,
 ): Promise<string> {
   const params = new URLSearchParams(url.searchParams);
   params.sort();

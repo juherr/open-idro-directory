@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import {
+  LEGACY_TRANSITION_SCRIPTS,
+  PRODUCTION_HOST,
+  PRODUCTION_ROUTES,
+  routeOwner,
+} from "./route-table.js";
+
+describe("routeOwner", () => {
+  it("gives the whole host to the API before the cutover", () => {
+    for (const path of ["/", "/explore/", "/countries/fr/", "/api/v1/health", "/_astro/a.js"]) {
+      expect(routeOwner(path, "legacy")).toBe("api");
+    }
+  });
+
+  it("keeps the API, its docs and its OpenAPI document on the API after the cutover", () => {
+    for (const path of ["/api/v1/health", "/api/v1/parties", "/api/", "/docs", "/openapi.json"]) {
+      expect(routeOwner(path, "astro")).toBe("api");
+    }
+  });
+
+  it("keeps the legacy scripts on the API after the cutover", () => {
+    for (const script of LEGACY_TRANSITION_SCRIPTS) {
+      expect(routeOwner(script, "astro")).toBe("api");
+    }
+  });
+
+  it("gives every other path to the web Worker after the cutover", () => {
+    for (const path of [
+      "/",
+      "/explore/",
+      "/countries/fr/",
+      "/styles.css",
+      "/_astro/a.js",
+      "/docs/",
+      "/docsx",
+      "/openapi.json.bak",
+      "/api",
+      "/shared.js.map",
+    ]) {
+      expect(routeOwner(path, "astro")).toBe("web");
+    }
+  });
+
+  it("ignores the query string", () => {
+    expect(routeOwner("/docs?lang=fr", "astro")).toBe("api");
+    expect(routeOwner("/?q=FR", "astro")).toBe("web");
+  });
+});
+
+describe("PRODUCTION_ROUTES", () => {
+  it("names only the production host", () => {
+    for (const route of PRODUCTION_ROUTES) {
+      expect(route.pattern.startsWith(`${PRODUCTION_HOST}/`)).toBe(true);
+    }
+  });
+
+  it("lists each pattern once", () => {
+    const patterns = PRODUCTION_ROUTES.map((route) => route.pattern);
+    expect(new Set(patterns).size).toBe(patterns.length);
+  });
+});

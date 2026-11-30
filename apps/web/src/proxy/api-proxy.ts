@@ -3,15 +3,20 @@
  *
  * On `workers.dev` previews and in local development the website owns every
  * path, so the API paths are forwarded through the `API` service binding to
- * keep same-origin browser fetches working. The proxy is transparent: the API
- * response, conditional and redirect statuses included, is returned as is,
- * with one added header, the proxy marker.
+ * keep same-origin browser fetches working. In production the API Worker's
+ * own routes serve the plain API paths, which never reach the website; a
+ * query-string variant of an exact route (`/docs?...`, `/openapi.json?...`)
+ * misses that route, reaches the website and is proxied here (see
+ * `docs/decisions/0001-astro-web-frontend.md`). The proxy is transparent: the
+ * API response, conditional and redirect statuses included, is returned as
+ * is, with one added header, the proxy marker.
  */
 
 /**
  * Marks every response the website answers on an API path. In production the
- * API Worker's own routes serve these paths, so the marker must be absent
- * there: `tests/operations/site-smoke.ts` checks it, and the API never sends it.
+ * plain API paths are served by the API Worker's own routes, so the marker
+ * must be absent there: `tests/operations/site-smoke.ts` checks it, and the
+ * API never sends it.
  */
 export const PROXY_MARKER_HEADER = "X-Open-Idro-Proxy";
 export const PROXY_MARKER_VALUE = "web";

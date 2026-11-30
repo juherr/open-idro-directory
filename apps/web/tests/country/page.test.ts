@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { pageEtag } from "../../src/country/cache.ts";
 import { countryPage, type CountryPageOutcome } from "../../src/country/page.ts";
+import { countryPageView } from "../../src/country/view-model.ts";
+import type { DirectoryApi } from "@open-idro-directory/api-client";
 import { countrySummary, errorResponse, fakeApi, summaryResponse } from "./support.ts";
 
 const ORIGIN = "https://web.example.test";
@@ -30,14 +32,9 @@ describe("countryPage", () => {
 
     const outcome = await countryPage(get("/countries/fr/"), { api, requestId });
 
-    expect(outcome).toMatchObject({
-      kind: "render",
-      countryCode: "FR",
-      lang: "en",
-      origin: ORIGIN,
-    });
+    expect(outcome.kind).toBe("render");
     if (outcome.kind !== "render") return;
-    expect(outcome.summary).toEqual(countrySummary());
+    expect(outcome.view).toEqual(countryPageView(countrySummary(), "en", ORIGIN));
     expect(Object.fromEntries(outcome.headers)).toEqual({
       "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
       etag: await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`)),
@@ -53,8 +50,8 @@ describe("countryPage", () => {
     const en = await countryPage(get("/countries/fr/"), { api, requestId });
     const fr = await countryPage(get("/countries/fr/?lang=fr"), { api, requestId });
 
-    expect(fr).toMatchObject({ kind: "render", lang: "fr" });
-    if (en.kind !== "render" || fr.kind !== "render") return;
+    if (en.kind !== "render" || fr.kind !== "render") throw new Error("expected two renders");
+    expect(fr.view.lang).toBe("fr");
     expect(fr.headers.get("ETag")).not.toBe(en.headers.get("ETag"));
   });
 
@@ -192,6 +189,35 @@ describe("countryPage", () => {
 
     expectErrorPage(res, 502);
     expect(res.headers.get("X-Request-Id")).toBe("req-page");
+  });
+
+  it("answers the legacy 500 page, never a 304, when the summary cannot be rendered", async () => {
+    // The page checks only the country code; a summary without coverage
+    // passes it and breaks the view model.
+    const { coverage: _dropped, ...broken } = countrySummary();
+    const { api } = fakeApi(() => summaryResponse(broken as never));
+    const etag = await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`));
+
+    const res = response(
+      await countryPage(get("/countries/fr/", { "If-None-Match": etag }), { api, requestId }),
+    );
+
+    expectErrorPage(res, 500);
+    expect(res.headers.get("X-Request-Id")).toBe("req-page");
+    const html = await res.text();
+    expect(html).toContain("<title>Something went wrong - Open IDRO Directory</title>");
+    expect(html).toContain("Unexpected server failure.");
+  });
+
+  it("answers the legacy 500 page when the API client fails unexpectedly", async () => {
+    const api = {
+      country: () => Promise.reject(new Error("bug")),
+    } as unknown as DirectoryApi;
+
+    const res = response(await countryPage(get("/countries/fr/"), { api, requestId }));
+
+    expectErrorPage(res, 500);
+    await expect(res.text()).resolves.toContain("Unexpected server failure.");
   });
 
   it("answers the unavailable API with a 503 page", async () => {

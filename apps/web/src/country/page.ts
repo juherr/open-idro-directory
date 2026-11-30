@@ -1,24 +1,17 @@
-import type { CountrySummary, DirectoryApi } from "@open-idro-directory/api-client";
+import type { DirectoryApi } from "@open-idro-directory/api-client";
 
-import { pageLanguage, type Lang } from "../i18n/lang.ts";
+import { pageLanguage } from "../i18n/lang.ts";
 import { COUNTRY_PAGE_CACHE_CONTROL, ifNoneMatchMatches, pageEtag } from "./cache.ts";
 import { errorPageResponse } from "./error-page.ts";
 import { loadCountry } from "./load.ts";
 import { resolveCountryPage } from "./route.ts";
+import { countryPageView, type CountryPageView } from "./view-model.ts";
 
 export type CountryPageOutcome =
   /** A complete answer (301, 304 or an error page) the page returns as is. */
   | { kind: "response"; response: Response }
   /** A 200 to render, with the headers to set on it. */
-  | {
-      kind: "render";
-      countryCode: string;
-      lang: Lang;
-      /** The request origin, which the page URLs start with, as in the legacy page. */
-      origin: string;
-      summary: CountrySummary;
-      headers: Headers;
-    };
+  | { kind: "render"; view: CountryPageView; headers: Headers };
 
 export interface CountryPageDependencies {
   api: DirectoryApi;
@@ -28,16 +21,43 @@ export interface CountryPageDependencies {
 
 const CONFLICT_MESSAGE = "The country query parameter names another country than the page path.";
 const ROUTE_NOT_FOUND_MESSAGE = "Route not found.";
+/** The legacy `onError` message for any failure that is not an `ApiError`. */
+const INTERNAL_ERROR_MESSAGE = "Unexpected server failure.";
 
 /**
  * Everything `/countries/*` answers, in the legacy order: the route first (301,
- * 400 before any redirect, 404), then the API summary, and only once it has
- * loaded the cache headers and the 304. An error therefore never carries an
- * ETag, a dataset release or a 304, even after the API answered.
+ * 400 before any redirect, 404), then the API summary and its view model, and
+ * only once both are built the cache headers and the 304. An error therefore
+ * never carries an ETag, a dataset release or a 304, even after the API
+ * answered; an unexpected failure is the legacy 500 page.
  */
 export async function countryPage(
   request: Request,
-  { api, requestId = () => crypto.randomUUID() }: CountryPageDependencies,
+  dependencies: CountryPageDependencies,
+): Promise<CountryPageOutcome> {
+  const requestId = dependencies.requestId ?? (() => crypto.randomUUID());
+  try {
+    return await answer(request, dependencies.api, requestId);
+  } catch (error) {
+    const id = requestId();
+    // Logged as the legacy `onError` does, since the page shows only a fixed message.
+    console.error(
+      JSON.stringify({
+        requestId: id,
+        route: new URL(request.url).pathname,
+        status: 500,
+        errorCode: "INTERNAL_ERROR",
+        message: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return errorPage(500, INTERNAL_ERROR_MESSAGE, id);
+  }
+}
+
+async function answer(
+  request: Request,
+  api: DirectoryApi,
+  requestId: () => string,
 ): Promise<CountryPageOutcome> {
   const url = new URL(request.url);
   const route = resolveCountryPage(url);
@@ -58,6 +78,9 @@ export async function countryPage(
     const { status, message, requestId: apiRequestId } = load.failure;
     return errorPage(status, message, apiRequestId ?? requestId());
   }
+  // Built before any cache header, so a summary the page cannot render is a
+  // 500 rather than a 304.
+  const view = countryPageView(load.summary, pageLanguage(url), url.origin);
 
   const headers = new Headers({ "Cache-Control": COUNTRY_PAGE_CACHE_CONTROL });
   if (load.datasetRelease !== undefined) headers.set("X-Dataset-Release", load.datasetRelease);
@@ -72,14 +95,7 @@ export async function countryPage(
   }
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("X-Request-Id", requestId());
-  return {
-    kind: "render",
-    countryCode: route.countryCode,
-    lang: pageLanguage(url),
-    origin: url.origin,
-    summary: load.summary,
-    headers,
-  };
+  return { kind: "render", view, headers };
 }
 
 function errorPage(status: number, message: string, requestId: string): CountryPageOutcome {

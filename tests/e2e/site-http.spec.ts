@@ -2,7 +2,8 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 
 // The HTTP contract of the whole site, read without a browser and asserted
 // identically on both targets: content types, redirects, the dataset
-// release header and the 404 of an unknown path. Cache headers are left to
+// release header and the 404 of an unknown path. The one exception is the
+// origin of the canonical URL, exact on Astro only (see its test). Cache headers are left to
 // country-http.spec.ts and to the caching decision of #143 (D1).
 
 /** `/api/v1/*` and the country pages name the dataset they answer from. */
@@ -85,17 +86,46 @@ for (const [path, title, description] of [
   });
 }
 
+/** The `href` of the head link matching `selector`, parsed. */
+async function headLinkUrl(page: Page, selector: string) {
+  const href = await page.locator(selector).getAttribute("href");
+  expect(href, selector).not.toBeNull();
+  return new URL(href!);
+}
+
+// The canonical URL and its alternates name the production host on both
+// targets, never the origin the test reaches. Astro builds them on the fixed
+// published origin. Legacy builds them on the request origin, which wrangler
+// dev rewrites to the route host over plain http (`http://idro.juherr.dev`):
+// only the hostname is asserted there.
 test("an English country page carries its canonical URL, alternates and Open Graph", async ({
   page,
-}) => {
+}, testInfo) => {
   await page.goto("/countries/fr/");
   await expect(page).toHaveTitle("France (FR) - Open IDRO Directory");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
-  expect(new URL(canonical ?? "").pathname + new URL(canonical ?? "").search).toBe(
-    "/countries/fr/",
-  );
-  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical!);
+  const canonicalUrl = await headLinkUrl(page, 'link[rel="canonical"]');
+  const canonical = canonicalUrl.href;
+  expect(canonicalUrl.hostname).toBe("idro.juherr.dev");
+  if (testInfo.project.name === "astro") {
+    expect(canonicalUrl.origin).toBe("https://idro.juherr.dev");
+  }
+  expect(canonicalUrl.pathname + canonicalUrl.search).toBe("/countries/fr/");
+
+  for (const [hreflang, lang] of [
+    ["en", null],
+    ["fr", "fr"],
+    ["x-default", null],
+  ] as const) {
+    const alternate = await headLinkUrl(page, `link[rel="alternate"][hreflang="${hreflang}"]`);
+    expect(alternate.origin, hreflang).toBe(canonicalUrl.origin);
+    expect(alternate.pathname, hreflang).toBe(canonicalUrl.pathname);
+    expect(alternate.searchParams.get("lang"), hreflang).toBe(lang);
+    const withoutLang = new URL(alternate);
+    withoutLang.searchParams.delete("lang");
+    expect(withoutLang.href, hreflang).toBe(canonical);
+  }
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
   await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "en_GB");
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     "content",
@@ -103,7 +133,7 @@ test("an English country page carries its canonical URL, alternates and Open Gra
   );
   await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute(
     "href",
-    canonical!,
+    canonical,
   );
 });
 

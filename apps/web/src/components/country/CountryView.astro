@@ -1,0 +1,19 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import type { CountryPageView } from "../../country/view-model.ts";
+
+interface Props {
+  view: CountryPageView;
+}
+
+// The single view of a country page; its content is ported in #141's second run.
+const { view } = Astro.props;
+---
+
+<BaseLayout lang={view.lang} head={view.head} nav="explorer">
+  <main class="content country-page">
+    <header class="page-header">
+      <h1 class="page-title">{view.name} ({view.countryCode})</h1>
+    </header>
+  </main>
+</BaseLayout>

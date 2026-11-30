@@ -1,0 +1,20 @@
+---
+import { env } from "cloudflare:workers";
+
+import CountryView from "../../components/country/CountryView.astro";
+import { bindingApi } from "../../country/api.ts";
+import { countryPage } from "../../country/page.ts";
+import { countryPageView } from "../../country/view-model.ts";
+
+// Rendered on demand from the API. Every path under /countries reaches this
+// page (trailingSlash "ignore"); `countryPage` answers the redirects, the 304
+// and the error pages itself.
+export const prerender = false;
+
+const outcome = await countryPage(Astro.request, { api: bindingApi(env.API) });
+if (outcome.kind === "response") return outcome.response;
+for (const [name, value] of outcome.headers) Astro.response.headers.set(name, value);
+const view = countryPageView(outcome.summary, outcome.lang);
+---
+
+<CountryView view={view} />

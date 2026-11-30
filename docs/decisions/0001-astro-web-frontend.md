@@ -171,8 +171,10 @@ Consequences of this split:
   exact route (`/docs?...`, `/openapi.json?...`) misses that route and reaches
   the web Worker, whose proxy forwards it to the API through the binding, so
   it is still served but depends on the web Worker. A legacy script with a
-  query (`/shared.js?v=1`) reaches the web Worker too, which does not serve
-  it; the legacy pages request these scripts without a query. `/api/*` ends
+  query (`/shared.js?...`, `/explorer.js?...`, `/explorer-core.js?...`,
+  `/explorer-copy.js?...`) reaches the web Worker too, which does not serve it
+  (404). This limitation is accepted, not fixed: no legacy document requests
+  these scripts with a query (`docs/operations.md`, "Checks after the cutover"). `/api/*` ends
   with a wildcard and keeps every `/api/` URL. Before the cutover nothing
   changes: the API's Custom Domain answers every path but `/_astro/*`.
 - Rollback = delete the web `/*` route. The API serves the legacy frontend from

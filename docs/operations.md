@@ -279,8 +279,12 @@ Domains & Routes) or through the API (see the rollback below).
   only the URL without one, so `/docs?...` and `/openapi.json?...` reach the
   website, which forwards them to the API through its binding with the proxy
   marker: they are still served, but depend on the website. A legacy script
-  with a query (`/shared.js?v=1`) reaches the website too, which does not
-  serve it; the legacy pages request these scripts without a query. `/api/*`
+  with a query (`/shared.js?...`, `/explorer.js?...`, `/explorer-core.js?...`,
+  `/explorer-copy.js?...`) reaches the website too, which does not serve it and
+  answers 404. This is a known limitation, not a defect to fix: no legacy
+  document requests these scripts with a query (`apps/api/public/index.html`,
+  `apps/api/public/explore/index.html`, `apps/api/src/http/pages/country-page.ts`
+  and the imports of `apps/api/public/explorer.js` load them bare). `/api/*`
   ends with a wildcard, so the API keeps every `/api/` URL, query or not.
 - The website never sees an API request. Run
   `bunx wrangler tail open-idro-directory-web --format pretty` (from

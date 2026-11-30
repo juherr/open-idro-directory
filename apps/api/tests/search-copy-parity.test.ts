@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { EXPLORER_COPY } from "../public/explorer-copy.js";
+import { countrySummaryPayload } from "../src/application/mappers.js";
 import { COUNTRY_PAGE_COPY } from "../src/http/pages/country-page-copy.js";
+import { renderCountryPage } from "../src/http/pages/country-page.js";
+import { irishStats, release, sources } from "./support/country-fixtures.js";
 
 // The country page renders its search server-side from COUNTRY_PAGE_COPY.search,
 // then public/explorer.js replaces every `data-i18n` text with the same key of
@@ -85,6 +88,29 @@ describe("country page search copy and EXPLORER_COPY", () => {
     for (const key of shared) {
       expect({ key, text: country[key] }).toEqual({ key, text: explorer[key] });
     }
+  });
+
+  it.each(languages)("let the explorer replace only same-worded keys (%s)", async (lang) => {
+    // The exemption of SAME_KEY_DIFFERENT_TEXT holds only while the country
+    // page renders those keys without `data-i18n`.
+    const summary = countrySummaryPayload("IE", sources, irishStats, release);
+    if (!summary) throw new Error("No summary for IE");
+    const page = await renderCountryPage(summary, "https://directory.example", lang);
+    expect(page).toContain('data-fixed-country="IE"');
+    const rendered = new Set(
+      [...page.matchAll(/data-i18n="([^"]*)"/g)].map(([, key]) => key ?? ""),
+    );
+    expect(rendered.size).toBeGreaterThan(0);
+
+    const country: Record<string, string> = COUNTRY_PAGE_COPY[lang].search;
+    const explorer = Object.fromEntries(Object.entries(EXPLORER_COPY[lang]));
+    const sameWorded = Object.keys(country).filter(
+      (key) => key in explorer && !SAME_KEY_DIFFERENT_TEXT.includes(key),
+    );
+    for (const key of rendered) {
+      expect({ key, sameWorded: sameWorded.includes(key) }).toEqual({ key, sameWorded: true });
+    }
+    for (const key of SAME_KEY_DIFFERENT_TEXT) expect(rendered).not.toContain(key);
   });
 
   it.each(languages)("pin the shared keys worded differently on purpose (%s)", (lang) => {

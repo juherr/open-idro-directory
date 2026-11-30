@@ -1,14 +1,16 @@
 // TEMPORARY until #144 removes the legacy frontend of apps/api: the web app
 // must show the legacy pages' wording, so every string of src/i18n/shared.ts
-// is compared with its legacy counterpart. This test is the only place of
-// apps/web allowed to import from apps/api; delete it with the legacy pages.
+// and src/explorer/copy.ts is compared with its legacy counterpart. This test
+// is the only place of apps/web allowed to import from apps/api; delete it
+// with the legacy pages.
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
 
 import { authorityLevelLabel, observationTypeLabel } from "../../../api/public/explorer-core.js";
-import { EXPLORER_COPY } from "../../../api/public/explorer-copy.js";
+import { EXPLORER_COPY as LEGACY_EXPLORER_COPY } from "../../../api/public/explorer-copy.js";
 import { COUNTRY_PAGE_COPY } from "../../../api/src/http/pages/country-page-copy.ts";
+import { EXPLORER_CONSTANTS, EXPLORER_COPY, explorerCopy } from "../../src/explorer/copy.ts";
 import type { Lang } from "../../src/i18n/lang.ts";
 import { COUNTRY_CODES, SHARED_COPY } from "../../src/i18n/shared.ts";
 
@@ -43,6 +45,11 @@ const landingSandbox: Record<string, unknown> = {};
 if (landingSlice) runInNewContext(`${landingSlice}\nthis.copy = LANDING_COPY;`, landingSandbox);
 const landingCopy = landingSandbox.copy as Record<Lang, Record<string, string>> | undefined;
 
+const explorePage = readFileSync(
+  new URL("../../../api/public/explore/index.html", import.meta.url),
+  "utf8",
+);
+
 const languages = ["en", "fr"] as const;
 
 /** Compares `actual[key]` with `expected[key]` for every key of `actual`. */
@@ -56,7 +63,7 @@ function expectSameEntries(actual: object, expected: (key: string) => unknown): 
 
 describe.each(languages)("src/i18n/shared.ts against the legacy pages (%s)", (lang) => {
   const copy = SHARED_COPY[lang];
-  const explorer = Object.fromEntries(Object.entries(EXPLORER_COPY[lang]));
+  const explorer = Object.fromEntries(Object.entries(LEGACY_EXPLORER_COPY[lang]));
   const countryPage = COUNTRY_PAGE_COPY[lang];
 
   it("words the header and footer like the explorer page", () => {
@@ -124,12 +131,90 @@ describe.each(languages)("src/i18n/shared.ts against the legacy pages (%s)", (la
   it("words the search like the explorer and the country page search", () => {
     const countrySearch: Record<string, string> = countryPage.search;
     // Every key both legacy dictionaries share, but `title`, which names two
-    // different headings (apps/api/tests/search-copy-parity.test.ts).
+    // different headings (apps/api/tests/search-copy-parity.test.ts). Only
+    // `searchBtn`, which the landing shows too, stays in shared.ts; the
+    // others moved to src/explorer/copy.ts, which both scopes read.
     const sharedKeys = Object.keys(countrySearch).filter(
       (key) => key in explorer && key !== "title",
     );
-    expect(Object.keys(copy.search).sort()).toEqual(sharedKeys.sort());
-    expectSameEntries(copy.search, (key) => explorer[key]);
-    expectSameEntries(copy.search, (key) => countrySearch[key]);
+    const common: Record<string, string> = EXPLORER_COPY[lang].common;
+    const moved = Object.keys(common).filter((key) => sharedKeys.includes(key));
+    expect([...Object.keys(copy.search), ...moved].sort()).toEqual(sharedKeys.sort());
+    const search = {
+      ...copy.search,
+      ...Object.fromEntries(moved.map((key) => [key, common[key]])),
+    };
+    expectSameEntries(search, (key) => explorer[key]);
+    expectSameEntries(search, (key) => countrySearch[key]);
+  });
+});
+
+describe.each(languages)("src/explorer/copy.ts against the legacy pages (%s)", (lang) => {
+  const copy = EXPLORER_COPY[lang];
+  const explorer = Object.fromEntries(Object.entries(LEGACY_EXPLORER_COPY[lang]));
+  const countrySearch: Record<string, string> = COUNTRY_PAGE_COPY[lang].search;
+
+  it("words every common string like explorer-copy.js", () => {
+    const { countryFilterLabel, roleFilterLabel, statusFilterLabel, ...legacyKeys } = copy.common;
+    expectSameEntries(legacyKeys, (key) => explorer[key]);
+    // The legacy country page labels its filter selects with the column
+    // headings (country-page.ts); the global page had no label.
+    expect({ countryFilterLabel, roleFilterLabel, statusFilterLabel }).toEqual({
+      countryFilterLabel: explorer.colCountry,
+      roleFilterLabel: countrySearch.colRoles,
+      statusFilterLabel: countrySearch.colStatus,
+    });
+  });
+
+  it("words the global explorer like explorer-copy.js and explore/index.html", () => {
+    const { placeholder, close, detailLabel, ...rest } = copy.global;
+    // The count templates stand for an inline expression of explorer.js;
+    // tests/explorer/copy.test.ts checks what they render.
+    const same = Object.fromEntries(
+      Object.entries(rest).filter(([key]) => !key.startsWith("countryCount")),
+    );
+    expectSameEntries(same, (key) => explorer[key]);
+    expect(placeholder).toBe(explorer.searchPlaceholder);
+    expect(explorePage).toContain(`id="close-detail" aria-label="${close}"`);
+    expect(explorePage).toContain(`id="detail-panel" aria-label="${detailLabel}"`);
+  });
+
+  it("words the country explorer like the country page search", () => {
+    expectSameEntries(copy.country, (key) => countrySearch[key]);
+  });
+
+  it("leaves no legacy string of either search without a counterpart", () => {
+    const dictionaries = [explorerCopy("global", lang), explorerCopy("country", lang)];
+    const known = new Set(dictionaries.flatMap((dictionary) => Object.keys(dictionary)));
+    // Header and footer strings live in shared.ts (nav, disclaimer); the
+    // global placeholder is `placeholder`, as on the country page.
+    const elsewhere = [
+      "home",
+      "explore",
+      "navCountries",
+      "navTrust",
+      "byAuthor",
+      "disclaimer",
+      "searchPlaceholder",
+    ];
+    const missing = [...Object.keys(explorer), ...Object.keys(countrySearch)].filter(
+      (key) => !known.has(key) && !elsewhere.includes(key),
+    );
+    expect(missing).toEqual([]);
+  });
+});
+
+describe("EXPLORER_CONSTANTS against explore/index.html", () => {
+  it("keeps the page's untranslated labels and metadata", () => {
+    expect(explorePage).toContain(
+      `<section class="filter-panel" aria-label="${EXPLORER_CONSTANTS.filtersLabel}">`,
+    );
+    expect(explorePage).toContain(
+      `<section class="table-shell" aria-label="${EXPLORER_CONSTANTS.resultsLabel}">`,
+    );
+    expect(explorePage).toContain(`aria-label="${EXPLORER_CONSTANTS.detailLabel}"`);
+    expect(explorePage).toContain(`aria-label="${EXPLORER_CONSTANTS.close}"`);
+    expect(explorePage).toContain(`<title>${EXPLORER_CONSTANTS.pageTitle}</title>`);
+    expect(explorePage).toContain(`content="${EXPLORER_CONSTANTS.pageDescription}"`);
   });
 });

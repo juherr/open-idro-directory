@@ -3,14 +3,13 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  deployedShaFromRuns,
+  deployDecision,
   deployScope,
   readPackageManifests,
   webSourcePaths,
 } from "../../scripts/ci/deploy-scope.js";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const SHA = "0123456789abcdef0123456789abcdef01234567";
 
 describe("webSourcePaths", () => {
   it("lists the website, its workspace packages and what its deploy job reads", () => {
@@ -109,22 +108,87 @@ describe("deployScope", () => {
   });
 });
 
-describe("deployedShaFromRuns", () => {
-  it("reads the commit of the latest successful run from its title", () => {
-    const runs = [
-      { displayTitle: `Deploy web ${SHA}` },
-      { displayTitle: "Deploy web ffffffffffffffffffffffffffffffffffffffff" },
-    ];
+describe("deployDecision", () => {
+  // main: A -> B -> C -> D. B only touched the website, C and D only data.
+  const A = "a".repeat(40);
+  const B = "b".repeat(40);
+  const C = "c".repeat(40);
+  const D = "d".repeat(40);
+  const order = [A, B, C, D];
+  const changes: Record<string, string[]> = {
+    [B]: ["apps/web/src/pages/index.astro"],
+    [C]: ["data/registry.json"],
+    [D]: ["data/stats.json"],
+  };
+  const webPaths = ["apps/web/", "package.json", "bun.lock"];
 
-    expect(deployedShaFromRuns(runs)).toBe(SHA);
+  /** `git diff --name-only base head` over the history above, recording each base. */
+  function history() {
+    const bases: string[] = [];
+    const changedFilesSince = (base: string, head: string): string[] | undefined => {
+      bases.push(base);
+      const from = order.indexOf(base);
+      const to = order.indexOf(head);
+      if (from === -1 || to === -1) return undefined;
+      const [low, high] = from <= to ? [from, to] : [to, from];
+      return order.slice(low + 1, high + 1).flatMap((sha) => changes[sha] ?? []);
+    };
+    return { bases, changedFilesSince };
+  }
+
+  function decide(head: string, deployed: string | undefined, force = false) {
+    const git = history();
+    const decision = deployDecision({
+      target: "web",
+      head,
+      deployed,
+      force,
+      webPaths,
+      changedFilesSince: git.changedFilesSince,
+    });
+    return { decision, bases: git.bases };
+  }
+
+  it("diffs against the deployed commit, not a later run that skipped", () => {
+    // The run for C skipped the website (data only), so A is still deployed:
+    // the website change of B must reach production with D.
+    const { decision, bases } = decide(D, A);
+
+    expect(bases).toEqual([A]);
+    expect(decision).toEqual({
+      deploy: true,
+      reason: "apps/web/src/pages/index.astro affects the website",
+    });
   });
 
-  it("skips the runs whose title names no commit", () => {
-    expect(deployedShaFromRuns([{ displayTitle: "Deploy API" }, { displayTitle: SHA }])).toBe(SHA);
+  it("diffs against the deployed commit whatever order the runs finished in", () => {
+    const { bases } = decide(B, D);
+
+    expect(bases).toEqual([D]);
   });
 
-  it("finds nothing in an empty or title-less history", () => {
-    expect(deployedShaFromRuns([])).toBeUndefined();
-    expect(deployedShaFromRuns([{ displayTitle: "Deploy API" }])).toBeUndefined();
+  it("skips a re-run of the deployed commit and deploys a manual dispatch", () => {
+    expect(decide(B, B).decision).toEqual({
+      deploy: false,
+      reason: "no change affects the website",
+    });
+    expect(decide(B, B, true).decision).toEqual({ deploy: true, reason: "manual dispatch" });
+  });
+
+  it("diffs against a rolled-back commit older than main", () => {
+    // A dashboard rollback to A while C was live: a re-run of C must redeploy
+    // what B added, though a run already deployed C once.
+    const { decision, bases } = decide(C, A);
+
+    expect(bases).toEqual([A]);
+    expect(decision.deploy).toBe(true);
+  });
+
+  it("deploys when the deployed commit is unknown or missing from the clone", () => {
+    expect(decide(D, undefined).decision).toEqual({
+      deploy: true,
+      reason: "no previous successful deployment",
+    });
+    expect(decide(D, "e".repeat(40)).decision.deploy).toBe(true);
   });
 });

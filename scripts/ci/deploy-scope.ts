@@ -1,12 +1,13 @@
 // Decides whether a deploy workflow run has anything to deploy, from the files
-// changed since the commit of the last successful run of that workflow (#143).
+// changed since the commit the Worker currently serves (#143).
 //
-//   bun scripts/ci/deploy-scope.ts --target web|api --head <sha> [--runs-json <file>] [--force]
+//   bun scripts/ci/deploy-scope.ts --target web|api --head <sha> [--force]
 //
-// `--runs-json`: the output of `gh run list --status success --json displayTitle`
-// for the workflow; each run's title names the commit it deployed. `--force`
-// (a manual dispatch) always deploys. Writes `deploy=true|false` to
-// `$GITHUB_OUTPUT` when set, and prints the reason.
+// The deployed commit is the tag of the Worker version Cloudflare serves
+// (scripts/ci/deployed-commit.ts), so a run that skipped, a manual deploy or a
+// dashboard rollback is accounted for. `--force` (a manual dispatch) always
+// deploys. Writes `deploy=true|false` to `$GITHUB_OUTPUT` when set, and prints
+// the reason.
 //
 // The website uses an allow-list: it deploys only when a file it is built from
 // changed, so a data-only registry update never redeploys it. The API uses a
@@ -16,6 +17,8 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+
+import { readDeployedCommit } from "./deployed-commit.js";
 
 export type DeployTarget = "web" | "api";
 
@@ -127,16 +130,34 @@ export function deployScope(
     : { deploy: true, reason: `${trigger} may affect the API` };
 }
 
-/** The commit named in the title of the most recent run that names one. */
-export function deployedShaFromRuns(
-  runs: readonly { readonly displayTitle: string }[],
-): string | undefined {
-  for (const run of runs) {
-    const sha = /\b[0-9a-f]{40}\b/.exec(run.displayTitle)?.[0];
-    if (sha !== undefined) return sha;
-  }
-  return undefined;
+export interface DeployInputs {
+  readonly target: DeployTarget;
+  /** The commit this run would deploy. */
+  readonly head: string;
+  /** The commit the Worker serves, `undefined` when unknown. */
+  readonly deployed: string | undefined;
+  /** A manual dispatch: deploy whatever changed. */
+  readonly force: boolean;
+  readonly webPaths: readonly string[];
+  /** The files changed between two commits, `undefined` when one is missing. */
+  readonly changedFilesSince: (base: string, head: string) => string[] | undefined;
 }
+
+/** Whether this run deploys, from the changes since the commit the Worker serves. */
+export function deployDecision(inputs: DeployInputs): DeployDecision {
+  if (inputs.force) return { deploy: true, reason: "manual dispatch" };
+  const changed =
+    inputs.deployed === undefined
+      ? undefined
+      : inputs.changedFilesSince(inputs.deployed, inputs.head);
+  return deployScope(inputs.target, changed, inputs.webPaths);
+}
+
+/** The Worker of each target and the directory holding its Wrangler configuration. */
+const WORKERS: Record<DeployTarget, { readonly name: string; readonly dir: string }> = {
+  web: { name: "open-idro-directory-web", dir: "apps/web" },
+  api: { name: "open-idro-directory-api", dir: "apps/api" },
+};
 
 function changedFilesSince(base: string, head: string): string[] | undefined {
   try {
@@ -157,24 +178,33 @@ function argValue(argv: readonly string[], flag: string): string | undefined {
 function main(argv: readonly string[]): number {
   const target = argValue(argv, "--target");
   const head = argValue(argv, "--head");
-  const runsFile = argValue(argv, "--runs-json");
   if ((target !== "web" && target !== "api") || head === undefined || head === "") {
-    console.error(
-      "usage: bun scripts/ci/deploy-scope.ts --target web|api --head <sha> [--runs-json <file>] [--force]",
-    );
+    console.error("usage: bun scripts/ci/deploy-scope.ts --target web|api --head <sha> [--force]");
     return 2;
   }
-  let decision: DeployDecision;
-  if (argv.includes("--force")) {
-    decision = { deploy: true, reason: "manual dispatch" };
+  const worker = WORKERS[target];
+  const lookup = readDeployedCommit(worker.name, resolve(process.cwd(), worker.dir));
+  const deployed = "sha" in lookup ? lookup.sha : undefined;
+  if ("unknown" in lookup) {
+    console.log(`::notice::No known deployed commit for ${worker.name} (${lookup.unknown}).`);
   } else {
-    const runs = runsFile === undefined ? [] : JSON.parse(readFileSync(runsFile, "utf8"));
-    const base = deployedShaFromRuns(runs);
-    const changed = base === undefined ? undefined : changedFilesSince(base, head);
-    console.log(base === undefined ? "No previous deployment found." : `Changes since ${base}:`);
-    for (const file of changed ?? []) console.log(`  ${file}`);
-    decision = deployScope(target, changed, webSourcePaths(readPackageManifests(process.cwd())));
+    console.log(`${worker.name} serves ${lookup.sha}.`);
   }
+  const decision = deployDecision({
+    target,
+    head,
+    deployed,
+    force: argv.includes("--force"),
+    webPaths: webSourcePaths(readPackageManifests(process.cwd())),
+    changedFilesSince: (base, to) => {
+      const changed = changedFilesSince(base, to);
+      console.log(
+        changed === undefined ? `${base} is not in this clone.` : `Changes since ${base}:`,
+      );
+      for (const file of changed ?? []) console.log(`  ${file}`);
+      return changed;
+    },
+  });
   console.log(`${decision.deploy ? "Deploy" : "Skip"} ${target}: ${decision.reason}`);
   const output = process.env.GITHUB_OUTPUT;
   if (output) appendFileSync(output, `deploy=${decision.deploy}\n`);

@@ -1,6 +1,8 @@
 // What the transition harness's single origin dispatches where: the production
 // routing of `routeOwner`, with the website's Worker split into two builds,
-// so a scenario can flip the cutover, roll it back, or deploy build B.
+// so a scenario can flip the cutover, roll it back, or deploy build B. In both
+// phases `/_astro/*` goes to the current build, as the web Worker holds that
+// route before the cutover too.
 import { routeOwner, type RoutingPhase } from "../../operations/route-table.js";
 
 export type AstroBuild = "a" | "b";
@@ -8,7 +10,7 @@ export type Upstream = "legacy" | `astro-${AstroBuild}`;
 
 export interface TransitionState {
   phase: RoutingPhase;
-  /** The website build the `/*` route serves once the phase is `astro`. */
+  /** The website build the web routes serve (`/_astro/*` always, `/*` once `astro`). */
   build: AstroBuild;
 }
 

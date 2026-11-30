@@ -1,9 +1,15 @@
 // The production routing of idro.juherr.dev, before and after the web Worker
-// takes over the site (#143). Before the cutover, the API Worker owns the whole
-// host through its Custom Domain. After it, the web Worker holds the route
-// `idro.juherr.dev/*` and the API keeps more specific routes: Cloudflare runs a
-// route before a Custom Domain on the same hostname, and the most specific route
+// takes over the site (#143). The API Worker owns the host through its Custom
+// Domain; Workers routes on the same host override it: Cloudflare runs a route
+// before a Custom Domain on the same hostname, and the most specific route
 // pattern wins (developers.cloudflare.com/workers/configuration/routing/routes/).
+//
+// Before the cutover, the API holds its specific routes and the web Worker
+// holds `idro.juherr.dev/_astro/*` only. The legacy pages never request
+// `/_astro/`, so that route changes nothing for visitors, and it is already in
+// place at the cutover: a location that serves Astro HTML while another still
+// sends `/*` to the API finds the hashed assets on the web Worker anyway. The
+// cutover adds `idro.juherr.dev/*` to the web Worker.
 //
 // The transition harness, the site smoke test and the parity checks all read
 // this table, so they agree on which Worker answers which path.
@@ -32,18 +38,26 @@ export interface ProductionRoute {
   /** A Cloudflare route pattern: an exact path, or a prefix ending in `*`. */
   readonly pattern: string;
   readonly owner: RouteOwner;
+  /**
+   * `before-cutover`: attached ahead of the cutover and kept after it (and
+   * after a rollback). `at-cutover`: attached by the cutover, deleted by a
+   * rollback.
+   */
+  readonly attached: "before-cutover" | "at-cutover";
 }
 
 /** The Workers routes on the production host once the web Worker serves the site. */
 export const PRODUCTION_ROUTES: readonly ProductionRoute[] = [
-  { pattern: `${PRODUCTION_HOST}/api/*`, owner: "api" },
-  { pattern: `${PRODUCTION_HOST}/docs`, owner: "api" },
-  { pattern: `${PRODUCTION_HOST}/openapi.json`, owner: "api" },
+  { pattern: `${PRODUCTION_HOST}/api/*`, owner: "api", attached: "before-cutover" },
+  { pattern: `${PRODUCTION_HOST}/docs`, owner: "api", attached: "before-cutover" },
+  { pattern: `${PRODUCTION_HOST}/openapi.json`, owner: "api", attached: "before-cutover" },
   ...LEGACY_TRANSITION_SCRIPTS.map((path) => ({
     pattern: `${PRODUCTION_HOST}${path}`,
     owner: "api" as const,
+    attached: "before-cutover" as const,
   })),
-  { pattern: `${PRODUCTION_HOST}/*`, owner: "web" },
+  { pattern: `${PRODUCTION_HOST}/_astro/*`, owner: "web", attached: "before-cutover" },
+  { pattern: `${PRODUCTION_HOST}/*`, owner: "web", attached: "at-cutover" },
 ];
 
 function patternPath(pattern: string): string {
@@ -62,18 +76,21 @@ function matches(patternPathname: string, pathWithQuery: string): boolean {
 
 /**
  * The Worker that answers `path` (a pathname, optionally with a query) on the
- * production host. Among matching routes, an exact path beats a prefix, and a
- * longer prefix beats a shorter one. `/docs?lang=fr` matches no exact route,
- * so the web Worker answers it after the cutover.
+ * production host. Among the routes attached in `phase` that match, an exact
+ * path beats a prefix, and a longer prefix beats a shorter one; with none, the
+ * API answers through its Custom Domain. `/docs?lang=fr` matches no exact
+ * route, so the web Worker answers it after the cutover.
  */
 export function routeOwner(path: string, phase: RoutingPhase): RouteOwner {
-  if (phase === "legacy") return "api";
-  const candidates = PRODUCTION_ROUTES.filter((route) => matches(patternPath(route.pattern), path));
+  const candidates = PRODUCTION_ROUTES.filter(
+    (route) =>
+      (phase === "astro" || route.attached === "before-cutover") &&
+      matches(patternPath(route.pattern), path),
+  );
   const specificity = (route: ProductionRoute): number => {
     const value = patternPath(route.pattern);
     return value.endsWith("*") ? value.length - 1 : Number.MAX_SAFE_INTEGER;
   };
   candidates.sort((a, b) => specificity(b) - specificity(a));
-  // `/*` matches every path, so a route always exists after the cutover.
-  return candidates[0]!.owner;
+  return candidates[0]?.owner ?? "api";
 }

@@ -2,10 +2,16 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "open-idro-directory-web",
   "compatibility_date": "2026-06-15",
-  // Preview on workers.dev only: the production route `idro.juherr.dev/*` is
-  // added by the cutover change of #143, and must match a web-owned entry of
-  // `tests/operations/route-table.ts` (checked by wrangler-routes.test.ts).
+  // The preview stays on workers.dev: with a route, Wrangler would otherwise
+  // turn it off.
   "workers_dev": true,
+  // Before the cutover the website holds only its hashed assets on the
+  // production host, which the legacy pages never request; the cutover change
+  // of #143 adds `idro.juherr.dev/*`. Every route must match a web-owned entry
+  // of `tests/operations/route-table.ts` (checked by wrangler-routes.test.ts).
+  // A deploy adds routes and never removes one: a rollback deletes
+  // `idro.juherr.dev/*` explicitly (docs/operations.md).
+  "routes": [{ "pattern": "idro.juherr.dev/_astro/*", "zone_name": "juherr.dev" }],
   "services": [
     {
       "binding": "API",

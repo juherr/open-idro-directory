@@ -1,6 +1,6 @@
 // Checks the `routes` of both Wrangler configurations against the production
 // route table, so a deploy can only attach routes the table describes. The web
-// configuration may carry no route (before the cutover) or the web-owned ones
+// configuration may carry `/_astro/*` alone (before the cutover) or with `/*`
 // (after it): both states pass.
 
 import { PRODUCTION_HOST, PRODUCTION_ROUTES, type RouteOwner } from "./route-table.js";
@@ -62,7 +62,7 @@ function problemsOf(
  * The disagreements between the Wrangler `routes` of both Workers and the
  * route table; empty when they agree. The API must keep its Custom Domain and
  * carry every API-owned table route; the website may only carry web-owned
- * table routes, and none before the cutover.
+ * table routes.
  */
 export function wranglerRouteProblems(configs: {
   readonly api: readonly WranglerRoute[] | undefined;

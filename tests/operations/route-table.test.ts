@@ -7,9 +7,26 @@ import {
 } from "./route-table.js";
 
 describe("routeOwner", () => {
-  it("gives the whole host to the API before the cutover", () => {
-    for (const path of ["/", "/explore/", "/countries/fr/", "/api/v1/health", "/_astro/a.js"]) {
+  it("gives the host to the API before the cutover, except the website's hashed assets", () => {
+    for (const path of [
+      "/",
+      "/explore/",
+      "/countries/fr/",
+      "/api/v1/health",
+      "/docs",
+      "/shared.js",
+      "/styles.css",
+      "/_astro",
+      "/_astrox.js",
+    ]) {
       expect(routeOwner(path, "legacy")).toBe("api");
+    }
+  });
+
+  it("gives /_astro/* to the web Worker in both phases", () => {
+    for (const phase of ["legacy", "astro"] as const) {
+      expect(routeOwner("/_astro/a.js", phase)).toBe("web");
+      expect(routeOwner("/_astro/page.B1x2.css?v=1", phase)).toBe("web");
     }
   });
 
@@ -69,6 +86,19 @@ describe("PRODUCTION_ROUTES", () => {
     for (const route of PRODUCTION_ROUTES) {
       expect(route.pattern.startsWith(`${PRODUCTION_HOST}/`)).toBe(true);
     }
+  });
+
+  it("attaches only the website's /* route at the cutover", () => {
+    expect(
+      PRODUCTION_ROUTES.filter((route) => route.attached === "at-cutover").map(
+        (route) => route.pattern,
+      ),
+    ).toEqual([`${PRODUCTION_HOST}/*`]);
+    expect(PRODUCTION_ROUTES).toContainEqual({
+      pattern: `${PRODUCTION_HOST}/_astro/*`,
+      owner: "web",
+      attached: "before-cutover",
+    });
   });
 
   it("lists each pattern once", () => {

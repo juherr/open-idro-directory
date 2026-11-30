@@ -26,6 +26,7 @@ const apiRoutes = [
     zoneRoute(route.pattern),
   ),
 ];
+const assetsWebRoute = zoneRoute(`${PRODUCTION_HOST}/_astro/*`);
 const cutoverWebRoute = zoneRoute(`${PRODUCTION_HOST}/*`);
 
 describe("the committed Wrangler configurations", () => {
@@ -51,15 +52,27 @@ describe("the committed Wrangler configurations", () => {
     expect(web.services).toContainEqual({ binding: "API", service: "open-idro-directory-api" });
     expect(web.version_metadata).toEqual({ binding: "CF_VERSION_METADATA" });
   });
+
+  it("attach every route the table attaches before the cutover, /_astro/* on the website", () => {
+    const routes = { api: readConfig("api").routes ?? [], web: readConfig("web").routes ?? [] };
+
+    expect(routes.web).toContainEqual(assetsWebRoute);
+    for (const route of PRODUCTION_ROUTES.filter(({ attached }) => attached === "before-cutover")) {
+      expect(routes[route.owner]).toContainEqual(zoneRoute(route.pattern));
+    }
+  });
 });
 
 describe("wranglerRouteProblems", () => {
   it("accepts the configuration before the cutover", () => {
+    expect(wranglerRouteProblems({ api: apiRoutes, web: [assetsWebRoute] })).toEqual([]);
     expect(wranglerRouteProblems({ api: apiRoutes, web: undefined })).toEqual([]);
   });
 
   it("accepts the cutover, which adds the web route to the web configuration", () => {
-    expect(wranglerRouteProblems({ api: apiRoutes, web: [cutoverWebRoute] })).toEqual([]);
+    expect(
+      wranglerRouteProblems({ api: apiRoutes, web: [assetsWebRoute, cutoverWebRoute] }),
+    ).toEqual([]);
   });
 
   it("reports a missing API Custom Domain", () => {

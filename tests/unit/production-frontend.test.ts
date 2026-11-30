@@ -7,7 +7,7 @@ import { productionFrontend, readWebRoutes } from "../../scripts/ci/production-f
 const ROOT = resolve(import.meta.dirname, "../..");
 
 describe("productionFrontend", () => {
-  it("is legacy while the web configuration has no production route", () => {
+  it("is legacy while the web configuration lacks idro.juherr.dev/*", () => {
     expect(productionFrontend(readWebRoutes(ROOT))).toBe("legacy");
     expect(productionFrontend(undefined)).toBe("legacy");
     expect(productionFrontend([])).toBe("legacy");
@@ -18,6 +18,12 @@ describe("productionFrontend", () => {
       "astro",
     );
     expect(productionFrontend(["idro.juherr.dev/*"])).toBe("astro");
+  });
+
+  it("is legacy while the web configuration holds /_astro/* alone", () => {
+    expect(
+      productionFrontend([{ pattern: "idro.juherr.dev/_astro/*", zone_name: "juherr.dev" }]),
+    ).toBe("legacy");
   });
 
   it("ignores any other route", () => {

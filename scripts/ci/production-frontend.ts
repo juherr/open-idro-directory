@@ -1,6 +1,7 @@
 // Prints which frontend production serves at the commit checked out: `astro`
 // once the web Worker's configuration carries the route `idro.juherr.dev/*`
-// (the cutover of #143), `legacy` before it. The deploy workflows pass it to
+// (the cutover of #143), `legacy` before it, when the website holds only
+// `idro.juherr.dev/_astro/*`. The deploy workflows pass it to
 // `tests/operations/site-smoke.ts --expect`.
 //
 //   bun scripts/ci/production-frontend.ts

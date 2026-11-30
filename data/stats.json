@@ -1,61 +1,62 @@
 {
-  "totalRecords": 8733,
+  "totalRecords": 8767,
   "totalInvalidRecords": 0,
-  "totalRejectedRows": 4,
-  "totalOutOfJurisdictionRows": 5,
+  "totalRejectedRows": 3,
+  "totalOutOfJurisdictionRows": 51,
   "recordsByCountry": {
-    "AT": 1143,
-    "BE": 414,
+    "AT": 1149,
+    "BE": 415,
     "CH": 194,
-    "DE": 3349,
-    "DK": 98,
-    "ES": 342,
-    "FI": 46,
-    "FR": 769,
+    "DE": 3365,
+    "DK": 101,
+    "ES": 343,
+    "FI": 48,
+    "FR": 770,
     "GB": 221,
     "GR": 143,
     "HR": 88,
     "HU": 1,
-    "IE": 102,
-    "LT": 14,
-    "LU": 250,
+    "IE": 96,
+    "LT": 15,
+    "LU": 251,
     "LV": 19,
-    "NL": 425,
-    "PL": 879,
+    "NL": 430,
+    "PL": 881,
     "PT": 98,
-    "SE": 79,
+    "SE": 80,
     "SI": 59
   },
   "recordsByCountryRole": {
     "AT": {
-      "CPO": 1143
+      "CPO": 1148,
+      "EMSP": 1
     },
     "BE": {
       "CPO": 234,
-      "EMSP": 180
+      "EMSP": 181
     },
     "CH": {
       "CPO": 110,
       "EMSP": 84
     },
     "DE": {
-      "CPO": 1817,
-      "EMSP": 1532
+      "CPO": 1827,
+      "EMSP": 1538
     },
     "DK": {
-      "CPO": 64,
-      "EMSP": 34
+      "CPO": 66,
+      "EMSP": 35
     },
     "ES": {
-      "CPO": 256,
+      "CPO": 257,
       "EMSP": 86
     },
     "FI": {
-      "CPO": 27,
-      "EMSP": 19
+      "CPO": 28,
+      "EMSP": 20
     },
     "FR": {
-      "CPO": 613,
+      "CPO": 614,
       "EMSP": 156
     },
     "GB": {
@@ -74,26 +75,26 @@
       "EMSP": 1
     },
     "IE": {
-      "CPO": 56,
-      "EMSP": 46
+      "CPO": 51,
+      "EMSP": 45
     },
     "LT": {
-      "CPO": 14
+      "CPO": 15
     },
     "LU": {
       "CPO": 137,
-      "EMSP": 113
+      "EMSP": 114
     },
     "LV": {
       "CPO": 11,
       "EMSP": 8
     },
     "NL": {
-      "CPO": 232,
-      "EMSP": 193
+      "CPO": 234,
+      "EMSP": 196
     },
     "PL": {
-      "CPO": 752,
+      "CPO": 754,
       "EMSP": 127
     },
     "PT": {
@@ -102,7 +103,7 @@
     },
     "SE": {
       "CPO": 74,
-      "EMSP": 5
+      "EMSP": 6
     },
     "SI": {
       "CPO": 29,
@@ -110,57 +111,65 @@
     }
   },
   "recordsByRole": {
-    "CPO": 5891,
-    "EMSP": 2842
+    "CPO": 5911,
+    "EMSP": 2856
   },
   "recordsByStatus": {
-    "ACTIVE": 7824,
-    "INACTIVE": 600,
-    "RESERVED": 112,
-    "UNKNOWN": 197
+    "ACTIVE": 7857,
+    "INACTIVE": 596,
+    "RESERVED": 111,
+    "UNKNOWN": 203
   },
   "recordsByRegistry": {
-    "at-ladestellen": 1143,
-    "benelux-idro": 1089,
+    "at-ladestellen": 1148,
+    "benelux-idro": 1094,
     "ch-suisseenergie": 194,
-    "de-bdew": 3349,
-    "dk-fstyr": 98,
-    "es-ripree": 342,
-    "fi-traficom": 46,
-    "fr-afirev": 769,
-    "gb-evroam": 297,
+    "de-bdew": 3365,
+    "dk-fstyr": 100,
+    "es-ripree": 344,
+    "fi-traficom": 48,
+    "fr-afirev": 770,
+    "gb-evroam": 291,
     "gr-electrokinisi": 143,
     "hr-croidro": 88,
     "hu-idro": 1,
     "ie-tii": 26,
     "lt-vialietuva": 14,
     "lv-lvceli": 19,
-    "pl-eipa": 879,
+    "pl-eipa": 885,
     "pt-mobie": 98,
-    "se-energimyndigheten": 79,
+    "se-energimyndigheten": 80,
     "si-nap": 59
+  },
+  "recordsByIssuingConfirmation": {
+    "CONFIRMED": 8316,
+    "NOT_FOUND": 445,
+    "SOURCE_UNAVAILABLE": 5,
+    "UNSUPPORTED_ROLE": 1
   },
   "invalidRecordsByReason": {},
   "invalidRecordsByRegistry": {},
   "rejectedRowsByRegistry": {
-    "benelux-idro": 1,
     "dk-fstyr": 2,
     "gr-electrokinisi": 1
   },
   "outOfJurisdictionByRegistry": {
     "es-ripree": 1,
+    "gb-evroam": 46,
     "pl-eipa": 3,
     "se-energimyndigheten": 1
   },
   "outOfJurisdictionByCountry": {
     "AT": 1,
     "DK": 1,
+    "IE": 46,
     "LT": 1,
     "NL": 1,
     "SE": 1
   },
   "staleSources": [
+    "lt-vialietuva",
     "pt-mobie"
   ],
-  "generatedAt": "2026-11-23T12:48:54.840Z"
+  "generatedAt": "2026-11-30T13:46:45.206Z"
 }

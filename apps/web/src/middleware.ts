@@ -1,5 +1,8 @@
-import { defineMiddleware } from "astro:middleware";
+import type { MiddlewareHandler } from "astro";
 
 import { countryPageMiddleware } from "./country/buffer.ts";
 
-export const onRequest = defineMiddleware(countryPageMiddleware);
+// Typed through the `astro` package rather than `defineMiddleware` from the
+// virtual `astro:middleware` module, whose types exist only after
+// `astro sync` has generated `.astro/`: CI type-checks a fresh checkout.
+export const onRequest: MiddlewareHandler = (context, next) => countryPageMiddleware(context, next);

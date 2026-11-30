@@ -35,23 +35,37 @@ export async function countryPage(
   request: Request,
   dependencies: CountryPageDependencies,
 ): Promise<CountryPageOutcome> {
-  const requestId = dependencies.requestId ?? (() => crypto.randomUUID());
+  const requestId = dependencies.requestId ?? newRequestId;
   try {
     return await answer(request, dependencies.api, requestId);
   } catch (error) {
-    const id = requestId();
-    // Logged as the legacy `onError` does, since the page shows only a fixed message.
-    console.error(
-      JSON.stringify({
-        requestId: id,
-        route: new URL(request.url).pathname,
-        status: 500,
-        errorCode: "INTERNAL_ERROR",
-        message: error instanceof Error ? error.message : String(error),
-      }),
-    );
-    return errorPage(500, INTERNAL_ERROR_MESSAGE, id);
+    return { kind: "response", response: internalErrorResponse(request, error, requestId()) };
   }
+}
+
+function newRequestId(): string {
+  return crypto.randomUUID();
+}
+
+/**
+ * The legacy 500 page for an unexpected failure, logged as the legacy
+ * `onError` does, since the page shows only a fixed message.
+ */
+export function internalErrorResponse(
+  request: Request,
+  error: unknown,
+  requestId: string = newRequestId(),
+): Response {
+  console.error(
+    JSON.stringify({
+      requestId,
+      route: new URL(request.url).pathname,
+      status: 500,
+      errorCode: "INTERNAL_ERROR",
+      message: error instanceof Error ? error.message : String(error),
+    }),
+  );
+  return errorPageResponse({ status: 500, message: INTERNAL_ERROR_MESSAGE, requestId });
 }
 
 async function answer(

@@ -19,7 +19,7 @@ const { view } = Astro.props;
 const { links } = view;
 ---
 
-<BaseLayout lang={view.lang} head={view.head}>
+<BaseLayout lang={view.lang} head={view.head} webFonts={false}>
   <CountryHeader slot="header" lang={view.lang} />
   <main class="content country-page">
     <header class="page-header">

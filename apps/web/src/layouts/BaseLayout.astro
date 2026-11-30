@@ -11,9 +11,11 @@ interface Props {
   head: HeadModel;
   /** The header and footer links; `landing` by default. */
   nav?: NavVariant;
+  /** Whether the page loads the site's web fonts; the country pages, as the legacy ones, do not. */
+  webFonts?: boolean;
 }
 
-const { lang, head, nav: variant = "landing" } = Astro.props;
+const { lang, head, nav: variant = "landing", webFonts = true } = Astro.props;
 const { footerInLayout } = navModel(variant);
 const fontsHref =
   "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap";
@@ -26,10 +28,16 @@ const fontsHref =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{head.title}</title>
     <meta name="description" content={head.description} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    {
+      webFonts && (
+        <>
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        </>
+      )
+    }
     <link rel="icon" type="image/png" href="/assets/favicon.png" />
-    <link href={fontsHref} rel="stylesheet" />
+    {webFonts && <link href={fontsHref} rel="stylesheet" />}
     <link rel="stylesheet" href="/styles.css" />
     {head.links.map((link) => <link rel={link.rel} hreflang={link.hreflang} href={link.href} />)}
     {head.meta.map((meta) => <meta property={meta.property} content={meta.content} />)}

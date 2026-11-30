@@ -146,6 +146,15 @@ test("a country page search offers no country filter", async ({ page }) => {
   await expect(page.locator("#country")).toHaveCount(0);
 });
 
+// The legacy country pages load no web font, unlike the landing page.
+test("country pages and their error page load no web font", async ({ request }) => {
+  for (const path of ["/countries/fr/", "/countries/cy/?lang=fr", "/countries/zz/"]) {
+    const html = await (await request.get(path)).text();
+    expect(html, path).toContain("/styles.css");
+    expect(html, path).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+  }
+});
+
 // The legacy page has its own hidden search section instead.
 test(
   "only a country with published identifiers mounts the explorer, scoped to it",

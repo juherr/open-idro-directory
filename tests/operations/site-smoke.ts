@@ -3,6 +3,7 @@
 // data, so it checks shapes and headers, never record counts.
 //
 //   bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy]
+//     [--astro-assets-dir <dir>]
 //
 // `--expect=legacy`: the pages come from apps/api (before the cutover, or
 // after a rollback). `--expect=astro`: they come from apps/web.
@@ -10,7 +11,13 @@
 // workers.dev; without it, a response carrying the proxy marker fails. With
 // --expect=astro it also skips the legacy scripts, which only the production
 // host serves (through the API).
+// `--astro-assets-dir`: the `_astro` directory of the build just deployed
+// (apps/web/dist/client/_astro); one of its hashed scripts or stylesheets must
+// answer 200, immutable, with its own content type. Before the cutover it is
+// the only path of production the website serves.
 // Exits 0 when every check passes, 1 when one fails, 2 on a usage error.
+
+import { readdirSync } from "node:fs";
 
 export type Frontend = "astro" | "legacy";
 
@@ -18,6 +25,8 @@ export interface SmokeOptions {
   readonly baseUrl: string;
   readonly expect: Frontend;
   readonly allowProxy: boolean;
+  /** A `/_astro/*` path of the deployed build, checked when set. */
+  readonly astroAsset?: string;
 }
 
 /** What a check sees of a response, fetched without following redirects. */
@@ -73,15 +82,31 @@ export const LEGACY_SCRIPTS = [
 ] as const;
 
 const USAGE =
-  "usage: bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy]";
+  "usage: bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy] [--astro-assets-dir <dir>]";
 
 export class UsageError extends Error {}
 
+/**
+ * The asset to check among the file names of a build's `_astro` directory: the
+ * first script or stylesheet by name, so that a run is reproducible.
+ */
+export function pickAstroAsset(names: readonly string[]): string {
+  const name = names.filter((entry) => /^[^.].*\.(?:js|css)$/.test(entry)).sort()[0];
+  if (name === undefined) {
+    throw new Error(`no .js or .css file in [${names.join(", ")}]`);
+  }
+  return `/_astro/${name}`;
+}
+
 /** Parses the command line; both `--flag value` and `--flag=value` work. */
-export function parseArgs(argv: readonly string[]): SmokeOptions {
+export function parseArgs(
+  argv: readonly string[],
+  listDir: (dir: string) => readonly string[] = (dir) => readdirSync(dir),
+): SmokeOptions {
   let baseUrl: string | undefined;
   let expect: string | undefined;
   let allowProxy = false;
+  let assetsDir: string | undefined;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]!;
     const [flag, inline] = arg.includes("=") ? arg.split(/=(.*)/s, 2) : [arg, undefined];
@@ -94,6 +119,7 @@ export function parseArgs(argv: readonly string[]): SmokeOptions {
     if (flag === "--base-url") baseUrl = value();
     else if (flag === "--expect") expect = value();
     else if (flag === "--allow-proxy" && inline === undefined) allowProxy = true;
+    else if (flag === "--astro-assets-dir") assetsDir = value();
     else throw new UsageError(`unknown argument ${arg}\n${USAGE}`);
   }
   if (baseUrl === undefined) throw new UsageError(`--base-url is required\n${USAGE}`);
@@ -106,7 +132,15 @@ export function parseArgs(argv: readonly string[]): SmokeOptions {
   } catch {
     throw new UsageError(`--base-url is not a URL: ${baseUrl}\n${USAGE}`);
   }
-  return { baseUrl: origin, expect, allowProxy };
+  if (assetsDir === undefined) return { baseUrl: origin, expect, allowProxy };
+  let astroAsset: string;
+  try {
+    astroAsset = pickAstroAsset(listDir(assetsDir));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new UsageError(`--astro-assets-dir ${assetsDir}: ${message}\n${USAGE}`);
+  }
+  return { baseUrl: origin, expect, allowProxy, astroAsset };
 }
 
 function expectStatus(response: Snapshot, status: number): string[] {
@@ -154,6 +188,25 @@ function staticFile(path: string, contentType: string): SmokeCheck {
     evaluate: (response) => {
       const problems = expectStatus(response, 200);
       return problems.length > 0 ? problems : expectContentType(response, contentType);
+    },
+  };
+}
+
+/** A hashed asset of the deployed build: served, immutable, with its own type. */
+function astroAssetCheck(path: string): SmokeCheck {
+  return {
+    method: "GET",
+    path,
+    evaluate: (response) => {
+      const problems = expectStatus(response, 200);
+      if (problems.length > 0) return problems;
+      const cacheControl = response.headers.get("Cache-Control") ?? "";
+      return [
+        ...expectContentType(response, path.endsWith(".css") ? "text/css" : "javascript"),
+        ...(cacheControl.includes("immutable")
+          ? []
+          : [`Cache-Control "${cacheControl}", expected immutable`]),
+      ];
     },
   };
 }
@@ -282,6 +335,7 @@ export function smokeChecks(options: SmokeOptions): SmokeCheck[] {
         ...proxyProblems(response, options),
       ],
     },
+    ...(options.astroAsset === undefined ? [] : [astroAssetCheck(options.astroAsset)]),
   ];
 }
 

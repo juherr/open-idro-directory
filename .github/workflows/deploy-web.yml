@@ -90,12 +90,19 @@ jobs:
             exit 1
           fi
           bun tests/operations/site-smoke.ts --base-url "$WEB_PREVIEW_URL" --expect=astro --allow-proxy
-      - name: Production smoke test
+      - name: Read the production frontend
+        id: frontend
         if: steps.scope.outputs.deploy == 'true'
         run: |
           frontend=$(bun scripts/ci/production-frontend.ts)
-          if [ "$frontend" != astro ]; then
-            echo "The web configuration has no production route yet: idro.juherr.dev is not served by this Worker."
-            exit 0
-          fi
-          bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=astro
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+      # Before the cutover the website serves only idro.juherr.dev/_astro/*:
+      # check one asset of this build there, and that the pages stay legacy.
+      - name: Production smoke test before the cutover
+        if: steps.scope.outputs.deploy == 'true' && steps.frontend.outputs.frontend == 'legacy'
+        run: >-
+          bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=legacy
+          --astro-assets-dir apps/web/dist/client/_astro
+      - name: Production smoke test
+        if: steps.scope.outputs.deploy == 'true' && steps.frontend.outputs.frontend == 'astro'
+        run: bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=astro

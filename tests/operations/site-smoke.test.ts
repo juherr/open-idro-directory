@@ -8,6 +8,7 @@ import {
   detectFrontend,
   formatReport,
   parseArgs,
+  pickAstroAsset,
   runSmoke,
   type Fetch,
   type Frontend,
@@ -124,6 +125,128 @@ describe("parseArgs", () => {
   ])("rejects %j with the usage", (argv) => {
     expect(() => parseArgs(argv)).toThrow(UsageError);
     expect(() => parseArgs(argv)).toThrow(/usage: bun tests\/operations\/site-smoke\.ts/);
+  });
+
+  it("picks the hashed asset to check from --astro-assets-dir", () => {
+    const listed: string[] = [];
+    const listDir = (dir: string) => {
+      listed.push(dir);
+      return ["page.B2.js", "index.A1.css"];
+    };
+
+    expect(
+      parseArgs(
+        ["--base-url=https://idro.juherr.dev", "--expect=legacy", "--astro-assets-dir", "d/_astro"],
+        listDir,
+      ),
+    ).toEqual({
+      baseUrl: "https://idro.juherr.dev",
+      expect: "legacy",
+      allowProxy: false,
+      astroAsset: "/_astro/index.A1.css",
+    });
+    expect(listed).toEqual(["d/_astro"]);
+  });
+
+  it("rejects an --astro-assets-dir that cannot be read or holds no asset", () => {
+    const argv = ["--base-url=https://x.test", "--expect=legacy", "--astro-assets-dir=d"];
+
+    expect(() => parseArgs(argv, () => ["favicon.svg"])).toThrow(
+      "--astro-assets-dir d: no .js or .css file in [favicon.svg]",
+    );
+    expect(() =>
+      parseArgs(argv, () => {
+        throw new Error("ENOENT: no such file or directory");
+      }),
+    ).toThrow("--astro-assets-dir d: ENOENT: no such file or directory");
+  });
+});
+
+describe("pickAstroAsset", () => {
+  it("picks the first .js or .css file by name, whatever the listing order", () => {
+    expect(pickAstroAsset(["z.C3.js", "favicon.svg", "a.B2.css", "m.A1.js"])).toBe(
+      "/_astro/a.B2.css",
+    );
+    expect(pickAstroAsset(["m.A1.js", "a.B2.css", "z.C3.js"])).toBe("/_astro/a.B2.css");
+  });
+
+  it("ignores source maps, hidden files and other types", () => {
+    expect(pickAstroAsset([".DS_Store", "a.js.map", "b.woff2", "c.D4.js"])).toBe("/_astro/c.D4.js");
+  });
+
+  it.each([[[]], [["favicon.svg", "a.js.map"]]])("fails clearly on %j", (names) => {
+    expect(() => pickAstroAsset(names)).toThrow(/no \.js or \.css file/);
+  });
+});
+
+describe("the --astro-asset check", () => {
+  const asset = "/_astro/page.B2.js";
+  const immutable = "public, max-age=31536000, immutable";
+
+  async function assetProblems(canned: Canned, path = asset) {
+    const site = { ...healthySite("legacy"), [`GET ${path}`]: canned };
+    const results = await runSmoke({ ...options("legacy"), astroAsset: path }, fetcherFor(site));
+    return {
+      asset: results.find((result) => result.path === path)?.problems,
+      others: results.filter((result) => result.path !== path && result.problems.length > 0),
+    };
+  }
+
+  it.each([
+    ["/_astro/page.B2.js", "text/javascript; charset=utf-8"],
+    ["/_astro/page.B2.js", "application/javascript"],
+    ["/_astro/index.A1.css", "text/css; charset=utf-8"],
+  ])("passes %s served as %s, immutable", async (path, type) => {
+    const result = await assetProblems(
+      { headers: { "Content-Type": type, "Cache-Control": immutable } },
+      path,
+    );
+
+    expect(result).toEqual({ asset: [], others: [] });
+  });
+
+  it("is not requested without --astro-asset", async () => {
+    const results = await runSmoke(options("legacy"), fetcherFor(healthySite("legacy")));
+
+    expect(results.some((result) => result.path.startsWith("/_astro/"))).toBe(false);
+  });
+
+  it("fails a missing asset", async () => {
+    const result = await assetProblems({ status: 404, headers: html, body: "<p>404</p>" });
+
+    expect(result.asset).toEqual(["status 404, expected 200"]);
+  });
+
+  it("fails an asset whose Cache-Control is not immutable", async () => {
+    const result = await assetProblems({
+      headers: { "Content-Type": "text/javascript", "Cache-Control": "public, max-age=3600" },
+    });
+
+    expect(result.asset).toEqual(['Cache-Control "public, max-age=3600", expected immutable']);
+  });
+
+  it("fails an HTML answer, such as a fallback page", async () => {
+    const result = await assetProblems({ headers: { ...html, "Cache-Control": immutable } });
+
+    expect(result.asset).toEqual(['Content-Type "text/html; charset=utf-8", expected javascript']);
+  });
+
+  it("fails a stylesheet that is not served as CSS", async () => {
+    const result = await assetProblems(
+      { headers: { "Content-Type": "text/javascript", "Cache-Control": immutable } },
+      "/_astro/index.A1.css",
+    );
+
+    expect(result.asset).toEqual(['Content-Type "text/javascript", expected text/css']);
+  });
+
+  it("reports every problem of the answer at once", async () => {
+    const result = await assetProblems({ headers: { "Content-Type": "text/plain" } });
+
+    expect(result.asset).toEqual([
+      'Content-Type "text/plain", expected javascript',
+      'Cache-Control "", expected immutable',
+    ]);
   });
 });
 

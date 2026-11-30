@@ -91,6 +91,29 @@ only the Astro site has carry `@astro-only` and run on `astro` only. The tags
 live in `tests/e2e/support/tags.ts`, with their reason; `--list` on a project
 shows what it runs.
 
+Besides the page scenarios, three files check the parity of the two targets
+before the cutover (#143): `site-http.spec.ts` (content types, redirects,
+`X-Dataset-Release`, the 404 of an unknown path, the head of each page, and
+every internal link of the pages), `explorer-parity.spec.ts` (URL state,
+identifier resolution, loading, empty and failed states, the browser
+language, the keyboard path) and `accessibility.spec.ts` (a structural audit
+through roles: language, one `h1`, landmarks, image alternatives, named
+controls).
+
+`tests/operations/frontend-perf.ts` compares the page loads of running
+sites in headless Chromium: HTML TTFB and total, JS and CSS bytes, request
+count and the time to the first explorer row, as median and p90 over cold
+runs, printed as a Markdown table. It has no thresholds, starts no server
+and aborts the Google Fonts requests, which it counts apart. Compare sites
+serving the same data: the two targets started with the `webServer`
+commands of `tests/e2e/support/targets.ts`, or two deployments.
+
+```bash
+bun tests/operations/frontend-perf.ts --legacy http://127.0.0.1:8818 \
+  --astro http://127.0.0.1:8819 --runs 15
+bun tests/operations/frontend-perf.ts --base-url https://<site> --runs 5
+```
+
 `E2E_TARGETS=astro E2E_BASE_URL=<origin> bun run web:e2e` runs the scenarios
 of one target against a site that is already running, and starts no server.
 A site is one target, so `E2E_TARGETS` must name exactly one: the config

@@ -8,8 +8,11 @@ import {
   COUNTRY_PAGE_COPY,
   type EmptyState,
 } from "../../../api/src/http/pages/country-page-copy.ts";
+import { countrySummaryPayload } from "../../../api/src/application/mappers.ts";
+import * as legacyFixtures from "../../../api/tests/support/country-fixtures.ts";
 import { COUNTRY_COPY } from "../../src/country/copy.ts";
 import { SHARED_COPY } from "../../src/i18n/shared.ts";
+import * as fixtures from "./fixtures.ts";
 
 const languages = ["en", "fr"] as const;
 
@@ -120,5 +123,46 @@ describe.each(languages)("src/country/copy.ts against COUNTRY_PAGE_COPY (%s)", (
     expect(legacy.map(([path]) => path).filter((path) => path.startsWith("search."))).toEqual(
       NOT_PORTED,
     );
+  });
+});
+
+describe("tests/country/fixtures.ts against the legacy country fixtures", () => {
+  const nlNap = { id: "nl-nap", name: "NL NAP", jurisdictions: ["NL"] };
+  const hostile = { javascript: "javascript:alert(1)", name: '<script>alert("x")</script>' };
+  const overrides = {
+    authority_homepage_url: hostile.javascript,
+    registry_url: hostile.javascript,
+    last_successful_at: null,
+    freshness_status: "",
+    name: hostile.name,
+  };
+
+  it.each([
+    ["CY", "noStats"],
+    ["NL", "noStats"],
+    ["IE", "noStats"],
+    ["IE", "irishStats"],
+  ] as const)("summarizes %s with %s like countrySummaryPayload", (code, stats) => {
+    const legacy = countrySummaryPayload(
+      code,
+      legacyFixtures.sources,
+      legacyFixtures[stats],
+      legacyFixtures.release,
+    );
+    expect(fixtures.summaryOf(code, fixtures.sources, fixtures[stats])).toEqual(legacy);
+  });
+
+  it("applies the source overrides like sourceRow", () => {
+    const legacy = countrySummaryPayload(
+      "NL",
+      [...legacyFixtures.sources, legacyFixtures.sourceRow("nl-nap", nlNap, overrides)],
+      legacyFixtures.noStats,
+      legacyFixtures.release,
+    );
+    const web = fixtures.summaryOf("NL", [
+      ...fixtures.sources,
+      fixtures.source("nl-nap", nlNap, overrides),
+    ]);
+    expect(web).toEqual(legacy);
   });
 });

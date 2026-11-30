@@ -69,9 +69,13 @@ parties of the fixture through each target's own origin.
 
 The run never reads `data/` and never writes to `build/cloudflare` or to the
 `.wrangler/state` that `api:dev` uses. The ports must be free: the suite
-refuses to reuse a server it did not start. To run two suites on one machine,
-give the second one other ports:
-`E2E_LEGACY_PORT=8798 E2E_ASTRO_PORT=8799 bun run web:e2e`.
+refuses to reuse a server it did not start. To run a suite from another
+checkout while one is running, give it other ports:
+`E2E_LEGACY_PORT=8798 E2E_ASTRO_PORT=8799 bun run web:e2e`. Within one
+checkout, the runs share `build/e2e/` (the first server deletes
+`build/e2e/fixture/`, D1 included), the report directories and
+`apps/web/dist`: run its targets in sequence, or in one invocation, never as
+two parallel invocations.
 
 ```bash
 bun run web:e2e                                                 # both targets
@@ -87,10 +91,13 @@ only the Astro site has carry `@astro-only` and run on `astro` only. The tags
 live in `tests/e2e/support/tags.ts`, with their reason; `--list` on a project
 shows what it runs.
 
-`E2E_BASE_URL=<origin> bun run web:e2e` runs the same scenarios against a site
-that is already running, for every selected project: pick one with
-`E2E_TARGETS`. The scenarios assert fixture names and counts, so that site
-must serve the same fixture.
+`E2E_TARGETS=astro E2E_BASE_URL=<origin> bun run web:e2e` runs the scenarios
+of one target against a site that is already running, and starts no server.
+A site is one target, so `E2E_TARGETS` must name exactly one: the config
+fails at once otherwise, since the `legacy` project would run its
+`@legacy-pending-astro` scenarios on an Astro site, and both projects the
+same scenarios on a legacy one. The scenarios assert fixture names and
+counts, so that site must serve the same fixture.
 
 CI runs the `legacy` target in the `e2e` job and the `astro` target in the
 `e2e-astro` job of `.github/workflows/ci.yml`. When one fails, it uploads the

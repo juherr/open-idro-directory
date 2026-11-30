@@ -1,9 +1,17 @@
 import { expect, test, type Page } from "@playwright/test";
+import { e2eRegistryRecords } from "./fixtures/dataset.js";
 
 const ENGLISH_TITLE = "Every e-mobility identifier in Europe, in one place.";
 const FRENCH_TITLE = "Tous les identifiants e-mobilité d'Europe, au même endroit.";
 /** The party count of the landing's built-in statistics, formatted in English. */
 const FALLBACK_PARTIES = "5,817";
+/**
+ * The party count of the fixture, formatted in English: the parties are
+ * the records grouped by country and party id, whatever their roles.
+ */
+const FIXTURE_PARTIES = new Set(
+  e2eRegistryRecords().map((record) => `${record.countryCode}*${record.partyId}`),
+).size.toLocaleString("en-US");
 
 function isStatsRequest(url: URL) {
   return url.pathname === "/api/v1/stats";
@@ -46,6 +54,9 @@ test("landing country cards link to the country pages in the page language", asy
 test("landing replaces the built-in statistics with the live ones", async ({ page }) => {
   await page.goto("/");
 
+  // The metric next to its label: the fixture's CPO count is the same number.
+  const partiesMetric = page.getByText("Operators & organizations", { exact: true }).locator("..");
+  await expect(partiesMetric.getByText(FIXTURE_PARTIES, { exact: true })).toBeVisible();
   await expect(page.getByText(FALLBACK_PARTIES, { exact: true })).toHaveCount(0);
 });
 

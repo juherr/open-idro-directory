@@ -31,6 +31,28 @@ export function selectedTargets(value: string | undefined): E2eTarget[] {
 }
 
 /**
+ * The running site named by `E2E_BASE_URL`, none when it is unset or blank.
+ * A site is one target: every selected project would run against it, so
+ * the `legacy` project's `@legacy-pending-astro` scenarios would fail on an
+ * Astro site and the landing scenarios run twice on a legacy one. Refuse
+ * anything but exactly one target.
+ */
+export function externalBaseUrl(
+  value: string | undefined,
+  targets: readonly E2eTarget[],
+): string | undefined {
+  const url = value?.trim();
+  if (!url) return undefined;
+  if (targets.length !== 1) {
+    throw new Error(
+      `E2E_BASE_URL serves one target, not ${targets.join(", ")}: set E2E_TARGETS to the ` +
+        `site's target, ${E2E_TARGET_NAMES.map((target) => `E2E_TARGETS=${target}`).join(" or ")}`,
+    );
+  }
+  return url;
+}
+
+/**
  * Not 8787, so a developer's `api:dev` is never mistaken for the suite's
  * server. Another checkout running the suite at the same time sets other
  * ports through `E2E_LEGACY_PORT` and `E2E_ASTRO_PORT`.

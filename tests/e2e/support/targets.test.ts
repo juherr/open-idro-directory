@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  externalBaseUrl,
   selectedTargets,
   targetPorts,
   webServers,
@@ -20,6 +21,24 @@ describe("selectedTargets", () => {
 
   it("refuses an unknown target rather than running fewer scenarios", () => {
     expect(() => selectedTargets("legacy,next")).toThrow(/E2E_TARGETS.*next/);
+  });
+});
+
+describe("externalBaseUrl", () => {
+  it("has none when the variable is unset or blank, whatever the targets", () => {
+    expect(externalBaseUrl(undefined, ["legacy", "astro"])).toBeUndefined();
+    expect(externalBaseUrl(" ", ["legacy", "astro"])).toBeUndefined();
+  });
+
+  it("points exactly one target at the running site", () => {
+    expect(externalBaseUrl("http://127.0.0.1:1", ["astro"])).toBe("http://127.0.0.1:1");
+    expect(externalBaseUrl("http://127.0.0.1:1", ["legacy"])).toBe("http://127.0.0.1:1");
+  });
+
+  it("refuses an external base URL for both targets, naming the variable to set", () => {
+    expect(() => externalBaseUrl("http://127.0.0.1:1", ["legacy", "astro"])).toThrow(
+      /E2E_BASE_URL.*one target.*E2E_TARGETS=legacy.*E2E_TARGETS=astro/,
+    );
   });
 });
 

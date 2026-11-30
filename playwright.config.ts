@@ -1,7 +1,8 @@
 // Browser suite of the public site, on two targets: `legacy`, the frontend
 // of apps/api, and `astro`, the website of apps/web. The scenarios target a
-// base URL, not an app: `E2E_BASE_URL` points every project at a running
-// site; unset, the webServers below load the fixture into a D1 of their own
+// base URL, not an app: `E2E_BASE_URL` points the project of the one target
+// `E2E_TARGETS` selects at a running site (the config refuses more than
+// one); unset, the webServers below load the fixture into a D1 of their own
 // and serve each selected target on a dedicated port. `E2E_TARGETS`
 // (`legacy,astro` by default) selects the targets, servers and projects
 // alike: Playwright starts every webServer whatever `--project` says.
@@ -10,6 +11,7 @@ import { resolve } from "node:path";
 import { E2E_BUILD_DIR } from "./tests/e2e/support/paths.js";
 import { ASTRO_ONLY, LEGACY_PENDING_ASTRO } from "./tests/e2e/support/tags.js";
 import {
+  externalBaseUrl,
   selectedTargets,
   targetBaseUrl,
   targetPorts,
@@ -17,8 +19,8 @@ import {
   type E2eTarget,
 } from "./tests/e2e/support/targets.js";
 
-const externalBaseUrl = process.env.E2E_BASE_URL;
 const targets = selectedTargets(process.env.E2E_TARGETS);
+const externalUrl = externalBaseUrl(process.env.E2E_BASE_URL, targets);
 const ports = targetPorts(process.env);
 
 /** The tag of the scenarios each target leaves to the other one. */
@@ -28,7 +30,7 @@ const excludedTag: Record<E2eTarget, string> = {
 };
 
 function targetProjects(target: E2eTarget): PlaywrightTestProject[] {
-  const baseURL = externalBaseUrl ?? targetBaseUrl(ports[target]);
+  const baseURL = externalUrl ?? targetBaseUrl(ports[target]);
   return [
     { name: `${target}-fixture`, testMatch: "fixture.setup.ts", use: { baseURL } },
     {
@@ -55,7 +57,7 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: targets.flatMap(targetProjects),
-  ...(externalBaseUrl
+  ...(externalUrl
     ? {}
     : {
         webServer: webServers(targets, ports).map(({ target, command, cwd, url }) => ({

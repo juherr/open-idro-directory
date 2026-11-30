@@ -173,3 +173,124 @@ Run `bun run directory sources` after changing source authority, provenance,
 verification, or reuse configuration without fetching or rebuilding registry
 records. The command preserves existing source health and retrieval timestamps,
 and updates only `data/sources.json`.
+
+## Website deployment, cutover and rollback
+
+`idro.juherr.dev` moves from the legacy frontend served by the API Worker
+(`open-idro-directory-api`, `apps/api/public`) to the Astro website Worker
+(`open-idro-directory-web`, `apps/web`) in #143. The topology is in
+`docs/decisions/0001-astro-web-frontend.md`, the route table in
+`tests/operations/route-table.ts`, the workflows and token scopes in
+`docs/cloudflare-deployment.md`.
+
+The site smoke test checks which frontend answers a host and that the API
+paths bypass the website, whose proxy marks every response it forwards with
+`X-Open-Idro-Proxy: web`:
+
+```bash
+bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy]
+```
+
+It exits 0 when every check passes, 1 when one fails, 2 on a usage error.
+`--allow-proxy` is for the `workers.dev` preview, where the website proxies
+the API through its service binding.
+
+### Deployment order
+
+1. **API routes.** Merge the change that adds the API's zone routes
+   (`/api/*`, `/docs`, `/openapi.json` and the four legacy scripts) to
+   `apps/api/wrangler.jsonc`. `deploy-api.yml` deploys it; the routes point at
+   the Worker that already serves the host, so nothing changes for visitors.
+   Check that the routes are listed on the API Worker (dashboard, Workers &
+   Pages > `open-idro-directory-api` > Settings > Domains & Routes) and that
+   `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=legacy`
+   passes.
+2. **Website preview.** `deploy-web.yml` deploys the website to
+   `workers.dev` only. Set the `WEB_PREVIEW_URL` variable to the URL its first
+   deploy prints, then check
+   `bun tests/operations/site-smoke.ts --base-url "$WEB_PREVIEW_URL" --expect=astro --allow-proxy`.
+   Record the deploy-transition probe before a second preview deploy and
+   verify it after (`bun tests/operations/deploy-transition.ts --record`, then
+   `--verify`; see its usage): a page loaded before a deploy must keep working
+   after it.
+3. **Cutover.** Only at the GO, merge the cutover change, which adds this
+   entry to `apps/web/wrangler.jsonc` and nothing else:
+
+   ```jsonc
+   "routes": [{ "pattern": "idro.juherr.dev/*", "zone_name": "juherr.dev" }],
+   ```
+
+   Keep `"workers_dev": true`: with a route, Wrangler would otherwise turn the
+   preview off. `deploy-web.yml` deploys it, smoke-tests the preview, then
+   production with `--expect=astro`. `tests/operations/wrangler-routes.test.ts`
+   accepts this entry and refuses any other route on the website.
+
+### Checks after the cutover
+
+- `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=astro`
+  passes: the pages come from Astro, the country page HTML is
+  `public, max-age=0, must-revalidate`, and no API path carries the proxy
+  marker.
+- The website never sees an API request. Run
+  `bunx wrangler tail open-idro-directory-web --format pretty` (from
+  `apps/web`, with a token that can read the Worker), request
+  `/api/v1/health`, `/docs` and `/openapi.json` on `https://idro.juherr.dev`,
+  and check that the tail logs zero invocations for these paths while the
+  pages (`/`, `/countries/fr/`) do appear.
+- **Monitoring.** Both Workers have Workers observability enabled
+  (`observability.enabled`). In the dashboard, Workers & Pages > each Worker >
+  Observability, watch the request count, the error rate and the 5xx of both
+  Workers for the first day: the website's requests should replace the API's
+  page requests, and the API should keep its `/api/*` volume.
+
+### Browser-cache window
+
+- A legacy country page cached before the cutover may be reused for up to 25 h
+  (`max-age=3600, stale-while-revalidate=86400`). It loads `/shared.js`,
+  `/explorer.js`, `/explorer-core.js` and `/explorer-copy.js`, which the
+  website does not serve, so the API keeps exact routes for them until #144.
+- Astro HTML is always revalidated (`public, max-age=0, must-revalidate`), so
+  after a rollback a browser fetches the legacy page again at once.
+- The legacy scripts' routes and the legacy frontend can go with #144, no
+  earlier than 25 h after the cutover and once no rollback is expected:
+  remove the routes from `apps/api/wrangler.jsonc` and from the route table
+  together. The API keeps other zone routes, so its next deploy replaces its
+  route set without them, but only with a token holding Workers Routes on All
+  zones; otherwise delete them as in the rollback below.
+
+### Rollback
+
+Rollback walks back the cutover only; the API needs no redeploy, since it
+still holds the Custom Domain and serves the legacy frontend.
+
+Reverting the cutover commit alone does **not** remove the route. Wrangler
+4.169 publishes zone routes only when the configuration has at least one
+(`triggersDeploy`, `wrangler-dist/cli.js:60899`), so a website configuration
+without routes leaves the existing `idro.juherr.dev/*` attached. With a token
+that lacks Workers Routes on All zones, Wrangler also never deletes a route
+(`publishRoutesFallback`, `cli.js:60370-60421`). Delete it explicitly:
+
+1. **Delete the website route.** In the dashboard: Workers & Pages >
+   `open-idro-directory-web` > Settings > Domains & Routes, remove
+   `idro.juherr.dev/*`. Through the API instead, with a token holding Zone,
+   Workers Routes: Edit on `juherr.dev` (and Zone: Read to look the zone up):
+
+   ```bash
+   zone_id=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+     "https://api.cloudflare.com/client/v4/zones?name=juherr.dev" | jq -r '.result[0].id')
+   curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+     "https://api.cloudflare.com/client/v4/zones/$zone_id/workers/routes" \
+     | jq '.result[] | select(.pattern == "idro.juherr.dev/*")'
+   curl -s -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+     "https://api.cloudflare.com/client/v4/zones/$zone_id/workers/routes/<route id>"
+   ```
+
+   Check that the route listed belongs to `open-idro-directory-web` (`script`)
+   before deleting it. Leave the API's routes alone.
+
+2. **Verify** that the legacy frontend answers again:
+   `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=legacy`.
+3. **Revert the cutover commit** on `main`, so that the next `deploy-web.yml`
+   run does not attach the route again. The revert removes the website's only
+   route, which deploys nothing to the routes (see above): the route stays
+   deleted.

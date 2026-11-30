@@ -133,9 +133,16 @@ must-revalidate"`, the Workers static assets default the prerendered `/` and
 Applied in #143, not before:
 
 - The API keeps its custom domain `idro.juherr.dev`.
-- The web Worker gets the route `idro.juherr.dev/*`.
+- The web Worker gets the route `idro.juherr.dev/*`, in a cutover change of
+  its own.
 - The API gets the more specific routes `idro.juherr.dev/api/*`,
-  `idro.juherr.dev/docs` and `idro.juherr.dev/openapi.json`.
+  `idro.juherr.dev/docs` and `idro.juherr.dev/openapi.json`, plus exact routes
+  for the four scripts a cached legacy country page loads (`/shared.js`,
+  `/explorer.js`, `/explorer-core.js`, `/explorer-copy.js`) until #144.
+
+`tests/operations/route-table.ts` lists these routes, and
+`tests/operations/wrangler-routes.test.ts` checks both `wrangler.jsonc` files
+against it.
 
 Cloudflare states that routes "take precedence if configured on the same
 hostname" as a custom domain, and that "the most specific route pattern wins"
@@ -148,20 +155,40 @@ Consequences of this split:
 - Rollback = delete the web `/*` route. The API serves the legacy frontend from
   `apps/api/public` again, with no API redeploy. The legacy frontend therefore
   stays in `apps/api` until the rollback window closes (#144).
+- The route has to be deleted explicitly (dashboard or
+  `DELETE /zones/<zone>/workers/routes/<id>`), then the cutover commit
+  reverted. Reverting alone detaches nothing: Wrangler 4.169 only publishes
+  zone routes when the configuration has at least one, through
+  `PUT /accounts/<account>/workers/scripts/<script>/routes`, which replaces the
+  script's route set; with a token lacking Workers Routes on All zones it
+  falls back to adding routes one by one and never deletes any. Wrangler
+  refuses a route already held by another Worker rather than take it over
+  (both paths, except that the pre-check is skipped when `workers_dev` is on,
+  leaving the answer to the API). The steps
+  are in `docs/operations.md`, "Website deployment, cutover and rollback".
 
 ## Deployment order
 
-1. API first: deploy the API Worker with its specific routes.
-2. Web second: deploy `open-idro-directory-web` and check it on `workers.dev`.
-3. Routes last: attach `idro.juherr.dev/*` to the web Worker.
+1. API first: `deploy-api.yml` deploys the API Worker with its specific
+   routes, which change nothing while the API also holds the custom domain.
+2. Web second: `deploy-web.yml` deploys `open-idro-directory-web` to
+   `workers.dev`, and `tests/operations/site-smoke.ts` checks it.
+3. Routes last: the cutover change adds `idro.juherr.dev/*` to
+   `apps/web/wrangler.jsonc`, and its deploy attaches the route.
 
-Rollback walks back the last step only.
+Rollback walks back the last step only. The website proxies `/api/*`, `/docs`
+and `/openapi.json` only on `workers.dev` and in development, and marks those
+responses with `X-Open-Idro-Proxy: web`; the site smoke test requires the
+marker to be absent in production.
 
 ## Consequences
 
-- Two Workers to deploy and monitor; the web deploy workflow and the
-  `workers.dev` preview arrive with #143. Until then CI builds the website and
-  runs `wrangler deploy --dry-run` for both Workers, and merging deploys nothing.
+- Two Workers to deploy and monitor, each with its own workflow
+  (`deploy-api.yml`, `deploy-web.yml`) that deploys only when a change
+  concerns it (`scripts/ci/deploy-scope.ts`): a data-only registry update
+  redeploys the API, never the website.
+- The deploy token needs Workers Routes on All zones for a deploy to remove a
+  route (`docs/cloudflare-deployment.md`).
 - `bun run check` also runs `web:typecheck`, `web:test` and `web:build`.
 - The `.astro` markup is not type-checked until #146.
 - The legacy frontend in `apps/api` is frozen (fixes only) until #144 removes

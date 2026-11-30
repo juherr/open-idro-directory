@@ -1,5 +1,9 @@
 import { escapeHtml } from "../html.ts";
+import { SHARED_COPY } from "../i18n/shared.ts";
+import { LAYOUT_CONSTANTS } from "../layout/nav.ts";
+import { siteTitle } from "../site.ts";
 import { ERROR_CACHE_CONTROL } from "./cache.ts";
+import { COUNTRY_COPY } from "./copy.ts";
 
 /**
  * The error page of `/countries/*`, ported from the legacy `renderErrorPage`
@@ -20,23 +24,34 @@ const ERROR_TITLES: Record<number, string> = {
 };
 const FALLBACK_TITLE = "Something went wrong";
 
-/** The legacy English copy of the country page shell. */
+/**
+ * The English shell of the country page, from the dictionaries its header and
+ * footer use. Only the error page's own lines, which exist in English only,
+ * are written here.
+ */
 const SHELL = {
-  siteName: "Open IDRO Directory",
-  nav: { explorer: "Explorer", countries: "Countries", trust: "Trust", api: "API" },
+  nav: {
+    explorer: COUNTRY_COPY.en.nav.explorer,
+    countries: SHARED_COPY.en.nav.countries,
+    trust: SHARED_COPY.en.nav.trust,
+    api: COUNTRY_COPY.en.nav.api,
+  },
   browseCountries: "Browse countries",
   searchAll: "Search all identifiers",
   requestId: "Request id:",
-  disclaimer:
-    "Open IDRO Directory is an independent aggregation project. It does not issue e-mobility identifiers and is not an authoritative source. Consumers must refer to the originating IDRO for legal, contractual, or operational verification.",
-  githubHref: "https://github.com/juherr/open-idro-directory",
-  githubLabel: "GitHub",
+  disclaimer: COUNTRY_COPY.en.disclaimer,
 } as const;
 
 export function renderErrorPage({ status, message, requestId }: ErrorPageInput): string {
   const title = escapeHtml(ERROR_TITLES[status] ?? FALLBACK_TITLE);
-  const site = escapeHtml(SHELL.siteName);
-  const { nav } = SHELL;
+  const site = escapeHtml(siteTitle);
+  const nav = {
+    explorer: escapeHtml(SHELL.nav.explorer),
+    countries: escapeHtml(SHELL.nav.countries),
+    trust: escapeHtml(SHELL.nav.trust),
+    api: escapeHtml(SHELL.nav.api),
+  };
+  const { docsHref, githubHref, githubLabel } = LAYOUT_CONSTANTS;
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -57,7 +72,7 @@ export function renderErrorPage({ status, message, requestId }: ErrorPageInput):
             <a href="/explore/">${nav.explorer}</a>
             <a href="/#pays">${nav.countries}</a>
             <a href="/#sources">${nav.trust}</a>
-            <a class="nav-muted" href="/docs">${nav.api}</a>
+            <a class="nav-muted" href="${docsHref}">${nav.api}</a>
           </div>
         </div>
       </nav>
@@ -79,7 +94,7 @@ export function renderErrorPage({ status, message, requestId }: ErrorPageInput):
             <div>
               <a href="/explore/">${nav.explorer}</a>
               <a href="/#pays">${nav.countries}</a>
-              <a href="${SHELL.githubHref}" rel="noreferrer">${SHELL.githubLabel}</a>
+              <a href="${githubHref}" rel="noreferrer">${escapeHtml(githubLabel)}</a>
             </div>
           </div>
         </div>

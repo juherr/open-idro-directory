@@ -66,6 +66,8 @@ slash handling and the asset 404 are Cloudflare's defaults.
 | `explorer.js` (module)     | explorer, country page search (`country-page.ts:286`)                                    |
 | `explorer-core.js`         | imported by `explorer.js` (`public/explorer.js:7`)                                       |
 | `explorer-core.d.ts`       | declarations of `explorer-core.js` (`public/explorer-core.js:3`); served as an asset too |
+| `explorer-copy.js`         | `EXPLORER_COPY`, imported by `explorer.js` (`public/explorer.js:12`)                     |
+| `explorer-copy.d.ts`       | declarations of `explorer-copy.js`; served as an asset too                               |
 | `assets/favicon.png`       | every page (`public/index.html:13`, `country-page.ts:573`)                               |
 | `assets/logo.png`          | footer author link (`public/index.html:275`, `public/explore/index.html:201`)            |
 
@@ -125,7 +127,7 @@ page with its title, message and request id (`app.ts:347-348`,
 | `/docs`             | `en`                     | `Open IDRO Directory API`               | none                                                           | none                 | none | none           |
 
 Static page sources: `public/index.html:2-6`, `public/explore/index.html:2-6`;
-`html lang` is rewritten by `shared.js:98`, `landing.js:173`, `explorer.js:178`.
+`html lang` is rewritten by `shared.js:98`, `landing.js:173`, `explorer.js:78`.
 Country page head (`src/http/pages/country-page.ts:113-125`):
 
 - canonical: `{origin}/countries/{lc}/` in English, `…?lang=fr` in French, no
@@ -145,20 +147,29 @@ Country page head (`src/http/pages/country-page.ts:113-125`):
 | Landing, explorer       | `localStorage["oid-lang"]`, else `fr` if any `navigator.languages` starts with `fr`, else `en` | `public/shared.js:92-105`                                                          |
 | Landing, explorer       | `data-lang` buttons store the choice and re-render                                             | `public/index.html:54-55`, `shared.js:96-99`, `shared.js:194-207`                  |
 | Country page            | `?lang=fr` is French, anything else English; errors always English                             | `src/http/pages/country-page-copy.ts:7-9`, `app.ts:279`, `country-page.ts:294-299` |
-| Country page search     | follows `<html lang>`, ignores `oid-lang`, never writes it                                     | `public/explorer.js:17-25`, `public/explorer-core.js:24-34`                        |
-| Country page search URL | keeps `lang=fr`, `q`, `role`, `status`; drops other parameters at load                         | `public/explorer-core.js:105-115`, `public/explorer.js:164-172`                    |
+| Country page search     | follows `<html lang>`, ignores `oid-lang`, never writes it                                     | `public/explorer.js:18-26`, `public/explorer-core.js:24-34`                        |
+| Country page search URL | keeps `lang=fr`, `q`, `role`, `status`; drops other parameters at load                         | `public/explorer-core.js:105-115`, `public/explorer.js:64-72`                      |
 | Links to country pages  | add `?lang=fr` when the current page is French                                                 | `public/landing.js:273-276`, `public/explorer-core.js:19-43`                       |
+
+In `apps/web`, the language rules live in `src/i18n/lang.ts` and the strings
+shared by several pages in `src/i18n/shared.ts`; a page's own strings live in
+its `copy.ts`. Unlike `shared.js`, a stored `oid-lang` other than `en` or `fr`
+counts as unset. `apps/web/tests/i18n/legacy-parity.test.ts` checks that
+`shared.ts` keeps the legacy wording; it goes with the legacy pages in #144.
+In the legacy pages, `apps/api/tests/search-copy-parity.test.ts` keeps the
+country page search (`COUNTRY_PAGE_COPY.search`) worded like `EXPLORER_COPY`
+(`public/explorer-copy.js`).
 
 ## API endpoints consumed per page
 
 | Page                | Endpoint                                                             | Client method (`createDirectoryApi`) | Source                                                    |
 | ------------------- | -------------------------------------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
 | Landing             | `/api/v1/stats?view=landing`, `/api/v1`                              | `stats()`, `index()`                 | `public/landing.js:317-330`                               |
-| Explorer            | `/api/v1/parties?country&role&status&q\|emobilityId&limit=25&cursor` | `parties(query)`                     | `public/explorer-core.js:90-103`, `explorer.js:282`       |
-| Explorer            | `/api/v1/resolve/{id}`                                               | `resolve(emobilityId)`               | `public/explorer-core.js:117-121`, `explorer.js:364`      |
-| Explorer            | `/api/v1/parties/{cc}/{id}` (roles of each row)                      | `party(countryCode, partyId)`        | `public/explorer.js:300-306`                              |
-| Explorer            | `/api/v1/parties/{cc}/{id}` and `…/observations` (detail)            | `party()`, `partyObservations()`     | `public/explorer.js:459-470`                              |
-| Explorer            | `/api/v1/sources`, `/api/v1/stats`                                   | `sources()`, `stats()`               | `public/explorer.js:589`, `explorer.js:600`               |
+| Explorer            | `/api/v1/parties?country&role&status&q\|emobilityId&limit=25&cursor` | `parties(query)`                     | `public/explorer-core.js:90-103`, `explorer.js:182`       |
+| Explorer            | `/api/v1/resolve/{id}`                                               | `resolve(emobilityId)`               | `public/explorer-core.js:117-121`, `explorer.js:264`      |
+| Explorer            | `/api/v1/parties/{cc}/{id}` (roles of each row)                      | `party(countryCode, partyId)`        | `public/explorer.js:200-206`                              |
+| Explorer            | `/api/v1/parties/{cc}/{id}` and `…/observations` (detail)            | `party()`, `partyObservations()`     | `public/explorer.js:359-370`                              |
+| Explorer            | `/api/v1/sources`, `/api/v1/stats`                                   | `sources()`, `stats()`               | `public/explorer.js:489`, `explorer.js:500`               |
 | Country page (SSR)  | D1 directly, the same summary as `/api/v1/countries/:code`           | `country(countryCode)`               | `src/http/app.ts:247-251`, `app.ts:270`, `app.ts:357-375` |
 | Country page search | the explorer's calls, with `country` forced to the page              | `parties(query)`, `resolve()`        | `public/explorer-core.js:94-95`                           |
 
@@ -211,11 +222,11 @@ against `openApiDocument()`, the other against the Hono app in process
   (`explorer-core.js:80-87`); identifier queries resolved first
   (`explorer-core.js:117-121`); 25-row pages with cursor "load more"
   (`explorer-core.js:5`, `explorer-core.js:100-101`); stale responses ignored
-  (`explorer.js:276-283`); API request line with copy and open JSON
+  (`explorer.js:176-183`); API request line with copy and open JSON
   (`public/explore/index.html:96-102`); detail panel with observations
-  (`explorer.js:458-470`); the context label links the selected country to its
-  page (`explorer.js:241-255`); the foreign-identifier notice links a country
-  only once the stats count identifiers for it (`explorer.js:344-348`,
+  (`explorer.js:358-370`); the context label links the selected country to its
+  page (`explorer.js:141-155`); the foreign-identifier notice links a country
+  only once the stats count identifiers for it (`explorer.js:244-248`,
   `explorer-core.js:45-54`).
 
 Existing tests that pin this behaviour: `tests/country-page.test.ts`,

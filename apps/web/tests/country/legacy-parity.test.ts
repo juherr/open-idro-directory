@@ -127,7 +127,7 @@ describe.each(languages)("src/country/copy.ts against COUNTRY_PAGE_COPY (%s)", (
 });
 
 describe("tests/country/fixtures.ts against the legacy country fixtures", () => {
-  const nlNap = { id: "nl-nap", name: "NL NAP", jurisdictions: ["NL"] };
+  const { nlNap } = fixtures;
   const hostile = { javascript: "javascript:alert(1)", name: '<script>alert("x")</script>' };
   const overrides = {
     authority_homepage_url: hostile.javascript,

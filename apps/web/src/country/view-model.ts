@@ -45,18 +45,16 @@ export interface CountryPageView {
   countryCode: string;
   name: string;
   head: HeadModel;
-  /** The country has published identifiers: it has a search, and no empty state. */
-  published: boolean;
-  eyebrow: string;
   /** The line above the title: the eyebrow and the country code. */
   codeLine: string;
   /** The visible link to the page in the other language. */
   otherLanguage: LanguageLink;
   /** The subtitle: how many identifiers how many sources publish. */
   coverageLine: string;
-  /** The page description, from the name, the coverage and the authorities. */
-  description: string;
-  /** Why a country without published identifiers has none; `null` when published. */
+  /**
+   * Why a country without published identifiers has none; `null` when it has
+   * some, and then a search.
+   */
   emptyState: { title: string; text: string } | null;
   authorities: CardSection;
   coverage: { id: "coverage"; title: string; facts: Fact[] };
@@ -88,7 +86,7 @@ function createLocale(lang: Lang): Locale {
 const LOCALES: Record<Lang, Locale> = { en: createLocale("en"), fr: createLocale("fr") };
 
 /** The country's name in `lang`, or its code when Intl has none, as the legacy `countryName`. */
-export function countryName(countryCode: string, lang: Lang): string {
+function countryName(countryCode: string, lang: Lang): string {
   try {
     return LOCALES[lang].regions.of(countryCode) ?? countryCode;
   } catch {
@@ -125,12 +123,9 @@ export function countryPageView(
     countryCode,
     name,
     head,
-    published,
-    eyebrow: t.eyebrow,
     codeLine: `${t.eyebrow} · ${countryCode}`,
     otherLanguage,
     coverageLine: coverage,
-    description,
     emptyState: published ? null : emptyState(summary, name, locale),
     authorities: {
       id: "authorities",

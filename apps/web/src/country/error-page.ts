@@ -25,31 +25,28 @@ const ERROR_TITLES: Record<number, string> = {
 const FALLBACK_TITLE = "Something went wrong";
 
 /**
- * The English shell of the country page, from the dictionaries its header and
- * footer use. Only the error page's own lines, which exist in English only,
- * are written here.
+ * The error page's own lines, which exist in English only. Its header and
+ * footer take theirs from the dictionaries of the country page.
  */
 const SHELL = {
-  nav: {
-    explorer: COUNTRY_COPY.en.nav.explorer,
-    countries: SHARED_COPY.en.nav.countries,
-    trust: SHARED_COPY.en.nav.trust,
-    api: COUNTRY_COPY.en.nav.api,
-  },
   browseCountries: "Browse countries",
   searchAll: "Search all identifiers",
   requestId: "Request id:",
-  disclaimer: COUNTRY_COPY.en.disclaimer,
 } as const;
+
+/** The legacy `onError` message for any failure that is not an `ApiError`. */
+const INTERNAL_ERROR_MESSAGE = "Unexpected server failure.";
 
 export function renderErrorPage({ status, message, requestId }: ErrorPageInput): string {
   const title = escapeHtml(ERROR_TITLES[status] ?? FALLBACK_TITLE);
   const site = escapeHtml(siteTitle);
+  const country = COUNTRY_COPY.en;
+  const shared = SHARED_COPY.en.nav;
   const nav = {
-    explorer: escapeHtml(SHELL.nav.explorer),
-    countries: escapeHtml(SHELL.nav.countries),
-    trust: escapeHtml(SHELL.nav.trust),
-    api: escapeHtml(SHELL.nav.api),
+    explorer: escapeHtml(country.nav.explorer),
+    countries: escapeHtml(shared.countries),
+    trust: escapeHtml(shared.trust),
+    api: escapeHtml(country.nav.api),
   };
   const { docsHref, githubHref, githubLabel } = LAYOUT_CONSTANTS;
   return `<!doctype html>
@@ -88,7 +85,7 @@ export function renderErrorPage({ status, message, requestId }: ErrorPageInput):
       <footer class="site-footer">
         <div class="footer-inner">
           <div class="footer-about">
-            <p>${escapeHtml(SHELL.disclaimer)}</p>
+            <p>${escapeHtml(country.disclaimer)}</p>
           </div>
           <div class="footer-links">
             <div>
@@ -115,4 +112,25 @@ export function errorPageResponse(input: ErrorPageInput): Response {
       "X-Request-Id": input.requestId,
     },
   });
+}
+
+/**
+ * The legacy 500 page for an unexpected failure, logged as the legacy
+ * `onError` does, since the page shows only a fixed message.
+ */
+export function internalErrorResponse(
+  request: Request,
+  error: unknown,
+  requestId: string = crypto.randomUUID(),
+): Response {
+  console.error(
+    JSON.stringify({
+      requestId,
+      route: new URL(request.url).pathname,
+      status: 500,
+      errorCode: "INTERNAL_ERROR",
+      message: error instanceof Error ? error.message : String(error),
+    }),
+  );
+  return errorPageResponse({ status: 500, message: INTERNAL_ERROR_MESSAGE, requestId });
 }

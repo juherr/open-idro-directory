@@ -10,7 +10,7 @@ import {
  * so a request that leaked out of the binding would fail rather than reach a
  * real host.
  */
-export const API_BINDING_ORIGIN = "https://api.binding.invalid";
+const API_BINDING_ORIGIN = "https://api.binding.invalid";
 
 /** The directory API read through the `API` service binding (`env.API` in SSR). */
 export function bindingApi(binding: Fetcher): DirectoryApi {

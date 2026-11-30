@@ -18,6 +18,12 @@ function response(outcome: CountryPageOutcome): Response {
   return outcome.response;
 }
 
+function expectRender(
+  outcome: CountryPageOutcome,
+): asserts outcome is Extract<CountryPageOutcome, { kind: "render" }> {
+  if (outcome.kind !== "render") throw new Error(`expected a render, got ${outcome.kind}`);
+}
+
 function expectErrorPage(res: Response, status: number) {
   expect(res.status).toBe(status);
   expect(res.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
@@ -32,8 +38,7 @@ describe("countryPage", () => {
 
     const outcome = await countryPage(get("/countries/fr/"), { api, requestId });
 
-    expect(outcome.kind).toBe("render");
-    if (outcome.kind !== "render") return;
+    expectRender(outcome);
     expect(outcome.view).toEqual(countryPageView(countrySummary(), "en", ORIGIN));
     expect(Object.fromEntries(outcome.headers)).toEqual({
       "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
@@ -50,7 +55,8 @@ describe("countryPage", () => {
     const en = await countryPage(get("/countries/fr/"), { api, requestId });
     const fr = await countryPage(get("/countries/fr/?lang=fr"), { api, requestId });
 
-    if (en.kind !== "render" || fr.kind !== "render") throw new Error("expected two renders");
+    expectRender(en);
+    expectRender(fr);
     expect(fr.view.lang).toBe("fr");
     expect(fr.headers.get("ETag")).not.toBe(en.headers.get("ETag"));
   });
@@ -91,8 +97,7 @@ describe("countryPage", () => {
       requestId,
     });
 
-    expect(outcome.kind).toBe("render");
-    if (outcome.kind !== "render") return;
+    expectRender(outcome);
     expect(outcome.headers.get("ETag")).not.toBe(old);
     expect(outcome.headers.get("X-Dataset-Release")).toBe("release-2");
   });
@@ -104,7 +109,7 @@ describe("countryPage", () => {
       requestId,
       deploymentId: "version-a",
     });
-    if (before.kind !== "render") throw new Error("expected a render");
+    expectRender(before);
     const old = before.headers.get("ETag") ?? "";
 
     const outcome = await countryPage(get("/countries/fr/", { "If-None-Match": old }), {
@@ -113,8 +118,7 @@ describe("countryPage", () => {
       deploymentId: "version-b",
     });
 
-    expect(outcome.kind).toBe("render");
-    if (outcome.kind !== "render") return;
+    expectRender(outcome);
     expect(outcome.headers.get("ETag")).not.toBe(old);
   });
 
@@ -126,8 +130,7 @@ describe("countryPage", () => {
       requestId,
     });
 
-    expect(outcome.kind).toBe("render");
-    if (outcome.kind !== "render") return;
+    expectRender(outcome);
     expect(outcome.headers.has("ETag")).toBe(false);
     expect(outcome.headers.get("Cache-Control")).toBe(
       "public, max-age=3600, stale-while-revalidate=86400",

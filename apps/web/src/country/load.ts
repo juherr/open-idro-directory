@@ -18,8 +18,8 @@ export type CountryLoad =
     }
   | { kind: "failed"; failure: PageFailure };
 
-export const UNAVAILABLE_MESSAGE = "The directory API is unavailable.";
-export const UNEXPECTED_MESSAGE = "The directory API answered unexpectedly.";
+const UNAVAILABLE_MESSAGE = "The directory API is unavailable.";
+const UNEXPECTED_MESSAGE = "The directory API answered unexpectedly.";
 
 /**
  * Reads `GET /api/v1/countries/{countryCode}`. The API answers the legacy
@@ -35,8 +35,7 @@ export const UNEXPECTED_MESSAGE = "The directory API answered unexpectedly.";
 export async function loadCountry(api: DirectoryApi, countryCode: string): Promise<CountryLoad> {
   try {
     const result = await api.country(countryCode);
-    if (result.notModified) return failed(502, UNEXPECTED_MESSAGE, result.headers.requestId);
-    if (!isSummaryOf(result.data, countryCode)) {
+    if (result.notModified || !isSummaryOf(result.data, countryCode)) {
       return failed(502, UNEXPECTED_MESSAGE, result.headers.requestId);
     }
     return {

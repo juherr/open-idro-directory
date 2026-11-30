@@ -1,8 +1,9 @@
-import { internalErrorResponse } from "./page.ts";
+import { internalErrorResponse } from "./error-page.ts";
+import { COUNTRY_PAGE_PREFIX } from "./route.ts";
 
 /** Whether `pathname` is answered by the country page (`src/pages/countries/[...path].astro`). */
 export function isCountryPagePath(pathname: string): boolean {
-  return pathname === "/countries" || pathname.startsWith("/countries/");
+  return pathname === COUNTRY_PAGE_PREFIX || pathname.startsWith(`${COUNTRY_PAGE_PREFIX}/`);
 }
 
 /**
@@ -12,17 +13,13 @@ export function isCountryPagePath(pathname: string): boolean {
  * body first turns such a failure into the legacy 500 page, `no-store` and
  * without ETag, instead of a truncated 200 a cache could keep.
  */
-export async function bufferCountryPage(
-  request: Request,
-  response: Response,
-  requestId?: () => string,
-): Promise<Response> {
+export async function bufferCountryPage(request: Request, response: Response): Promise<Response> {
   if (response.body === null) return response;
   let body: ArrayBuffer;
   try {
     body = await response.arrayBuffer();
   } catch (error) {
-    return internalErrorResponse(request, error, requestId?.());
+    return internalErrorResponse(request, error);
   }
   return new Response(body, {
     status: response.status,

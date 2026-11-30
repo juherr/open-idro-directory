@@ -22,6 +22,8 @@ export const benelux: Authority = {
   name: "Benelux IDRO",
   jurisdictions: ["BE", "NL", "LU"],
 };
+/** A second Dutch authority, absent from `sources`, that tests add to it. */
+export const nlNap: Authority = { id: "nl-nap", name: "NL NAP", jurisdictions: ["NL"] };
 
 /** The fields of a source the tests vary, named as the legacy `sourceRow` columns. */
 export interface SourceOverrides {

@@ -2,7 +2,7 @@ import type { DirectoryApi } from "@open-idro-directory/api-client";
 
 import { pageLanguage } from "../i18n/lang.ts";
 import { COUNTRY_PAGE_CACHE_CONTROL, ifNoneMatchMatches, pageEtag } from "./cache.ts";
-import { errorPageResponse } from "./error-page.ts";
+import { errorPageResponse, internalErrorResponse } from "./error-page.ts";
 import { loadCountry } from "./load.ts";
 import { resolveCountryPage } from "./route.ts";
 import { countryPageView, type CountryPageView } from "./view-model.ts";
@@ -23,8 +23,6 @@ export interface CountryPageDependencies {
 
 const CONFLICT_MESSAGE = "The country query parameter names another country than the page path.";
 const ROUTE_NOT_FOUND_MESSAGE = "Route not found.";
-/** The legacy `onError` message for any failure that is not an `ApiError`. */
-const INTERNAL_ERROR_MESSAGE = "Unexpected server failure.";
 
 /**
  * Everything `/countries/*` answers, in the legacy order: the route first (301,
@@ -37,37 +35,12 @@ export async function countryPage(
   request: Request,
   dependencies: CountryPageDependencies,
 ): Promise<CountryPageOutcome> {
-  const requestId = dependencies.requestId ?? newRequestId;
+  const requestId = dependencies.requestId ?? (() => crypto.randomUUID());
   try {
     return await answer(request, dependencies, requestId);
   } catch (error) {
     return { kind: "response", response: internalErrorResponse(request, error, requestId()) };
   }
-}
-
-function newRequestId(): string {
-  return crypto.randomUUID();
-}
-
-/**
- * The legacy 500 page for an unexpected failure, logged as the legacy
- * `onError` does, since the page shows only a fixed message.
- */
-export function internalErrorResponse(
-  request: Request,
-  error: unknown,
-  requestId: string = newRequestId(),
-): Response {
-  console.error(
-    JSON.stringify({
-      requestId,
-      route: new URL(request.url).pathname,
-      status: 500,
-      errorCode: "INTERNAL_ERROR",
-      message: error instanceof Error ? error.message : String(error),
-    }),
-  );
-  return errorPageResponse({ status: 500, message: INTERNAL_ERROR_MESSAGE, requestId });
 }
 
 async function answer(

@@ -6,7 +6,7 @@ import {
   type Fact,
   type Value,
 } from "../../src/country/view-model.ts";
-import { benelux, cyEms, irishStats, source, sources, summaryOf, tii } from "./fixtures.ts";
+import { benelux, cyEms, irishStats, nlNap, source, sources, summaryOf, tii } from "./fixtures.ts";
 import { countrySummary } from "./support.ts";
 
 // The assertions of apps/api/tests/country-page.test.ts that hold at the
@@ -42,7 +42,6 @@ const origin = "https://directory.example";
 const viewOf = (summary: Parameters<typeof countryPageView>[0], lang: CountryPageView["lang"]) =>
   countryPageView(summary, lang, origin);
 
-const nlNap = { id: "nl-nap", name: "NL NAP", jurisdictions: ["NL"] };
 const ireland = () => summaryOf("IE", sources, irishStats);
 const emptyText = (view: CountryPageView) => textOf(view.emptyState);
 
@@ -71,7 +70,6 @@ describe("countryPageView", () => {
   it("renders a known IDRO without published identifiers as an explained empty state", () => {
     const view = viewOf(summaryOf("CY"), "en");
 
-    expect(view.published).toBe(false);
     expect(view.name).toBe("Cyprus");
     expect(view.emptyState?.title).toBe("No published identifiers");
     expect(view.authorities.cards.map((card) => card.title)).toEqual([
@@ -126,11 +124,12 @@ describe("countryPageView", () => {
   });
 
   it("describes several unretrieved lists in the plural", () => {
-    const rows = [...sources, source("nl-nap", nlNap)].map((row) =>
-      row.id === "benelux-idro" || row.id === "nl-nap"
-        ? source(row.id, row.id === "nl-nap" ? nlNap : benelux, { last_successful_at: null })
-        : row,
-    );
+    const unretrieved = { last_successful_at: null };
+    const rows = [
+      ...sources.filter((row) => row.id !== "benelux-idro"),
+      source("benelux-idro", benelux, unretrieved),
+      source("nl-nap", nlNap, unretrieved),
+    ];
     const view = viewOf(summaryOf("NL", rows), "en");
 
     expect(emptyText(view)).toContain("publish machine-readable lists");
@@ -175,7 +174,6 @@ describe("countryPageView", () => {
     const view = viewOf(ireland(), "en");
     const text = textOf(view);
 
-    expect(view.published).toBe(true);
     expect(view.emptyState).toBeNull();
     for (const expected of [
       "Ireland",
@@ -248,8 +246,8 @@ describe("countryPageView", () => {
   });
 
   it("describes the country from its authorities and coverage", () => {
-    const en = viewOf(ireland(), "en").description;
-    const fr = viewOf(ireland(), "fr").description;
+    const en = viewOf(ireland(), "en").head.description;
+    const fr = viewOf(ireland(), "fr").head.description;
 
     expect(en).toContain("Ireland");
     expect(en).toContain("80 identifiers published by");
@@ -259,10 +257,9 @@ describe("countryPageView", () => {
     expect(fr).toContain("Transport Infrastructure Ireland");
   });
 
-  it("gives the head the page description and the request origin", () => {
+  it("gives the head the request origin", () => {
     const view = viewOf(ireland(), "fr");
 
-    expect(view.head.description).toBe(view.description);
     expect(view.head.links[0]).toEqual({
       rel: "canonical",
       href: "https://directory.example/countries/ie/?lang=fr",

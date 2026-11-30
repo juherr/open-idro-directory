@@ -7,7 +7,9 @@
 // `--expect=legacy`: the pages come from apps/api (before the cutover, or
 // after a rollback). `--expect=astro`: they come from apps/web.
 // `--allow-proxy`: the API paths may go through the web Worker's proxy, as on
-// workers.dev; without it, a response carrying the proxy marker fails.
+// workers.dev; without it, a response carrying the proxy marker fails. With
+// --expect=astro it also skips the legacy scripts, which only the production
+// host serves (through the API).
 // Exits 0 when every check passes, 1 when one fails, 2 on a usage error.
 
 export type Frontend = "astro" | "legacy";
@@ -30,6 +32,8 @@ export interface SmokeCheck {
   readonly path: string;
   /** The problems found in the response; empty when the check passes. */
   readonly evaluate: (response: Snapshot) => string[];
+  /** Why the check does not apply to this run; it is then never requested. */
+  readonly skipped?: string;
 }
 
 export interface SmokeResult {
@@ -37,7 +41,16 @@ export interface SmokeResult {
   readonly path: string;
   readonly status: number | undefined;
   readonly problems: readonly string[];
+  readonly skipped?: string;
 }
+
+/**
+ * The legacy scripts are served by the API's exact routes, which exist on the
+ * production host only. An Astro preview (`--allow-proxy`, the web Worker on
+ * workers.dev) owns every path and does not serve them.
+ */
+export const LEGACY_SCRIPTS_SKIPPED_ON_PREVIEW =
+  "served by the API's routes on the production host only, absent from a preview";
 
 /** `PROXY_MARKER_HEADER` and its value, from apps/web/src/proxy/api-proxy.ts. */
 export const PROXY_MARKER_HEADER = "X-Open-Idro-Proxy";
@@ -240,7 +253,12 @@ export function smokeChecks(options: SmokeOptions): SmokeCheck[] {
     staticFile("/styles.css", "text/css"),
     staticFile("/assets/logo.png", "image/png"),
     staticFile("/robots.txt", "text/plain"),
-    ...LEGACY_SCRIPTS.map((path) => staticFile(path, "javascript")),
+    ...LEGACY_SCRIPTS.map((path) => ({
+      ...staticFile(path, "javascript"),
+      ...(options.allowProxy && options.expect === "astro"
+        ? { skipped: LEGACY_SCRIPTS_SKIPPED_ON_PREVIEW }
+        : {}),
+    })),
     apiPath(options, "/api/v1/health", "application/json", (body) =>
       dataOf(body)?.status === "ok" ? [] : ['body has no data.status "ok"'],
     ),
@@ -276,6 +294,7 @@ export async function runSmoke(
 ): Promise<SmokeResult[]> {
   return Promise.all(
     smokeChecks(options).map(async (check): Promise<SmokeResult> => {
+      if (check.skipped !== undefined) return { ...check, status: undefined, problems: [] };
       try {
         const response = await fetcher(`${options.baseUrl}${check.path}`, {
           method: check.method,
@@ -299,19 +318,26 @@ export async function runSmoke(
 /** A line per check, the problems under the failed ones, and a summary line. */
 export function formatReport(options: SmokeOptions, results: readonly SmokeResult[]): string {
   const failed = results.filter((result) => result.problems.length > 0);
+  const skipped = results.filter((result) => result.skipped !== undefined).length;
+  const run = results.length - skipped;
   const lines = [
     `Site smoke on ${options.baseUrl}, expecting ${options.expect}` +
       (options.allowProxy ? " (API proxy allowed)" : ""),
   ];
   for (const result of results) {
+    if (result.skipped !== undefined) {
+      lines.push(`SKIP ${result.method} ${result.path}: ${result.skipped}`);
+      continue;
+    }
     const verdict = result.problems.length === 0 ? "PASS" : "FAIL";
     lines.push(`${verdict} ${result.method} ${result.path} -> ${result.status ?? "no response"}`);
     for (const problem of result.problems) lines.push(`     - ${problem}`);
   }
+  const skippedNote = skipped === 0 ? "" : `, ${skipped} skipped`;
   lines.push(
     failed.length === 0
-      ? `All ${results.length} checks passed.`
-      : `${failed.length} of ${results.length} checks failed.`,
+      ? `All ${run} checks passed${skippedNote}.`
+      : `${failed.length} of ${run} checks failed${skippedNote}.`,
   );
   return lines.join("\n");
 }

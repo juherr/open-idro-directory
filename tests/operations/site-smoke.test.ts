@@ -168,6 +168,51 @@ describe("runSmoke", () => {
     ]);
   });
 
+  it("skips the legacy scripts on a preview, where no API route exists", async () => {
+    const site = { ...withMarker(healthySite("astro"), apiKeys) };
+    const requested: string[] = [];
+    const fetcher = fetcherFor(site);
+    for (const path of ["/shared.js", "/explorer.js", "/explorer-core.js", "/explorer-copy.js"]) {
+      delete site[`GET ${path}`];
+    }
+
+    const results = await runSmoke(options("astro", true), async (url, init) => {
+      requested.push(new URL(url).pathname);
+      return fetcher(url, init);
+    });
+
+    const skipped = results.filter((result) => result.skipped !== undefined);
+    expect(skipped.map((result) => result.path)).toEqual([
+      "/shared.js",
+      "/explorer.js",
+      "/explorer-core.js",
+      "/explorer-copy.js",
+    ]);
+    expect(skipped[0]!.skipped).toBe(
+      "served by the API's routes on the production host only, absent from a preview",
+    );
+    expect(skipped.every((result) => result.problems.length === 0)).toBe(true);
+    expect(requested).not.toContain("/shared.js");
+  });
+
+  it.each([
+    ["astro", false],
+    ["legacy", false],
+    ["legacy", true],
+  ] as const)(
+    "checks the legacy scripts with --expect=%s and allowProxy=%s",
+    async (frontend, allow) => {
+      const site = { ...healthySite(frontend), "GET /explorer.js": { status: 404 } };
+
+      const results = await runSmoke(options(frontend, allow), fetcherFor(site));
+
+      expect(results.some((result) => result.skipped !== undefined)).toBe(false);
+      expect(results.find((result) => result.path === "/explorer.js")?.problems).toEqual([
+        "status 404, expected 200",
+      ]);
+    },
+  );
+
   it("accepts the proxy marker with --allow-proxy, as on workers.dev", async () => {
     const site = withMarker(healthySite("astro"), apiKeys);
 
@@ -268,6 +313,22 @@ describe("formatReport", () => {
         "FAIL GET /x -> no response",
         "     - request failed: boom",
         "2 of 3 checks failed.",
+      ].join("\n"),
+    );
+  });
+
+  it("shows a skipped check with its reason, outside the failures", () => {
+    const report = formatReport(options("astro", true), [
+      { method: "GET", path: "/", status: 200, problems: [] },
+      { method: "GET", path: "/shared.js", status: undefined, problems: [], skipped: "why" },
+    ]);
+
+    expect(report).toBe(
+      [
+        `Site smoke on ${BASE}, expecting astro (API proxy allowed)`,
+        "PASS GET / -> 200",
+        "SKIP GET /shared.js: why",
+        "All 1 checks passed, 1 skipped.",
       ].join("\n"),
     );
   });

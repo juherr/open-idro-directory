@@ -70,6 +70,11 @@ export function mountExplorer(root: HTMLElement): void {
   let showApi = false;
   let copied = false;
 
+  const findRow = (countryCode: string, partyId: string) =>
+    document.querySelector<HTMLElement>(
+      `.table-row[data-country="${CSS.escape(countryCode)}"][data-party="${CSS.escape(partyId)}"]`,
+    );
+
   const searchScope = createExplorerSearchScope(scope, { knownCountries: COUNTRY_CODES });
   const search = createSearchController({
     api,
@@ -88,9 +93,7 @@ export function mountExplorer(root: HTMLElement): void {
       find: (origin) =>
         origin.kind === "resolved"
           ? byId("open-resolved")
-          : document.querySelector<HTMLElement>(
-              `.table-row[data-country="${CSS.escape(origin.countryCode)}"][data-party="${CSS.escape(origin.partyId)}"]`,
-            ),
+          : findRow(origin.countryCode, origin.partyId),
     },
   });
 
@@ -138,7 +141,12 @@ export function mountExplorer(root: HTMLElement): void {
 
   function renderResults(view: SearchView) {
     const section = resultsView(view.results, search.roles(), copy(), lang);
+    // Rewriting the rows (the roles of a page arriving, say) removes the row
+    // that has the keyboard focus: the focus goes back to its new copy.
+    const focused = document.activeElement?.closest<HTMLElement>("#results .table-row");
     setHtml("results", section.rowsHtml);
+    const { country, party } = focused?.dataset ?? {};
+    if (focused && !focused.isConnected && country && party) findRow(country, party)?.focus();
     setHidden("loading", section.loadingHidden);
     setHidden("empty", section.emptyHidden);
     setHidden("load-more-wrap", section.loadMoreHidden);

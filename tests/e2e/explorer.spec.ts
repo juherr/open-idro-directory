@@ -14,6 +14,11 @@ function isObservations(url: URL, countryCode: string, partyId: string) {
   return url.pathname === `/api/v1/parties/${countryCode}/${partyId}/observations`;
 }
 
+/** A party read on its own: the role enrichment of a row, or the detail panel. */
+function isPartyRead(url: URL) {
+  return /^\/api\/v1\/parties\/[A-Z]{2}\/[A-Z0-9]{3}$/.test(url.pathname);
+}
+
 function detailPanel(page: Page) {
   return page.getByRole("complementary", { name: "Party details" });
 }
@@ -202,6 +207,39 @@ test(
 
     await expect(panel).toBeHidden();
     await expect(row).toBeFocused();
+  },
+);
+
+// Astro only: the legacy rewrites the rows and drops the focus to the body.
+test(
+  "explorer keeps the focus on its row when the roles arrive",
+  { tag: ASTRO_ONLY },
+  async ({ page }) => {
+    // The role enrichment is held until a row has the keyboard focus.
+    let releaseRoles = () => {};
+    const rolesReleased = new Promise<void>((resolve) => {
+      releaseRoles = resolve;
+    });
+    await page.route(
+      (url) => isPartyRead(url),
+      (route) => rolesReleased.then(() => route.continue()).catch(() => {}),
+    );
+
+    await page.goto("/explore/");
+    await expect(resultRows(page)).toHaveCount(25);
+    const first = resultRows(page).first();
+    const firstId = /^[A-Z]{2}-[A-Z0-9]{3}/.exec((await first.textContent())?.trim() ?? "")?.[0];
+    expect(firstId).toBeTruthy();
+    const row = resultRows(page).filter({ hasText: firstId! });
+    const withoutRoles = (await row.textContent()) ?? "";
+    await tabTo(page, row);
+
+    releaseRoles();
+    await expect(row).not.toHaveText(withoutRoles);
+
+    await expect(row).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(resultRows(page).nth(1)).toBeFocused();
   },
 );
 

@@ -158,11 +158,23 @@ against it.
 Cloudflare states that routes "take precedence if configured on the same
 hostname" as a custom domain, and that "the most specific route pattern wins"
 ([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)).
+The same page states: "Route pattern matching considers the entire request
+URL, including the query parameter string.", and that a pattern must end with
+a wildcard to match URLs with query parameters. `routeOwner` in
+`tests/operations/route-table.ts` matches the path with its query the same
+way.
 
 Consequences of this split:
 
 - API traffic gains no hop and does not depend on the web Worker: a web outage
-  never takes the API down.
+  never takes the API down. Exception, after the cutover: a query string on an
+  exact route (`/docs?...`, `/openapi.json?...`) misses that route and reaches
+  the web Worker, whose proxy forwards it to the API through the binding, so
+  it is still served but depends on the web Worker. A legacy script with a
+  query (`/shared.js?v=1`) reaches the web Worker too, which does not serve
+  it; the legacy pages request these scripts without a query. `/api/*` ends
+  with a wildcard and keeps every `/api/` URL. Before the cutover nothing
+  changes: the API's Custom Domain answers every path but `/_astro/*`.
 - Rollback = delete the web `/*` route. The API serves the legacy frontend from
   `apps/api/public` again, with no API redeploy. The legacy frontend therefore
   stays in `apps/api` until the rollback window closes (#144). The
@@ -190,23 +202,34 @@ Consequences of this split:
    routes, which change nothing while the API also holds the custom domain.
 2. Web second: `deploy-web.yml` deploys `open-idro-directory-web` to
    `workers.dev` with the route `idro.juherr.dev/_astro/*`, and
-   `tests/operations/site-smoke.ts` checks it. A hashed asset requested on
-   the production host must then answer `200` `immutable` while the pages stay
-   legacy.
+   `tests/operations/site-smoke.ts` checks it. Every deploy before the cutover
+   also checks production (`site-smoke.ts --expect=legacy --astro-assets-dir`):
+   a hashed asset of the build just deployed must answer `200` `immutable`
+   there, while the pages stay legacy.
 3. Routes last: the cutover change adds `idro.juherr.dev/*` to
    `apps/web/wrangler.jsonc`, and its deploy attaches the route.
 
 Rollback walks back the last step only. The website proxies `/api/*`, `/docs`
-and `/openapi.json` only on `workers.dev` and in development, and marks those
-responses with `X-Open-Idro-Proxy: web`; the site smoke test requires the
-marker to be absent in production.
+and `/openapi.json` on `workers.dev` and in development, and marks those
+responses with `X-Open-Idro-Proxy: web`; in production it sees them only with
+a query string on `/docs` or `/openapi.json` (see above), and the site smoke
+test requires the marker to be absent on the bare paths.
+
+Rolling back code is a separate operation. Each deploy tags the Worker
+version with its commit (`wrangler deploy --tag`), and `deploy-scope.ts`
+reads the commit Cloudflare serves before deploying: a run whose commit is an
+ancestor of it is skipped, so a CI run that finished late never ships an
+older build, and an older commit deploys only through `workflow_dispatch`
+with `allow_older: true`. An unknown deployed commit (no tag, a gradual
+rollout, a failed Wrangler call) deploys with a notice.
 
 ## Consequences
 
 - Two Workers to deploy and monitor, each with its own workflow
   (`deploy-api.yml`, `deploy-web.yml`) that deploys only when a change
-  concerns it (`scripts/ci/deploy-scope.ts`): a data-only registry update
-  redeploys the API, never the website.
+  concerns it (`scripts/ci/deploy-scope.ts`, against the commit tag of the
+  version Cloudflare serves): a data-only registry update redeploys the API,
+  never the website.
 - The deploy token is scoped to the zone `juherr.dev`, so a deploy never
   removes a route: every route removal, rollback included, is an explicit
   deletion (`docs/cloudflare-deployment.md`).

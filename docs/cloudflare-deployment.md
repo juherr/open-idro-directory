@@ -8,11 +8,29 @@ GitHub `production` environment:
 - `.github/workflows/deploy-web.yml` deploys `open-idro-directory-web`.
 
 Both run on a manual dispatch, or after `CI` succeeds on a push to `main`, on
-the commit CI validated. Each one first compares that commit with the commit
-of its own last successful run (named in the run title) through
-`scripts/ci/deploy-scope.ts`, and skips the deploy when nothing relevant
-changed. A manual dispatch, a first run or an unknown previous commit always
-deploys.
+the commit CI validated. Each deploy tags the Worker version with its commit
+(`wrangler deploy --tag <sha>`). The next run reads that tag back from
+Cloudflare (`scripts/ci/deployed-commit.ts`): `wrangler deployments status
+--json` gives the version serving 100% of the traffic, and `wrangler versions
+view <id> --json` its `workers/tag` annotation. The deployed commit is
+therefore what Cloudflare actually serves, whichever run, manual deploy or
+dashboard rollback put it there. `scripts/ci/deploy-scope.ts` then compares
+the commit to deploy with it, before any migration, import or deploy, and
+inside the workflow's concurrency group (`api-deploy`, `web-deploy`):
+
+- a commit that is an ancestor of the deployed one (a CI run that finished
+  late) is skipped with a notice, unless the run is a `workflow_dispatch` with
+  `allow_older: true` (a code rollback, see `docs/operations.md`, "Rolling
+  back code");
+- otherwise the deploy is skipped when nothing relevant changed since the
+  deployed commit, and a manual dispatch always deploys;
+- an unknown deployed commit deploys, with a notice: no tag (the first deploy
+  after this mechanism, or a manual `wrangler deploy` without `--tag`), a
+  gradual rollout splitting the traffic between versions, a failed Wrangler
+  call, a commit missing from the clone, or one that has diverged from the
+  commit to deploy. The stale-deploy guard cannot apply in these cases.
+
+What counts as relevant depends on the Worker:
 
 - The website deploys only when a file it is built from changed (an
   allow-list): `apps/web/`, the workspace packages it depends on, the root
@@ -25,7 +43,13 @@ deploys.
 After deploying, each workflow runs `tests/operations/site-smoke.ts`. Its
 `--expect` comes from `scripts/ci/production-frontend.ts`: `astro` once
 `apps/web/wrangler.jsonc` carries the route `idro.juherr.dev/*`, `legacy`
-before.
+before. Before the cutover, `deploy-web.yml` still checks production, where
+the website already holds `idro.juherr.dev/_astro/*`: `site-smoke.ts
+--expect=legacy --astro-assets-dir apps/web/dist/client/_astro` requires one
+hashed script or stylesheet of the build it deployed to answer `200`,
+`immutable`, with a JavaScript or CSS content type, and the pages to stay
+legacy. After the cutover it runs the production smoke test with
+`--expect=astro` instead.
 
 Required secrets:
 
@@ -53,6 +77,12 @@ with its permissions in the Cloudflare dashboard before the first web deploy.
 | Account, D1: Edit (migrations and import)                          | yes          | no           |
 | Zone, Workers Routes: Edit, on the zone `juherr.dev` only          | yes          | yes          |
 | Zone, Zone: Read, for `juherr.dev` (Wrangler resolves `zone_name`) | yes          | yes          |
+
+Reading the deployed commit needs nothing more: Cloudflare's OpenAPI schema
+(`cloudflare/api-schemas`, `x-api-token-group`) lists "Workers Scripts Write"
+among the groups accepted by `GET
+/accounts/<account>/workers/scripts/<script>/deployments` and `GET
+.../versions/<version_id>`, which these two Wrangler commands read.
 
 **Deploys add routes and never remove them.** Wrangler 4.169 first tries to
 replace the script's whole route set with one call,
@@ -83,6 +113,16 @@ route wins, so these keep the API on its paths once the website holds
 `idro.juherr.dev/*`. Until that cutover the website serves its pages on
 `workers.dev` and holds a single production route,
 `idro.juherr.dev/_astro/*`, which the legacy pages never request.
+
+Cloudflare matches a route against the whole URL, query string included, and
+a pattern without a trailing wildcard matches only the URL without a query
+([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)).
+After the cutover, `/docs?...` and `/openapi.json?...` therefore reach the
+website, whose proxy forwards them to the API through its binding, and
+`/shared.js?...` and the other legacy scripts with a query reach the website,
+which does not serve them. `/api/*` ends with a wildcard and stays on the API
+with any query. `routeOwner` in `tests/operations/route-table.ts` matches the
+same way.
 
 ## Local setup
 

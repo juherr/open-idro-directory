@@ -188,12 +188,17 @@ paths bypass the website, whose proxy marks every response it forwards with
 `X-Open-Idro-Proxy: web`:
 
 ```bash
-bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy]
+bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy] \
+  [--astro-assets-dir <dir>]
 ```
 
 It exits 0 when every check passes, 1 when one fails, 2 on a usage error.
 `--allow-proxy` is for the `workers.dev` preview, where the website proxies
-the API through its service binding.
+the API through its service binding. `--astro-assets-dir` names the `_astro`
+directory of the build just deployed (`apps/web/dist/client/_astro`): the
+first `.js` or `.css` file by name must answer `200`, with `Cache-Control`
+containing `immutable` and a JavaScript or CSS content type. A directory with
+no such file is a usage error.
 
 ### Deployment order
 
@@ -211,10 +216,12 @@ the API through its service binding.
    visitors see no change. Set the `WEB_PREVIEW_URL` variable to the URL its
    first deploy prints, then check
    `bun tests/operations/site-smoke.ts --base-url "$WEB_PREVIEW_URL" --expect=astro --allow-proxy`.
-   After this first deploy with the route, check that the route wins over the
-   API's Custom Domain: take a hashed asset from the preview HTML and request
-   it on the production host. It must answer `200` with `immutable`, while the
-   pages stay legacy:
+   Every deploy before the cutover then checks that the route wins over the
+   API's Custom Domain: `deploy-web.yml` runs
+   `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=legacy --astro-assets-dir apps/web/dist/client/_astro`,
+   so a hashed asset of the build it deployed must answer `200` with
+   `immutable` on the production host, while the pages stay legacy. To check
+   by hand:
 
    ```bash
    curl -s "$WEB_PREVIEW_URL/" | grep -o '/_astro/[^"]*\.js' | head -1
@@ -263,6 +270,14 @@ Domains & Routes) or through the API (see the rollback below).
   passes: the pages come from Astro, the country page HTML is
   `public, max-age=0, must-revalidate`, and no API path carries the proxy
   marker.
+- A query string moves an exact route to the website. Cloudflare matches a
+  route against the whole URL, query included, and an exact pattern matches
+  only the URL without one, so `/docs?...` and `/openapi.json?...` reach the
+  website, which forwards them to the API through its binding with the proxy
+  marker: they are still served, but depend on the website. A legacy script
+  with a query (`/shared.js?v=1`) reaches the website too, which does not
+  serve it; the legacy pages request these scripts without a query. `/api/*`
+  ends with a wildcard, so the API keeps every `/api/` URL, query or not.
 - The website never sees an API request. Run
   `bunx wrangler tail open-idro-directory-web --format pretty` (from
   `apps/web`, with a token that can read the Worker), request
@@ -311,7 +326,8 @@ deploy) are tracked in #168.
 ### Rollback
 
 Rollback walks back the cutover only; the API needs no redeploy, since it
-still holds the Custom Domain and serves the legacy frontend.
+still holds the Custom Domain and serves the legacy frontend. To put an older
+build of either Worker back instead, see "Rolling back code" below.
 
 Rollback is always the explicit deletion of the `idro.juherr.dev/*` route.
 Reverting the cutover commit does **not** remove it: deploys add routes and
@@ -344,3 +360,32 @@ harmless, since the legacy pages never request `/_astro/`.
 3. **Revert the cutover commit** on `main`, so that the next `deploy-web.yml`
    run does not attach `idro.juherr.dev/*` again. That run still posts
    `idro.juherr.dev/_astro/*`, which is already attached, and deletes nothing.
+
+### Rolling back code
+
+Each deploy tags the Worker version with its commit, and the next run of
+`deploy-api.yml` or `deploy-web.yml` reads the commit Cloudflare serves (see
+`docs/cloudflare-deployment.md`). A run whose commit is an ancestor of the
+deployed one is skipped with a notice, before any migration or import: CI
+runs can finish out of order, and a late one must not ship an older build over
+a newer one. This also skips a manual dispatch of an older commit.
+
+To deploy an older commit on purpose, dispatch the workflow with
+`allow_older` on a ref that points at that commit, from the Actions tab (Run
+workflow, tick `allow_older`) or with:
+
+```bash
+gh workflow run deploy-web.yml --ref <branch or tag> -f allow_older=true   # or deploy-api.yml
+```
+
+The run uses the workflow file of that ref, so the ref must already declare
+the `allow_older` input. For the API, an older commit also re-runs its D1
+migrations and imports its dataset. A rollback in the Cloudflare dashboard or
+a manual `wrangler deploy` needs no flag, but the
+next run then compares against what Cloudflare serves: a version without a
+commit tag, such as a manual `wrangler deploy` without `--tag`, leaves the
+deployed commit unknown, and that run deploys.
+
+This is a code rollback. Rolling back the cutover stays the deletion of the
+`idro.juherr.dev/*` route above: deploying an older website does not detach
+a route.

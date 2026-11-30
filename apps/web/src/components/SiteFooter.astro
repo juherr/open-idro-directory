@@ -1,0 +1,59 @@
+---
+import type { Lang } from "../i18n/lang.ts";
+import { SHARED_COPY } from "../i18n/shared.ts";
+import {
+  DISCLAIMER_I18N_KEY,
+  LAYOUT_CONSTANTS as C,
+  navI18nKey,
+  navModel,
+  type NavVariant,
+} from "../layout/nav.ts";
+import { siteTitle } from "../site.ts";
+import BrandMark from "./BrandMark.astro";
+
+interface Props {
+  lang: Lang;
+  variant: NavVariant;
+}
+
+const { lang, variant } = Astro.props;
+const nav = navModel(variant);
+const copy = SHARED_COPY[lang];
+---
+
+<footer class:list={["site-footer", { inset: !nav.footerInLayout }]}>
+  <div class="footer-inner">
+    <div class="footer-about">
+      <div class="footer-brand">
+        <BrandMark size={26} />{" "}{siteTitle}
+      </div>
+      <p data-i18n={DISCLAIMER_I18N_KEY}>{copy.disclaimer}</p>
+      <a class="author-link" href={C.authorHref} target="_blank" rel="noreferrer">
+        <img src="/assets/logo.png" alt={C.authorLogoAlt} />
+        <span
+          ><span data-i18n={navI18nKey("byAuthor")}>{copy.nav.byAuthor}</span>{" "}<strong
+            >{C.authorName}</strong
+          >{" "}{C.externalArrow}</span
+        >
+      </a>
+    </div>
+    <div class="footer-links">
+      <div>
+        {
+          nav.footer.map((item) =>
+            "href" in item ? (
+              <a href={item.href} data-i18n={navI18nKey(item.key)}>
+                {copy.nav[item.key]}
+              </a>
+            ) : null,
+          )
+        }
+      </div>
+      <div>
+        <a href={C.githubHref} target="_blank" rel="noreferrer">{C.githubLabel}</a>
+        <a href={C.docsHref} target="_blank" rel="noreferrer">{C.footerApiLabel}</a>
+        <span>{C.license}</span>
+      </div>
+    </div>
+  </div>
+</footer>

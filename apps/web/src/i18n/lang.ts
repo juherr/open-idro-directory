@@ -4,7 +4,7 @@ export type Lang = "en" | "fr";
 /** The localStorage key holding the language chosen on the landing and explorer pages. */
 export const LANG_STORAGE_KEY = "oid-lang";
 
-function isLang(value: unknown): value is Lang {
+export function isLang(value: unknown): value is Lang {
   return value === "en" || value === "fr";
 }
 
@@ -34,4 +34,10 @@ export function preferredLanguage(
   if (isLang(stored)) return stored;
   const candidates = languages?.length ? languages : [language];
   return candidates.some((tag) => tag?.toLowerCase().startsWith("fr")) ? "fr" : "en";
+}
+
+/** The country page of `code`, with `?lang=fr` when the linking page is French. */
+export function countryPageHref(code: string, lang: Lang): string {
+  const query = lang === "fr" ? "?lang=fr" : "";
+  return `/countries/${encodeURIComponent(code.toLowerCase())}/${query}`;
 }

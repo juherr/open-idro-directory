@@ -32,35 +32,77 @@ Design implications:
 Chromium. Playwright runs under Node, not Bun. Install the browser once per
 machine with `npx playwright install chromium`.
 
-Without `E2E_BASE_URL`, the Playwright `webServer` builds the site under test
-itself, then stops it at the end of the run:
+The suite has two targets, each a Playwright project:
 
-1. It deletes `build/e2e/fixture/` and writes the fixture of
-   `tests/e2e/fixtures/dataset.ts` there.
+- `legacy`, the frontend of `apps/api`, on `http://127.0.0.1:8788`
+  (`E2E_LEGACY_PORT`);
+- `astro`, the website of `apps/web`, on `http://127.0.0.1:8789`
+  (`E2E_ASTRO_PORT`).
+
+`E2E_TARGETS` (`legacy,astro` by default) selects the targets: their
+servers and their projects. Playwright starts every `webServer` whatever
+`--project` says, so a run of one target sets `E2E_TARGETS` rather than
+`--project` alone; a `--project` outside `E2E_TARGETS` fails with « Project(s)
+not found ».
+
+Without `E2E_BASE_URL`, the Playwright `webServer`s build the sites under
+test themselves, then stop them at the end of the run:
+
+1. The first selected server deletes `build/e2e/fixture/` and writes the
+   fixture of `tests/e2e/fixtures/dataset.ts` there, once per run.
 2. It builds the D1 import bundle of that fixture with
    `packages/registry-import`.
 3. It applies the migrations and the import to a local D1 persisted in
    `build/e2e/fixture/d1`.
-4. It starts `wrangler dev` on `http://127.0.0.1:8788` against that state.
+4. `legacy` starts `wrangler dev` against that state. `astro` builds
+   `apps/web`, then starts one `wrangler dev` with two configurations,
+   `apps/web/dist/server/wrangler.json` then `apps/api/wrangler.jsonc`: the
+   website is served on the port and the API runs in the same process as a
+   secondary Worker that only the `API` binding reaches, on the same state.
+   The binding can therefore never reach another checkout's API through the
+   machine-wide dev registry.
+
+Each `wrangler dev` gets an inspector port 1000 above its HTTP port (9788 and
+9789 by default), never the 9229 of `api:dev`. Before the scenarios, the
+`legacy-fixture` and `astro-fixture` setup projects read the 28 « Voltline »
+parties of the fixture through each target's own origin.
 
 The run never reads `data/` and never writes to `build/cloudflare` or to the
-`.wrangler/state` that `api:dev` uses. The port must be free: the suite
-refuses to reuse a server it did not start.
+`.wrangler/state` that `api:dev` uses. The ports must be free: the suite
+refuses to reuse a server it did not start. To run a suite from another
+checkout while one is running, give it other ports:
+`E2E_LEGACY_PORT=8798 E2E_ASTRO_PORT=8799 bun run web:e2e`. Within one
+checkout, the runs share `build/e2e/` (the first server deletes
+`build/e2e/fixture/`, D1 included), the report directories and
+`apps/web/dist`: run its targets in sequence, or in one invocation, never as
+two parallel invocations.
 
 ```bash
-bun run web:e2e                                  # whole suite
-bun run web:e2e -- tests/e2e/explorer.spec.ts    # one file
-bun run web:e2e -- -g "stays in France"          # one scenario
-npx playwright show-report build/e2e/report      # last HTML report
+bun run web:e2e                                                 # both targets
+E2E_TARGETS=legacy bun run web:e2e                              # legacy only
+E2E_TARGETS=astro bun run web:e2e -- tests/e2e/landing.spec.ts  # one file, one target
+bun run web:e2e -- -g "stays in France"                         # one scenario
+npx playwright show-report build/e2e/report                     # last HTML report
 ```
 
-`E2E_BASE_URL=<origin> bun run web:e2e` runs the same scenarios against a site
-that is already running, for instance another frontend. The scenarios assert
-fixture names and counts, so that site must serve the same fixture.
+Scenarios of a page the Astro site does not serve yet carry the
+`@legacy-pending-astro` tag and run on `legacy` only; scenarios of behaviour
+only the Astro site has carry `@astro-only` and run on `astro` only. The tags
+live in `tests/e2e/support/tags.ts`, with their reason; `--list` on a project
+shows what it runs.
 
-CI runs the suite in the `e2e` job of `.github/workflows/ci.yml`. When it
-fails, the job uploads the HTML report and the traces as the
-`playwright-report` artifact.
+`E2E_TARGETS=astro E2E_BASE_URL=<origin> bun run web:e2e` runs the scenarios
+of one target against a site that is already running, and starts no server.
+A site is one target, so `E2E_TARGETS` must name exactly one: the config
+fails at once otherwise, since the `legacy` project would run its
+`@legacy-pending-astro` scenarios on an Astro site, and both projects the
+same scenarios on a legacy one. The scenarios assert fixture names and
+counts, so that site must serve the same fixture.
+
+CI runs the `legacy` target in the `e2e` job and the `astro` target in the
+`e2e-astro` job of `.github/workflows/ci.yml`. When one fails, it uploads the
+HTML report and the traces as the `playwright-report` or
+`playwright-report-astro` artifact.
 
 ## Partial Source Failures
 

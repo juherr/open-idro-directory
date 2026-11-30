@@ -33,7 +33,7 @@ Use Bun as the package manager.
 - `bun run api:migrate:local`, `bun run api:import:local`, then `bun run api:dev`: run the Worker locally on a D1 database loaded from `data/`; `bun run api:smoke:local` checks it.
 - `bun run web:dev`: run the website with `astro dev`, with this checkout's API as an auxiliary Worker in the same process, on the local D1 state of `api:dev` (load it with `api:migrate:local` and `api:import:local` first). Do not start `api:dev` or another `wrangler dev` next to it to serve the `API` binding: the machine-wide dev registry can bind it to another checkout's API.
 - `bun run web:build` / `bun run web:test` / `bun run web:typecheck`: build the website, run its tests, and type-check it (`astro sync && tsc`).
-- `bun run web:e2e`: run the Playwright browser suite (`tests/e2e/`, Chromium, under Node) against the legacy site served on a fixture D1; see `docs/operations.md`.
+- `bun run web:e2e`: run the Playwright browser suite (`tests/e2e/`, Chromium, under Node) on two targets served on one fixture D1: the projects `legacy` (apps/api, port `E2E_LEGACY_PORT`, 8788) and `astro` (apps/web built, port `E2E_ASTRO_PORT`, 8789). `E2E_TARGETS=legacy` or `astro` starts one target only (`--project` alone still starts both servers); see `docs/operations.md`.
 
 The Irish `ie-tii` connector parses a PDF register and requires `pdftotext`
 from Poppler (`brew install poppler` on macOS, `apt-get install poppler-utils`
@@ -55,7 +55,7 @@ Tests use Vitest. Add focused unit tests for every parser and normalizer, with f
 
 API tests live in `apps/api/tests/`. Run one file with `bun run api:test -- tests/<file>` and pair it with `bun run api:typecheck`: Vitest does not type-check, so a type error otherwise surfaces only in `bun run check`.
 
-Browser scenarios live in `tests/e2e/*.spec.ts` and run with `bun run web:e2e` (once per machine: `npx playwright install chromium`), not in `bun run check`; CI runs them in their own `e2e` job. They read the fixture of `tests/e2e/fixtures/dataset.ts`, never `data/`, and assert visible text and roles rather than CSS classes. Run one file with `bun run web:e2e -- tests/e2e/<file>`; `E2E_BASE_URL` points the suite at a site you started yourself, which must serve that fixture.
+Browser scenarios live in `tests/e2e/*.spec.ts` and run with `bun run web:e2e` (once per machine: `npx playwright install chromium`), not in `bun run check`; CI runs them in the `e2e` (legacy) and `e2e-astro` jobs. They read the fixture of `tests/e2e/fixtures/dataset.ts`, never `data/`, and assert visible text and roles rather than CSS classes. A scenario of a page Astro does not serve yet is tagged `@legacy-pending-astro`, one of Astro-only behaviour `@astro-only` (`tests/e2e/support/tags.ts`). Run one file with `E2E_TARGETS=<legacy|astro> bun run web:e2e -- tests/e2e/<file>`; when another suite may be running, set other `E2E_LEGACY_PORT` / `E2E_ASTRO_PORT` values. `E2E_BASE_URL` points one target at a site you started yourself, which must serve that fixture: `E2E_TARGETS=astro E2E_BASE_URL=<origin> bun run web:e2e` (the config refuses it with more than one target).
 
 A fixture captured verbatim from an upstream response must be listed in `fmt.ignorePatterns` in `vite.config.ts`. Formatting rewrites escaping and quoting, so a formatted capture stops matching what the source actually serves and the parser is then tested against something that does not exist.
 

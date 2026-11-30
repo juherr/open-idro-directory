@@ -1,0 +1,45 @@
+---
+import type { Lang } from "../i18n/lang.ts";
+import { SHARED_COPY } from "../i18n/shared.ts";
+import { LAYOUT_CONSTANTS, navI18nKey, navModel, type NavVariant } from "../layout/nav.ts";
+import { siteTitle } from "../site.ts";
+import BrandMark from "./BrandMark.astro";
+import LanguageSwitch from "./LanguageSwitch.astro";
+
+interface Props {
+  lang: Lang;
+  variant: NavVariant;
+}
+
+const { lang, variant } = Astro.props;
+const nav = navModel(variant);
+const copy = SHARED_COPY[lang].nav;
+---
+
+<nav class="topbar">
+  <div class:list={["topbar-inner", { wide: nav.wide }]}>
+    <a class="brand" href="/" aria-label={siteTitle}>
+      <BrandMark class="brand-mark" size={34} />
+      <span class="brand-name">{siteTitle}</span>
+    </a>
+    <div class="nav-links">
+      {
+        nav.header.map((item) =>
+          "href" in item ? (
+            <a href={item.href} data-i18n={navI18nKey(item.key)}>
+              {copy[item.key]}
+            </a>
+          ) : (
+            <span class="nav-current" data-i18n={navI18nKey(item.key)}>
+              {copy[item.key]}
+            </span>
+          ),
+        )
+      }
+      <a class="nav-muted" href={LAYOUT_CONSTANTS.docsHref} target="_blank" rel="noreferrer">
+        {LAYOUT_CONSTANTS.apiLabel}
+      </a>
+      <LanguageSwitch />
+    </div>
+  </div>
+</nav>

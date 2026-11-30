@@ -1,0 +1,45 @@
+---
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import type { Lang } from "../i18n/lang.ts";
+import { navModel, type NavVariant } from "../layout/nav.ts";
+import type { HeadModel } from "../seo.ts";
+
+interface Props {
+  /** The language of the initial markup; the language switch may change it. */
+  lang: Lang;
+  head: HeadModel;
+  /** The header and footer links; `landing` by default. */
+  nav?: NavVariant;
+}
+
+const { lang, head, nav: variant = "landing" } = Astro.props;
+const { footerInLayout } = navModel(variant);
+const fontsHref =
+  "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap";
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{head.title}</title>
+    <meta name="description" content={head.description} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" type="image/png" href="/assets/favicon.png" />
+    <link href={fontsHref} rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+    {head.links.map((link) => <link rel={link.rel} hreflang={link.hreflang} href={link.href} />)}
+    {head.meta.map((meta) => <meta property={meta.property} content={meta.content} />)}
+    {head.jsonLd !== undefined && <script type="application/ld+json" set:html={head.jsonLd} />}
+  </head>
+  <body>
+    <div class="site-shell">
+      <SiteHeader lang={lang} variant={variant} />
+      <slot />
+      {footerInLayout && <SiteFooter lang={lang} variant={variant} />}
+    </div>
+  </body>
+</html>

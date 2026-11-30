@@ -1,0 +1,23 @@
+---
+// The logo of the top bar and the footer, as drawn in the legacy pages.
+interface Props {
+  size: number;
+  class?: string;
+}
+
+const { size, class: className } = Astro.props;
+---
+
+<svg
+  class={className}
+  width={size}
+  height={size}
+  viewBox="0 0 64 64"
+  fill="none"
+  aria-hidden="true"
+>
+  <rect width="64" height="64" rx="20" fill="#01355c"></rect>
+  <rect x="16" y="19" width="32" height="7" rx="3.5" fill="#fe7216"></rect>
+  <rect x="16" y="30.5" width="32" height="7" rx="3.5" fill="#5fb0e6"></rect>
+  <rect x="16" y="42" width="21" height="7" rx="3.5" fill="#5fb0e6" opacity="0.7"></rect>
+</svg>

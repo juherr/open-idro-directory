@@ -8,7 +8,10 @@ import { COUNTRY_COPY } from "./copy.ts";
 // apps/api/src/http/pages/country-page.ts.
 
 export interface CountryHeadInput {
-  /** The origin of the request, as the legacy page builds its URLs from. */
+  /**
+   * The origin every URL starts with: the published site origin, where the
+   * legacy page uses the request origin.
+   */
   origin: string;
   countryCode: string;
   name: string;

@@ -7,6 +7,8 @@ import type { DirectoryApi } from "@open-idro-directory/api-client";
 import { countrySummary, errorResponse, fakeApi, summaryResponse } from "./support.ts";
 
 const ORIGIN = "https://web.example.test";
+// Spelled out rather than imported, so a change of the published origin fails here.
+const SITE_ORIGIN = "https://idro.juherr.dev";
 const requestId = () => "req-page";
 const deploymentId = "deploy-1";
 // Spelled out rather than imported, so a change of the policy constant fails here.
@@ -42,7 +44,7 @@ describe("countryPage", () => {
     const outcome = await countryPage(get("/countries/fr/"), { api, requestId, deploymentId });
 
     expectRender(outcome);
-    expect(outcome.view).toEqual(countryPageView(countrySummary(), "en", ORIGIN));
+    expect(outcome.view).toEqual(countryPageView(countrySummary(), "en", SITE_ORIGIN));
     expect(Object.fromEntries(outcome.headers)).toEqual({
       "cache-control": HTML_CACHE_CONTROL_VALUE,
       etag: await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`), { deploymentId }),
@@ -50,6 +52,30 @@ describe("countryPage", () => {
       "x-request-id": "req-page",
       "content-type": "text/html; charset=utf-8",
     });
+  });
+
+  it("builds every self URL on the site origin, whatever origin the request came on", async () => {
+    const { api } = fakeApi(() => summaryResponse());
+    const request = new Request("https://preview.example.workers.dev/countries/fr/?lang=fr");
+
+    const outcome = await countryPage(request, { api, requestId, deploymentId });
+
+    expectRender(outcome);
+    const { head, otherLanguage } = outcome.view;
+    const english = `${SITE_ORIGIN}/countries/fr/`;
+    const french = `${SITE_ORIGIN}/countries/fr/?lang=fr`;
+    expect(head.links).toEqual([
+      { rel: "canonical", href: french },
+      { rel: "alternate", hreflang: "en", href: english },
+      { rel: "alternate", hreflang: "fr", href: french },
+      { rel: "alternate", hreflang: "x-default", href: english },
+    ]);
+    expect(head.meta).toContainEqual({ property: "og:url", content: french });
+    expect(
+      JSON.parse(head.jsonLd ?? "").itemListElement.map((c: { item: string }) => c.item),
+    ).toEqual([`${SITE_ORIGIN}/`, `${SITE_ORIGIN}/#pays`, french]);
+    expect(otherLanguage.href).toBe(english);
+    expect(JSON.stringify(outcome.view)).not.toContain("workers.dev");
   });
 
   it("renders the French page under its own ETag", async () => {

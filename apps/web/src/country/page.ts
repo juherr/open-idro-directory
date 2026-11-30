@@ -1,6 +1,7 @@
 import type { DirectoryApi } from "@open-idro-directory/api-client";
 
 import { pageLanguage } from "../i18n/lang.ts";
+import { siteOrigin } from "../site.ts";
 import { HTML_CACHE_CONTROL, ifNoneMatchMatches, pageEtag } from "./cache.ts";
 import { errorPageResponse, internalErrorResponse } from "./error-page.ts";
 import { loadCountry } from "./load.ts";
@@ -69,7 +70,7 @@ async function answer(
   }
   // Built before any cache header, so a summary the page cannot render is a
   // 500 rather than a 304.
-  const view = countryPageView(load.summary, pageLanguage(url), url.origin);
+  const view = countryPageView(load.summary, pageLanguage(url), siteOrigin);
 
   const headers = new Headers({ "Cache-Control": HTML_CACHE_CONTROL });
   if (load.datasetRelease !== undefined) headers.set("X-Dataset-Release", load.datasetRelease);

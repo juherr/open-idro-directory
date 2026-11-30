@@ -141,6 +141,11 @@ Country page head (`src/http/pages/country-page.ts:113-125`):
   page (`:103-111`); every `<` escaped (`:67-72`);
 - a visible link to the other language (`:132-136`).
 
+`{origin}` is the request origin in the legacy page. `apps/web` builds these
+URLs, the language link included, on the fixed published origin `siteOrigin`
+(`https://idro.juherr.dev`, `apps/web/src/site.ts`), so a `workers.dev`
+preview never declares itself canonical; production output is the same.
+
 ## FR/EN behaviour
 
 | Page                    | Choice                                                                                         | Source                                                                             |

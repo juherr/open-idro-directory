@@ -95,8 +95,9 @@ function countryName(countryCode: string, lang: Lang): string {
 }
 
 /**
- * The country page of `summary` in `lang`; `origin` is the request origin,
- * which the canonical, alternate and breadcrumb URLs start with.
+ * The country page of `summary` in `lang`; `origin` is the origin the
+ * canonical, alternate, breadcrumb and language-link URLs start with, the
+ * published `siteOrigin` of `../site.ts` when the page serves a request.
  */
 export function countryPageView(
   summary: CountrySummary,

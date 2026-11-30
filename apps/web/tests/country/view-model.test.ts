@@ -257,7 +257,7 @@ describe("countryPageView", () => {
     expect(fr).toContain("Transport Infrastructure Ireland");
   });
 
-  it("gives the head the request origin", () => {
+  it("builds the head and language link on the given origin", () => {
     const view = viewOf(ireland(), "fr");
 
     expect(view.head.links[0]).toEqual({

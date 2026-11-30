@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  COUNTRY_PAGE_CACHE_CONTROL,
+  HTML_CACHE_CONTROL,
   ifNoneMatchMatches,
   pageEtag,
   WEB_COUNTRY_PAGE_VERSION,
@@ -60,8 +60,8 @@ describe("country page ETag", () => {
     ).resolves.toBe(await pageEtag('"api-1"', url("/countries/fr/"), deployment));
   });
 
-  it("is cached for an hour and revalidated in the background for a day", () => {
-    expect(COUNTRY_PAGE_CACHE_CONTROL).toBe("public, max-age=3600, stale-while-revalidate=86400");
+  it("makes the browser revalidate the HTML on every use, so a deploy never strands its scripts", () => {
+    expect(HTML_CACHE_CONTROL).toBe("public, max-age=0, must-revalidate");
   });
 });
 

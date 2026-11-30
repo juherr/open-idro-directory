@@ -1,7 +1,7 @@
 import type { DirectoryApi } from "@open-idro-directory/api-client";
 
 import { pageLanguage } from "../i18n/lang.ts";
-import { COUNTRY_PAGE_CACHE_CONTROL, ifNoneMatchMatches, pageEtag } from "./cache.ts";
+import { HTML_CACHE_CONTROL, ifNoneMatchMatches, pageEtag } from "./cache.ts";
 import { errorPageResponse, internalErrorResponse } from "./error-page.ts";
 import { loadCountry } from "./load.ts";
 import { resolveCountryPage } from "./route.ts";
@@ -71,7 +71,7 @@ async function answer(
   // 500 rather than a 304.
   const view = countryPageView(load.summary, pageLanguage(url), url.origin);
 
-  const headers = new Headers({ "Cache-Control": COUNTRY_PAGE_CACHE_CONTROL });
+  const headers = new Headers({ "Cache-Control": HTML_CACHE_CONTROL });
   if (load.datasetRelease !== undefined) headers.set("X-Dataset-Release", load.datasetRelease);
   // Without the API's validator the page has none either: a guessed one could
   // revalidate a page across datasets.

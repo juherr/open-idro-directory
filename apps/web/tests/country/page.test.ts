@@ -9,6 +9,8 @@ import { countrySummary, errorResponse, fakeApi, summaryResponse } from "./suppo
 const ORIGIN = "https://web.example.test";
 const requestId = () => "req-page";
 const deploymentId = "deploy-1";
+// Spelled out rather than imported, so a change of the policy constant fails here.
+const HTML_CACHE_CONTROL_VALUE = "public, max-age=0, must-revalidate";
 
 function get(pathAndQuery: string, headers: Record<string, string> = {}) {
   return new Request(`${ORIGIN}${pathAndQuery}`, { headers });
@@ -42,7 +44,7 @@ describe("countryPage", () => {
     expectRender(outcome);
     expect(outcome.view).toEqual(countryPageView(countrySummary(), "en", ORIGIN));
     expect(Object.fromEntries(outcome.headers)).toEqual({
-      "cache-control": "public, max-age=3600, stale-while-revalidate=86400",
+      "cache-control": HTML_CACHE_CONTROL_VALUE,
       etag: await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`), { deploymentId }),
       "x-dataset-release": "release-1",
       "x-request-id": "req-page",
@@ -77,9 +79,7 @@ describe("countryPage", () => {
     expect(res.status).toBe(304);
     expect(res.body).toBeNull();
     expect(res.headers.get("ETag")).toBe(etag);
-    expect(res.headers.get("Cache-Control")).toBe(
-      "public, max-age=3600, stale-while-revalidate=86400",
-    );
+    expect(res.headers.get("Cache-Control")).toBe(HTML_CACHE_CONTROL_VALUE);
     expect(res.headers.get("X-Dataset-Release")).toBe("release-1");
   });
 
@@ -130,6 +130,23 @@ describe("countryPage", () => {
 
     expectRender(outcome);
     expect(outcome.headers.get("ETag")).not.toBe(old);
+    expect(outcome.headers.get("Cache-Control")).toBe(HTML_CACHE_CONTROL_VALUE);
+  });
+
+  it("renders a 200 under the revalidation policy when If-None-Match does not match", async () => {
+    const { api } = fakeApi(() => summaryResponse());
+
+    const outcome = await countryPage(get("/countries/fr/", { "If-None-Match": '"other"' }), {
+      api,
+      requestId,
+      deploymentId,
+    });
+
+    expectRender(outcome);
+    expect(outcome.headers.get("ETag")).toBe(
+      await pageEtag('"api-1"', new URL(`${ORIGIN}/countries/fr/`), { deploymentId }),
+    );
+    expect(outcome.headers.get("Cache-Control")).toBe(HTML_CACHE_CONTROL_VALUE);
   });
 
   it("renders without a validator, and never a 304, when the API sent no ETag", async () => {
@@ -143,9 +160,7 @@ describe("countryPage", () => {
 
     expectRender(outcome);
     expect(outcome.headers.has("ETag")).toBe(false);
-    expect(outcome.headers.get("Cache-Control")).toBe(
-      "public, max-age=3600, stale-while-revalidate=86400",
-    );
+    expect(outcome.headers.get("Cache-Control")).toBe(HTML_CACHE_CONTROL_VALUE);
   });
 
   it.each([

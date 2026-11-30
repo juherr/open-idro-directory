@@ -25,6 +25,22 @@ Design implications:
 - Cap `limit` at 200.
 - Avoid runtime scraping and dynamic export generation.
 - Cache public GET responses with dataset-versioned ETags.
+- Keep D1 rows read per request small: the free tier stops at 5,000,000 rows
+  read a day, and past it every API request fails with D1 error 7500 until
+  midnight UTC. See the D1 read budget in
+  [API architecture](api-architecture.md#d1-read-budget).
+
+To see which queries spend the D1 quota, list the day's most expensive ones:
+
+```bash
+cd apps/api && bunx wrangler d1 insights open-idro-directory --time-period 1d --sort-by reads
+```
+
+Smoke loops, preview probes and browser suites aimed at production or at the
+website preview read the production D1 through the API or its service binding,
+and spend the same daily quota as visitors. Run repeated checks against a local
+D1 (`bun run api:dev`, `bun run web:dev`) and keep the ones against production
+to a few requests.
 
 ## Browser Suite
 

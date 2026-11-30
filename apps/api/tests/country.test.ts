@@ -131,8 +131,10 @@ describe("country statistics repository", () => {
     for (const call of calls) expect(call.params[0]).toBe("release-1");
     const query = (fragment: string) => calls.find((call) => call.sql.includes(fragment));
     expect(query("FROM conflicts")?.params).toEqual(["release-1", "IE:%"]);
-    expect(query("FROM party_roles")?.sql).toMatch(/JOIN parties p ON p\.key = pr\.party_key/);
-    expect(query("FROM party_roles")?.params).toEqual(["release-1", "IE"]);
+    expect(query("GROUP BY pr.role")?.sql).toMatch(
+      /FROM parties p\s+CROSS JOIN party_roles pr\s+ON pr\.party_key = p\.key/,
+    );
+    expect(query("GROUP BY pr.role")?.params).toEqual(["release-1", "IE"]);
     expect(query("FROM observations")?.sql).toContain("GROUP BY source_id, authority_level");
     expect(query("FROM observations")?.params).toEqual(["release-1", "IE"]);
     expect(query("GROUP BY consolidated_status")?.params).toEqual(["release-1", "IE"]);

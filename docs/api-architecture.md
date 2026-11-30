@@ -72,3 +72,32 @@ a `200`. The hashed `/_astro/*` assets are `public, max-age=31536000,
 immutable` through `apps/web/public/_headers`, which must never match an HTML
 path. Errors stay `no-store` without an ETag. The API's own caching above does
 not change; see [ADR 0001](decisions/0001-astro-web-frontend.md), § Cache.
+
+## D1 Read Budget
+
+D1 bills every row a query reads, index entries included, and the free tier
+stops at 5,000,000 rows read a day: past it, every query fails with error 7500
+until midnight UTC, so the whole API answers `500` (#174). The database holds
+one release, so a query searched on `dataset_release_id` alone reads the whole
+release (about 6.4k parties, 8.7k roles and 8.7k observations).
+
+Request-path queries search an index on a narrower column (`party_key`,
+`country_code`), so they read rows in proportion to one party or one country.
+`apps/api/tests/query-plans.test.ts` checks their `EXPLAIN QUERY PLAN` on the
+migrated schema and fails when one falls back to the whole release. Rows read on
+the published dataset of 2026-11-23, measured on a local D1 (miniflare reports
+the same `rows_read` as production):
+
+| Request                                           |                                               Rows read |
+| ------------------------------------------------- | ------------------------------------------------------: |
+| party detail (`/api/v1/parties/{cc}/{id}`)        |                                                about 10 |
+| explorer page (list of 25 and one detail per row) | about 800; up to 6.4k for a search that matches nothing |
+| country page (`/api/v1/countries/fr`)             |                   4.5k (`de`, the largest country: 16k) |
+| landing statistics (`/api/v1/stats`)              |                                                   60.5k |
+
+Some reads stay release-wide because no index narrows them: the `/api/v1/stats`
+aggregations, the `q` text search (`LIKE '%x%'`, bounded by its `LIMIT` only
+when enough rows match), and the country conflict count (`party_key LIKE ?`,
+no conflicts are published yet). Before adding a query to a request path, check
+its plan, and add it to `query-plans.test.ts`. A new index costs one written
+row per table row on every import, so drop the ones it makes redundant.

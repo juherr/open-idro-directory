@@ -36,6 +36,7 @@ import {
 } from "./render.ts";
 import { createSearchController, freshData, type SearchView } from "./search.ts";
 import { createUrlState } from "./state.ts";
+import { createDomWriter } from "./writer.ts";
 
 const COPIED_MS = 1500;
 
@@ -49,14 +50,11 @@ export function mountExplorer(root: HTMLElement): void {
 
   const byId = <T extends HTMLElement = HTMLElement>(id: string) =>
     document.getElementById(id) as T | null;
-  const setText = (id: string, text: string) => {
-    const element = byId(id);
-    if (element) element.textContent = text;
-  };
-  const setHtml = (id: string, html: string) => {
-    const element = byId(id);
-    if (element) element.innerHTML = html;
-  };
+  // Touches an element only when its value changes: the live result count is
+  // announced once per change, and the banner keeps the focus of its button.
+  const writer = createDomWriter(byId);
+  const setText = (id: string, text: string) => writer.text(id, text);
+  const setHtml = (id: string, html: string) => writer.html(id, html);
   const setHidden = (id: string, hidden: boolean) => {
     const element = byId(id);
     if (element) element.hidden = hidden;

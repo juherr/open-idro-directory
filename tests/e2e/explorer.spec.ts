@@ -60,7 +60,9 @@ test("explorer lists parties, loads the next page and opens the detail panel", a
   await expect(panel).toBeHidden();
 });
 
-test("explorer keeps the latest query when an earlier response arrives late", async ({ page }) => {
+test("explorer keeps the latest query when an earlier response arrives late", async ({
+  page,
+}, testInfo) => {
   const { firstQuery, secondQuery } = E2E_FIXTURE;
   // The first query's response is held until the second query has rendered.
   let releaseFirst = () => {};
@@ -71,8 +73,10 @@ test("explorer keeps the latest query when an earlier response arrives late", as
     (url) => isPartySearch(url, firstQuery),
     async (route) => {
       await firstReleased;
-      // The Astro explorer aborts a superseded request: it cannot be continued.
-      await route.continue().catch(() => {});
+      const continued = route.continue();
+      // The Astro explorer aborts a superseded request: it cannot be
+      // continued. The legacy one reads it, so its error stays a failure.
+      await (testInfo.project.name === "astro" ? continued.catch(() => {}) : continued);
     },
   );
 
@@ -160,7 +164,12 @@ test(
     );
     await resultRow(page, "Revoked Charge France").click();
     await firstRequest;
+    // Closing the panel aborts the held request: listened to before Escape.
+    const firstAborted = page.waitForEvent("requestfailed", (request: Request) =>
+      isObservations(new URL(request.url()), "FR", "RVK"),
+    );
     await page.keyboard.press("Escape");
+    await firstAborted;
     await expect(panel).toBeHidden();
 
     await search(page, "Beta Recharge");
@@ -170,8 +179,6 @@ test(
 
     releaseFirst();
     await firstHandled;
-    // Lets the page parse and handle the late response before asserting.
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 250)));
 
     await expect(title).toHaveText("Beta Recharge");
     await expect(panel).toContainText("FR-BET");

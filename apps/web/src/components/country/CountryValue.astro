@@ -1,0 +1,12 @@
+---
+import type { Value } from "../../country/view-model.ts";
+
+interface Props {
+  value: Value;
+}
+
+// Plain text, or a link the view model has already checked is safe.
+const { value } = Astro.props;
+---
+
+{typeof value === "string" ? value : <a href={value.href} rel="noreferrer">{value.text}</a>}

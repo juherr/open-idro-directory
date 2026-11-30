@@ -1,19 +1,71 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import type { CountryPageView } from "../../country/view-model.ts";
+import Explorer from "../explorer/Explorer.astro";
+import CountryCards from "./CountryCards.astro";
+import CountryFacts from "./CountryFacts.astro";
+import CountryFooter from "./CountryFooter.astro";
+import CountryHeader from "./CountryHeader.astro";
+import CountrySection from "./CountrySection.astro";
 
 interface Props {
   view: CountryPageView;
 }
 
-// The single view of a country page; its content is ported in #141's second run.
+// The country page, with the markup and classes of the legacy
+// renderCountryPage. Only a country with published identifiers has a search;
+// the explorer mounts where the legacy page has its search section.
 const { view } = Astro.props;
+const { links } = view;
 ---
 
-<BaseLayout lang={view.lang} head={view.head} nav="explorer">
+<BaseLayout lang={view.lang} head={view.head}>
+  <CountryHeader slot="header" lang={view.lang} />
   <main class="content country-page">
     <header class="page-header">
-      <h1 class="page-title">{view.name} ({view.countryCode})</h1>
+      <p class="country-page-code">{view.codeLine}</p>
+      <h1 class="page-title">{view.name}</h1>
+      <p class="page-subtitle">{view.coverageLine}</p>
+      <p class="country-page-meta">
+        <a
+          href={view.otherLanguage.href}
+          hreflang={view.otherLanguage.lang}
+          lang={view.otherLanguage.lang}>{view.otherLanguage.text}</a
+        >
+      </p>
     </header>
+    {
+      view.emptyState ? (
+        <section class="trust-card country-empty" aria-labelledby="empty-title">
+          <h2 id="empty-title">{view.emptyState.title}</h2>
+          <p>{view.emptyState.text}</p>
+        </section>
+      ) : (
+        <Explorer scope={{ kind: "country", countryCode: view.countryCode, lang: view.lang }} />
+      )
+    }
+    <CountryCards section={view.authorities} />
+    <CountrySection id={view.coverage.id} title={view.coverage.title}>
+      <CountryFacts facts={view.coverage.facts} class="country-facts" />
+    </CountrySection>
+    <CountryCards section={view.sources} />
+    <CountrySection id={links.id} title={links.title}>
+      <ul class="country-links">
+        {
+          links.explorer && (
+            <li>
+              <a class="text-link" href={links.explorer.href}>
+                {links.explorer.text}
+              </a>
+            </li>
+          )
+        }
+        <li>
+          <a class="text-link" href={links.json.href}>{links.json.text}</a>
+        </li>
+      </ul>
+      <p class="country-page-meta">{links.generated}</p>
+    </CountrySection>
   </main>
+  <CountryFooter slot="footer" lang={view.lang} />
 </BaseLayout>

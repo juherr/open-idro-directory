@@ -1,0 +1,24 @@
+---
+import type { Fact } from "../../country/view-model.ts";
+import CountryValue from "./CountryValue.astro";
+
+interface Props {
+  facts: Fact[];
+  class?: string;
+}
+
+const { facts, class: className } = Astro.props;
+---
+
+<dl class:list={["meta-grid", className]}>
+  {
+    facts.map((fact) => (
+      <div class="meta-item">
+        <dt class="meta-label">{fact.label}</dt>
+        <dd class="meta-value">
+          <CountryValue value={fact.value} />
+        </dd>
+      </div>
+    ))
+  }
+</dl>

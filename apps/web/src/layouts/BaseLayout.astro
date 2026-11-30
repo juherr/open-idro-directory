@@ -37,9 +37,10 @@ const fontsHref =
   </head>
   <body>
     <div class="site-shell">
-      <SiteHeader lang={lang} variant={variant} />
+      {/* A page with its own header or footer (the country pages) fills these slots. */}
+      <slot name="header"><SiteHeader lang={lang} variant={variant} /></slot>
       <slot />
-      {footerInLayout && <SiteFooter lang={lang} variant={variant} />}
+      <slot name="footer">{footerInLayout && <SiteFooter lang={lang} variant={variant} />}</slot>
     </div>
   </body>
 </html>

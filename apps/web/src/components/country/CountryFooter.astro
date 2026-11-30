@@ -1,0 +1,30 @@
+---
+import type { Lang } from "../../i18n/lang.ts";
+import { SHARED_COPY } from "../../i18n/shared.ts";
+import { LAYOUT_CONSTANTS } from "../../layout/nav.ts";
+import { COUNTRY_COPY } from "../../country/copy.ts";
+
+interface Props {
+  lang: Lang;
+}
+
+// The legacy country page's own footer, with its long disclaimer.
+const { lang } = Astro.props;
+const t = COUNTRY_COPY[lang];
+const shared = SHARED_COPY[lang].nav;
+---
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-about">
+      <p>{t.disclaimer}</p>
+    </div>
+    <div class="footer-links">
+      <div>
+        <a href="/explore/">{t.nav.explorer}</a>
+        <a href="/#pays">{shared.countries}</a>
+        <a href={LAYOUT_CONSTANTS.githubHref} rel="noreferrer">{LAYOUT_CONSTANTS.githubLabel}</a>
+      </div>
+    </div>
+  </div>
+</footer>

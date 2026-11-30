@@ -1,5 +1,6 @@
-import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 import { E2E_FIXTURE } from "./fixtures/dataset.js";
+import { tabTo } from "./support/keyboard.js";
 import { resultRow, resultRows, search } from "./support/results.js";
 import { ASTRO_ONLY } from "./support/tags.js";
 
@@ -21,15 +22,6 @@ function isPartyRead(url: URL) {
 
 function detailPanel(page: Page) {
   return page.getByRole("complementary", { name: "Party details" });
-}
-
-/** Presses Tab until `target` has the focus, as a keyboard user would. */
-async function tabTo(page: Page, target: Locator) {
-  for (let presses = 0; presses < 20; presses += 1) {
-    if (await target.evaluate((element) => element === document.activeElement)) return;
-    await page.keyboard.press("Tab");
-  }
-  await expect(target).toBeFocused();
 }
 
 test("explorer lists parties, loads the next page and opens the detail panel", async ({ page }) => {

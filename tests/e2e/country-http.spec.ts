@@ -57,12 +57,11 @@ for (const path of ["/countries/FR", "/countries/fr"]) {
   });
 }
 
-test("a country parameter that contradicts the path is a 400", async ({ request }) => {
-  const response = await request.get("/countries/fr/?country=de", { maxRedirects: 0 });
-  expect(response.status()).toBe(400);
+test("a country parameter that contradicts the path is a 400 page", async ({ request }) => {
+  expectErrorPage(await request.get("/countries/fr/?country=de", { maxRedirects: 0 }), 400);
 });
 
-for (const path of ["/countries/zz/", "/countries/fr/extra", "/countries/"]) {
+for (const path of ["/countries/zz/", "/countries/fr/extra", "/countries/", "/countries"]) {
   test(`${path} is a 404 page that is never stored`, async ({ request }) => {
     expectErrorPage(await request.get(path, { maxRedirects: 0 }), 404);
   });

@@ -10,7 +10,12 @@ import { countryPage } from "../../country/page.ts";
 // and the error pages itself, and builds the view model.
 export const prerender = false;
 
-const outcome = await countryPage(Astro.request, { api: bindingApi(env.API) });
+// The version id changes with every deployment (and every local dev start),
+// so a new build of the page scripts never revalidates an old page.
+const outcome = await countryPage(Astro.request, {
+  api: bindingApi(env.API),
+  deploymentId: env.CF_VERSION_METADATA.id,
+});
 if (outcome.kind === "response") return outcome.response;
 for (const [name, value] of outcome.headers) Astro.response.headers.set(name, value);
 ---

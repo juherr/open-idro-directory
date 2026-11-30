@@ -4,6 +4,7 @@ import {
   COUNTRY_PAGE_CACHE_CONTROL,
   ifNoneMatchMatches,
   pageEtag,
+  UNVERSIONED_DEPLOYMENT,
   WEB_COUNTRY_PAGE_VERSION,
 } from "../../src/country/cache.ts";
 
@@ -27,8 +28,22 @@ describe("country page ETag", () => {
   });
 
   it("changes with the markup version, so a web deploy never revalidates the old page", async () => {
-    await expect(pageEtag('"api-1"', url("/countries/fr/"), "next")).resolves.not.toBe(
-      await pageEtag('"api-1"', url("/countries/fr/"), WEB_COUNTRY_PAGE_VERSION),
+    await expect(pageEtag('"api-1"', url("/countries/fr/"), { version: "next" })).resolves.not.toBe(
+      await pageEtag('"api-1"', url("/countries/fr/"), { version: WEB_COUNTRY_PAGE_VERSION }),
+    );
+  });
+
+  it("changes with the web deployment, so a new script hash never revalidates the old page", async () => {
+    await expect(
+      pageEtag('"api-1"', url("/countries/fr/"), { deploymentId: "version-b" }),
+    ).resolves.not.toBe(
+      await pageEtag('"api-1"', url("/countries/fr/"), { deploymentId: "version-a" }),
+    );
+  });
+
+  it("uses a fixed deployment id when the Worker has no version metadata", async () => {
+    await expect(pageEtag('"api-1"', url("/countries/fr/"))).resolves.toBe(
+      await pageEtag('"api-1"', url("/countries/fr/"), { deploymentId: UNVERSIONED_DEPLOYMENT }),
     );
   });
 

@@ -17,6 +17,8 @@ export interface CountryPageDependencies {
   api: DirectoryApi;
   /** The request id of an answer the API did not give one to. */
   requestId?: () => string;
+  /** The web Worker version id (`CF_VERSION_METADATA.id`), part of the page ETag. */
+  deploymentId?: string;
 }
 
 const CONFLICT_MESSAGE = "The country query parameter names another country than the page path.";
@@ -37,7 +39,7 @@ export async function countryPage(
 ): Promise<CountryPageOutcome> {
   const requestId = dependencies.requestId ?? newRequestId;
   try {
-    return await answer(request, dependencies.api, requestId);
+    return await answer(request, dependencies, requestId);
   } catch (error) {
     return { kind: "response", response: internalErrorResponse(request, error, requestId()) };
   }
@@ -70,7 +72,7 @@ export function internalErrorResponse(
 
 async function answer(
   request: Request,
-  api: DirectoryApi,
+  { api, deploymentId }: CountryPageDependencies,
   requestId: () => string,
 ): Promise<CountryPageOutcome> {
   const url = new URL(request.url);
@@ -101,7 +103,7 @@ async function answer(
   // Without the API's validator the page has none either: a guessed one could
   // revalidate a page across datasets.
   if (load.apiEtag !== undefined) {
-    const etag = await pageEtag(load.apiEtag, url);
+    const etag = await pageEtag(load.apiEtag, url, { deploymentId });
     headers.set("ETag", etag);
     if (ifNoneMatchMatches(request.headers.get("If-None-Match"), etag)) {
       return { kind: "response", response: new Response(null, { status: 304, headers }) };

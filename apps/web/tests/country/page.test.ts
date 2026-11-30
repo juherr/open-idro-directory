@@ -97,6 +97,27 @@ describe("countryPage", () => {
     expect(outcome.headers.get("X-Dataset-Release")).toBe("release-2");
   });
 
+  it("renders a 200 for the old ETag once the web Worker was deployed again", async () => {
+    const { api } = fakeApi(() => summaryResponse());
+    const before = await countryPage(get("/countries/fr/"), {
+      api,
+      requestId,
+      deploymentId: "version-a",
+    });
+    if (before.kind !== "render") throw new Error("expected a render");
+    const old = before.headers.get("ETag") ?? "";
+
+    const outcome = await countryPage(get("/countries/fr/", { "If-None-Match": old }), {
+      api,
+      requestId,
+      deploymentId: "version-b",
+    });
+
+    expect(outcome.kind).toBe("render");
+    if (outcome.kind !== "render") return;
+    expect(outcome.headers.get("ETag")).not.toBe(old);
+  });
+
   it("renders without a validator, and never a 304, when the API sent no ETag", async () => {
     const { api } = fakeApi(() => summaryResponse(countrySummary(), {}));
 

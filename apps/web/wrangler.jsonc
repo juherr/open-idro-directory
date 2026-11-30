@@ -11,6 +11,11 @@
       "service": "open-idro-directory-api",
     },
   ],
+  // Per-deployment version id, part of the country page ETag: a new deploy
+  // ships new hashed scripts, so it must never revalidate an old page.
+  "version_metadata": {
+    "binding": "CF_VERSION_METADATA",
+  },
   "observability": {
     "enabled": true,
   },

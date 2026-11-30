@@ -212,7 +212,9 @@ against `openApiDocument()`, the other against the Hono app in process
   country pages (`landing.js:215-238`); sections `#pays` and `#sources`
   (`public/index.html:145`, `public/index.html:158`).
 - **Country pages (#141)**: routing, status codes and HTML errors above; cache
-  and `304` rules above with the web ETag of ADR 0001; head tags above; body
+  and `304` rules above with the web ETag of ADR 0001, which also changes with
+  every web Worker deployment (a page within its 1 h `max-age` is not
+  revalidated and may still load an old script until #143); head tags above; body
   sections: header with the other-language link, search or empty state,
   authorities, coverage, sources, links to the explorer and the JSON
   (`country-page.ts:127-141`, `country-page.ts:453-470`); search shell hidden

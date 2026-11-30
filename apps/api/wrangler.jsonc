@@ -16,11 +16,25 @@
       "migrations_dir": "migrations",
     },
   ],
+  // The Custom Domain serves the whole host until the website takes it over
+  // with the route `idro.juherr.dev/*` (#143). The zone routes below keep the
+  // API, its docs and the scripts of cached legacy pages on this Worker after
+  // that: a route wins over a Custom Domain on the same hostname, and the most
+  // specific route wins. Before the cutover they point at this Worker, which
+  // already serves the host, so they change nothing. Keep them in line with
+  // `tests/operations/route-table.ts`; the legacy script routes go in #144.
   "routes": [
     {
       "pattern": "idro.juherr.dev",
       "custom_domain": true,
     },
+    { "pattern": "idro.juherr.dev/api/*", "zone_name": "juherr.dev" },
+    { "pattern": "idro.juherr.dev/docs", "zone_name": "juherr.dev" },
+    { "pattern": "idro.juherr.dev/openapi.json", "zone_name": "juherr.dev" },
+    { "pattern": "idro.juherr.dev/shared.js", "zone_name": "juherr.dev" },
+    { "pattern": "idro.juherr.dev/explorer.js", "zone_name": "juherr.dev" },
+    { "pattern": "idro.juherr.dev/explorer-core.js", "zone_name": "juherr.dev" },
+    { "pattern": "idro.juherr.dev/explorer-copy.js", "zone_name": "juherr.dev" },
   ],
   "observability": {
     "enabled": true,

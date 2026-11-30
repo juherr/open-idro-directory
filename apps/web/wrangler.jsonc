@@ -2,8 +2,9 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "open-idro-directory-web",
   "compatibility_date": "2026-06-15",
-  // Preview on workers.dev only: the production route on idro.juherr.dev is
-  // attached in #143, never from this file before then.
+  // Preview on workers.dev only: the production route `idro.juherr.dev/*` is
+  // added by the cutover change of #143, and must match a web-owned entry of
+  // `tests/operations/route-table.ts` (checked by wrangler-routes.test.ts).
   "workers_dev": true,
   "services": [
     {

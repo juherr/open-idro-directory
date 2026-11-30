@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bufferCountryPage, isCountryPagePath } from "../../src/country/buffer.ts";
+import {
+  bufferCountryPage,
+  countryPageMiddleware,
+  isCountryPagePath,
+} from "../../src/country/buffer.ts";
 
 const ORIGIN = "https://web.example.test";
 const request = new Request(`${ORIGIN}/countries/fr/`);
@@ -130,4 +134,71 @@ describe("isCountryPagePath", () => {
     "leaves %s alone",
     (path) => expect(isCountryPagePath(path)).toBe(false),
   );
+});
+
+describe("countryPageMiddleware", () => {
+  const context = (path: string, isPrerendered = false) => {
+    const url = new URL(`${ORIGIN}${path}`);
+    return { isPrerendered, url, request: new Request(url) };
+  };
+
+  it.each([
+    ["the API proxy", "/api/v1/countries/fr", false],
+    ["a path that only starts like the country page", "/countriesx", false],
+    ["a prerendered country page", "/countries/fr/", true],
+  ])("passes %s through untouched", async (_label, path, isPrerendered) => {
+    const response = new Response(failingBody(), { status: 200, headers: renderedHeaders });
+    const next = vi.fn(async () => response);
+
+    const res = await countryPageMiddleware(context(path, isPrerendered), next);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(res).toBe(response);
+    expect(res.bodyUsed).toBe(false);
+  });
+
+  it.each(["/countries/fr/", "/countries"])(
+    "answers the 500 page when the body of %s fails",
+    async (path) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const next = vi.fn(
+        async () => new Response(failingBody(), { status: 200, headers: renderedHeaders }),
+      );
+
+      const res = await countryPageMiddleware(context(path), next);
+
+      expect(next).toHaveBeenCalledOnce();
+      expect(res.status).toBe(500);
+      expect(res.headers.get("Cache-Control")).toBe("no-store");
+      expect(res.headers.has("ETag")).toBe(false);
+      await expect(res.text()).resolves.toContain("Unexpected server failure.");
+    },
+  );
+
+  it("answers the 500 page when the country page fails before its response exists", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const next = vi.fn(async (): Promise<Response> => {
+      throw new Error("render failed");
+    });
+
+    const res = await countryPageMiddleware(context("/countries/fr/"), next);
+
+    expect(res.status).toBe(500);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.has("ETag")).toBe(false);
+    await expect(res.text()).resolves.toContain("Unexpected server failure.");
+    expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
+      route: "/countries/fr/",
+      status: 500,
+      message: "render failed",
+    });
+  });
+
+  it("lets a failure of another route propagate to Astro", async () => {
+    const next = vi.fn(async (): Promise<Response> => {
+      throw new Error("other failed");
+    });
+
+    await expect(countryPageMiddleware(context("/explore/"), next)).rejects.toThrow("other failed");
+  });
 });

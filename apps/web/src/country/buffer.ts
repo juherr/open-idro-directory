@@ -30,3 +30,31 @@ export async function bufferCountryPage(
     headers: response.headers,
   });
 }
+
+/** What {@link countryPageMiddleware} reads of Astro's `APIContext`. */
+export interface CountryPageContext {
+  readonly isPrerendered: boolean;
+  readonly url: URL;
+  readonly request: Request;
+}
+
+/**
+ * The `onRequest` middleware of the web app. Only the country page is read
+ * whole before it is sent: it is the one on-demand page with an ETag.
+ * Prerendered pages, the API proxy and every other route stream as they did.
+ * A country page that fails before its response exists gets the 500 page
+ * too: Astro would otherwise answer an empty 500 without `no-store`.
+ */
+export async function countryPageMiddleware(
+  context: CountryPageContext,
+  next: () => Promise<Response>,
+): Promise<Response> {
+  if (context.isPrerendered || !isCountryPagePath(context.url.pathname)) return next();
+  let response: Response;
+  try {
+    response = await next();
+  } catch (error) {
+    return internalErrorResponse(context.request, error);
+  }
+  return bufferCountryPage(context.request, response);
+}

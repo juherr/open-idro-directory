@@ -163,42 +163,61 @@ function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
+/** What the conditional request answered: its status and its Cache-Control. */
+export interface ConditionalAnswer {
+  status: number;
+  cacheControl: string | null;
+}
+
 /**
  * A 304 tells the browser to keep the recorded HTML, which references the
  * recorded assets: it is only safe when the current page references the same set.
+ * Either status must carry the HTML policy, or the browser stops revalidating.
  */
 export function judgeConditional(
   recorded: PageRecord,
-  conditionalStatus: number | null,
+  conditional: ConditionalAnswer | null,
   currentAssets: readonly string[],
 ): Finding {
   const subject = `${recorded.path} revalidation`;
-  if (recorded.etag === null || conditionalStatus === null) {
+  if (recorded.etag === null || conditional === null) {
     return {
       level: "info",
       subject,
       message: "no ETag was recorded: no conditional check possible (#164)",
     };
   }
+  const { status, cacheControl } = conditional;
+  if (status !== 304 && status !== 200) {
+    return { level: "fail", subject, message: `conditional request answered ${status}` };
+  }
+  const problems: string[] = [];
+  if (!sameCacheControl(cacheControl, HTML_CACHE_CONTROL)) {
+    problems.push(
+      `${status} with Cache-Control ${JSON.stringify(cacheControl)}, expected "${HTML_CACHE_CONTROL}"`,
+    );
+  }
   const unchanged = sameSet(recorded.assets, currentAssets);
-  if (conditionalStatus === 304) {
-    if (unchanged) return { level: "pass", subject, message: "304 with an unchanged asset set" };
+  if (status === 304 && !unchanged) {
     const added = currentAssets.filter((asset) => !recorded.assets.includes(asset));
     const removed = recorded.assets.filter((asset) => !currentAssets.includes(asset));
-    return {
-      level: "fail",
-      subject,
-      message: `304 although the asset set changed (added: ${added.join(", ") || "none"}; removed: ${removed.join(", ") || "none"})`,
-    };
+    problems.push(
+      `304 although the asset set changed (added: ${added.join(", ") || "none"}; removed: ${removed.join(", ") || "none"})`,
+    );
   }
-  if (conditionalStatus === 200) {
+  if (problems.length > 0) return { level: "fail", subject, message: problems.join("; ") };
+  if (status === 304) {
     return {
       level: "pass",
       subject,
-      message: `200 with the recorded ETag (asset set ${unchanged ? "unchanged" : "changed"})`,
+      message: "304 with the HTML policy and an unchanged asset set",
     };
   }
-  return { level: "fail", subject, message: `conditional request answered ${conditionalStatus}` };
+  return {
+    level: "pass",
+    subject,
+    message: `200 with the recorded ETag and the HTML policy (asset set ${unchanged ? "unchanged" : "changed"})`,
+  };
 }
 
 const ASSET_TYPES = ["text/javascript", "application/javascript", "text/css"];
@@ -273,8 +292,8 @@ Checks that a deployment of the web site survives a redeploy for returning brows
   --record <file>  before the deploy: save status, Cache-Control, ETag,
                    Last-Modified and the /_astro/* assets of ${PROBE_PAGES.join(", ")}
   --verify <file>  after the deploy: check the HTML policy "${HTML_CACHE_CONTROL}",
-                   replay the recorded validators (304 only if the asset set is
-                   unchanged), check every current /_astro/* asset (200,
+                   replay the recorded validators (200 or 304 with that policy,
+                   304 only if the asset set is unchanged), check every current /_astro/* asset (200,
                    "${ASSET_CACHE_CONTROL}", JS or CSS), report whether the
                    recorded assets still answer, and load ${BROWSER_PAGES.join(" and ")}
                    in headless Chromium

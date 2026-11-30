@@ -160,6 +160,11 @@ describe("judgeConditional", () => {
   const same = ["/_astro/a.js", "/_astro/b.css"];
   const changed = ["/_astro/a2.js", "/_astro/b.css"];
 
+  const answer = (status: number, cacheControl: string | null = HTML_CACHE_CONTROL) => ({
+    status,
+    cacheControl,
+  });
+
   it("reports, without failing, that no ETag was recorded", () => {
     const finding = judgeConditional(record({ etag: null }), null, changed);
     expect(finding.level).toBe("info");
@@ -167,26 +172,47 @@ describe("judgeConditional", () => {
   });
 
   it("fails on a 304 when the asset set changed", () => {
-    const finding = judgeConditional(record(), 304, changed);
+    const finding = judgeConditional(record(), answer(304), changed);
     expect(finding.level).toBe("fail");
     expect(finding.message).toContain("/_astro/a2.js");
   });
 
   it("passes on a 304 when the asset set is unchanged", () => {
-    expect(judgeConditional(record(), 304, same).level).toBe("pass");
+    expect(judgeConditional(record(), answer(304), same).level).toBe("pass");
   });
 
   it("passes on a 200 whether or not the set changed", () => {
-    expect(judgeConditional(record(), 200, changed).level).toBe("pass");
-    expect(judgeConditional(record(), 200, same).level).toBe("pass");
+    expect(judgeConditional(record(), answer(200), changed).level).toBe("pass");
+    expect(judgeConditional(record(), answer(200), same).level).toBe("pass");
   });
 
   it("compares the sets regardless of order", () => {
-    expect(judgeConditional(record(), 304, [...same].reverse()).level).toBe("pass");
+    expect(judgeConditional(record(), answer(304), [...same].reverse()).level).toBe("pass");
   });
 
   it("fails on any other status", () => {
-    expect(judgeConditional(record(), 500, same).level).toBe("fail");
+    expect(judgeConditional(record(), answer(500), same).level).toBe("fail");
+  });
+
+  it.each([304, 200])("fails on a %i without the HTML cache policy", (status) => {
+    for (const cacheControl of [null, "public, max-age=3600", "no-store"]) {
+      const finding = judgeConditional(record(), answer(status, cacheControl), same);
+      expect(finding.level).toBe("fail");
+      expect(finding.message).toContain("Cache-Control");
+    }
+  });
+
+  it("fails on a 304 that lacks both the policy and the asset set", () => {
+    const finding = judgeConditional(record(), answer(304, null), changed);
+    expect(finding.level).toBe("fail");
+    expect(finding.message).toContain("Cache-Control");
+    expect(finding.message).toContain("/_astro/a2.js");
+  });
+
+  it("accepts the policy with its directives in another order", () => {
+    const reordered = "must-revalidate, max-age=0, public";
+    expect(judgeConditional(record(), answer(304, reordered), same).level).toBe("pass");
+    expect(judgeConditional(record(), answer(200, reordered), changed).level).toBe("pass");
   });
 });
 

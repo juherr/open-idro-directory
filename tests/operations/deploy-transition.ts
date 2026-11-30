@@ -17,6 +17,7 @@ import {
   judgeOldAsset,
   parseArgs,
   recordPage,
+  type ConditionalAnswer,
   type Finding,
   type PageRecord,
   type Recording,
@@ -56,9 +57,15 @@ async function verifyHttp(baseUrl: string, recording: Recording): Promise<Findin
     const current = recordPage(recorded.path, await fetchPage(baseUrl, recorded.path));
     findings.push(judgeCachePolicy(current.path, current.status, current.cacheControl));
     const headers = conditionalHeaders(recorded);
-    const conditionalStatus =
-      headers === null ? null : (await fetchPage(baseUrl, recorded.path, headers)).status;
-    findings.push(judgeConditional(recorded, conditionalStatus, current.assets));
+    let conditional: ConditionalAnswer | null = null;
+    if (headers !== null) {
+      const response = await fetchPage(baseUrl, recorded.path, headers);
+      conditional = {
+        status: response.status,
+        cacheControl: response.headers.get("cache-control"),
+      };
+    }
+    findings.push(judgeConditional(recorded, conditional, current.assets));
     current.assets.forEach((asset) => currentAssets.add(asset));
     recorded.assets.forEach((asset) => recordedAssets.add(asset));
   }

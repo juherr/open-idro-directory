@@ -1,0 +1,19 @@
+---
+import SiteFooter from "../../components/SiteFooter.astro";
+import Explorer from "../../components/explorer/Explorer.astro";
+import { EXPLORER_CONSTANTS as C } from "../../explorer/copy.ts";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { buildHead } from "../../seo.ts";
+
+// Prerendered (`output: "static"`), in French as the legacy
+// explore/index.html, with its title and description and, like it, no
+// canonical, hreflang or Open Graph tags.
+const head = buildHead({ title: C.pageTitle, description: C.pageDescription });
+const lang = "fr";
+---
+
+<BaseLayout lang={lang} head={head} nav="explorer">
+  <Explorer scope={{ kind: "global" }}>
+    <SiteFooter lang={lang} variant="explorer" />
+  </Explorer>
+</BaseLayout>

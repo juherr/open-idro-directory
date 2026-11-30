@@ -2,8 +2,13 @@ import { expect, test, type APIResponse } from "@playwright/test";
 
 // The HTTP contract of the country pages, asserted identically on both
 // targets: statuses, redirects and cache headers, read without a browser.
+// Only the cache policy differs: the Astro pages are revalidated on every use
+// (ADR 0001, Cache), the legacy ones keep their hour of freshness.
 
-const PAGE_CACHE_CONTROL = "public, max-age=3600, stale-while-revalidate=86400";
+const PAGE_CACHE_CONTROL: Record<string, string> = {
+  legacy: "public, max-age=3600, stale-while-revalidate=86400",
+  astro: "public, max-age=0, must-revalidate",
+};
 
 // The entity tag of a 200, which the page must carry to be revalidated.
 function entityTag(response: APIResponse): string {
@@ -20,11 +25,11 @@ function expectErrorPage(response: APIResponse, status: number) {
   expect(headers["etag"]).toBeUndefined();
 }
 
-test("a country page is cacheable and revalidates with a 304", async ({ request }) => {
+test("a country page is cacheable and revalidates with a 304", async ({ request }, testInfo) => {
   const page = await request.get("/countries/fr/");
   expect(page.status()).toBe(200);
   expect(page.headers()["content-type"]).toContain("text/html");
-  expect(page.headers()["cache-control"]).toBe(PAGE_CACHE_CONTROL);
+  expect(page.headers()["cache-control"]).toBe(PAGE_CACHE_CONTROL[testInfo.project.name]);
   const etag = entityTag(page);
 
   const revalidated = await request.get("/countries/fr/", {

@@ -3,6 +3,7 @@ import {
   type ApiResult,
   type Page,
   type Party,
+  type PartyDetail,
   type PartyListQuery,
   type Resolution,
   type ResponseHeaders,
@@ -423,5 +424,128 @@ describe("createSearchController", () => {
 
     expect(t.parties[0]?.query).toEqual({ country: "FR", q: "Alpha Laden", limit: 25 });
     expect(t.last().state.country).toBe("FR");
+  });
+});
+
+describe("role enrichment", () => {
+  type PartyAnswer = Deferred<ApiResult<PartyDetail>>;
+
+  function enrichedSetup(search = "?q=alpha") {
+    const t = setup(search);
+    const calls: { key: string; signal: AbortSignal; answer: PartyAnswer }[] = [];
+    const rolesSeen: Map<string, readonly string[]>[] = [];
+    const controller = createSearchController({
+      api: t.api,
+      scope: createExplorerSearchScope({ kind: "global" }),
+      url: createUrlState(createExplorerSearchScope({ kind: "global" }), {
+        location: { pathname: "/explore/", search },
+        history: { replaceState: () => undefined },
+      }),
+      onView: (view) => t.views.push(view),
+      enrichment: {
+        // Ignores the signal on purpose, as fakeApi does.
+        api: {
+          party: (countryCode, partyId, options) => {
+            const answer = deferred<ApiResult<PartyDetail>>();
+            calls.push({
+              key: `${countryCode}:${partyId}`,
+              signal: options?.signal as AbortSignal,
+              answer,
+            });
+            return answer.promise;
+          },
+        },
+        onRoles: (roles) => rolesSeen.push(new Map(roles)),
+      },
+    });
+    return { ...t, controller, calls, rolesSeen };
+  }
+
+  const detailWith = (item: Party, roles: string[]) =>
+    fresh<PartyDetail>({
+      ...item,
+      roles: roles.map((role) => ({ role, status: "ACTIVE" })),
+    } as PartyDetail);
+
+  it("fills the role cache from each row's party, once the whole page is in", async () => {
+    const t = enrichedSetup();
+    t.controller.start();
+    const a = party("DE", "AAA");
+    const b = party("DE", "BBB");
+    t.parties[0]?.answer.resolve(page([a, b]));
+    await flush();
+
+    expect(t.calls.map((call) => call.key)).toEqual(["DE:AAA", "DE:BBB"]);
+    t.calls[0]?.answer.resolve(detailWith(a, ["CPO", "CPO", "EMSP"]));
+    await flush();
+    expect(t.rolesSeen).toEqual([]);
+
+    t.calls[1]?.answer.reject(new ApiError({ kind: "http", message: "boom" }));
+    await flush();
+
+    expect(t.rolesSeen).toHaveLength(1);
+    expect(t.controller.roles()).toEqual(
+      new Map([
+        ["DE:AAA", ["CPO", "EMSP"]],
+        ["DE:BBB", []],
+      ]),
+    );
+  });
+
+  it("enriches the page of a load more, and skips rows already cached", async () => {
+    const t = enrichedSetup();
+    t.controller.start();
+    const a = party("DE", "AAA");
+    t.parties[0]?.answer.resolve(page([a], "c2"));
+    await flush();
+    t.calls[0]?.answer.resolve(detailWith(a, ["CPO"]));
+    await flush();
+
+    t.controller.loadMore();
+    const b = party("DE", "BBB");
+    t.parties[1]?.answer.resolve(page([a, b]));
+    await flush();
+
+    expect(t.calls.map((call) => call.key)).toEqual(["DE:AAA", "DE:BBB"]);
+    t.calls[1]?.answer.resolve(detailWith(b, ["EMSP"]));
+    await flush();
+    expect(t.controller.roles().get("DE:BBB")).toEqual(["EMSP"]);
+  });
+
+  it("drops the late enrichment of a superseded query and aborts it", async () => {
+    const t = enrichedSetup();
+    t.controller.start();
+    const old = party("DE", "OLD");
+    t.parties[0]?.answer.resolve(page([old]));
+    await flush();
+
+    t.controller.submit(state({ q: "new" }));
+    const [stale] = t.calls;
+    expect(stale?.signal.aborted).toBe(true);
+
+    stale?.answer.resolve(detailWith(old, ["CPO"]));
+    await flush();
+
+    expect(t.rolesSeen).toEqual([]);
+    expect(t.controller.roles().has("DE:OLD")).toBe(false);
+  });
+
+  it("fetches again in a later query a row whose enrichment was aborted", async () => {
+    const t = enrichedSetup();
+    t.controller.start();
+    const a = party("DE", "AAA");
+    t.parties[0]?.answer.resolve(page([a]));
+    await flush();
+
+    t.controller.submit(state({ q: "again" }));
+    t.calls[0]?.answer.reject(new ApiError({ kind: "aborted", message: "aborted" }));
+    await flush();
+    t.parties[1]?.answer.resolve(page([a]));
+    await flush();
+
+    expect(t.calls.map((call) => call.key)).toEqual(["DE:AAA", "DE:AAA"]);
+    t.calls[1]?.answer.resolve(detailWith(a, ["EMSP"]));
+    await flush();
+    expect(t.controller.roles().get("DE:AAA")).toEqual(["EMSP"]);
   });
 });

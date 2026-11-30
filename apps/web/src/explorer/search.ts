@@ -13,6 +13,7 @@ import {
 } from "@open-idro-directory/api-client";
 
 import type { SearchScope, SearchState } from "./core.ts";
+import type { RoleCache } from "./render.ts";
 import type { UrlState } from "./state.ts";
 
 /** The two endpoints the search reads. */
@@ -60,12 +61,24 @@ export interface SearchView {
   resolved: ResolvedParty | null;
 }
 
+/**
+ * The roles of each row, fetched from its party as `enrichRoles` of
+ * explorer.js does, under the guard of the query that listed the row.
+ */
+export interface RoleEnrichment {
+  api: Pick<DirectoryApi, "party">;
+  /** Called with the whole cache once every row of a page has its roles. */
+  onRoles: (roles: RoleCache) => void;
+}
+
 export interface SearchSeams {
   api: SearchApi;
   scope: SearchScope;
   url: UrlState;
   /** Called with every new view. */
   onView: (view: SearchView) => void;
+  /** Fills the role cache of the rows; without it, `roles()` stays empty. */
+  enrichment?: RoleEnrichment;
 }
 
 export interface SearchController {
@@ -77,20 +90,23 @@ export interface SearchController {
   loadMore(): void;
   /** The last view emitted. */
   view(): SearchView;
+  /** The roles fetched so far, keyed by `Party.key`. */
+  roles(): RoleCache;
 }
 
-function errorKind(error: unknown): SearchErrorKind {
+export function errorKind(error: unknown): SearchErrorKind {
   return error instanceof ApiError ? error.kind : "unknown";
 }
 
 // No request sends `If-None-Match`, so a 304 would be a broken server.
-function freshData<T>(result: ApiResult<T>): T {
+export function freshData<T>(result: ApiResult<T>): T {
   if (result.notModified) throw new Error("Unexpected 304 without If-None-Match");
   return result.data;
 }
 
 export function createSearchController(seams: SearchSeams): SearchController {
-  const { api, scope, url, onView } = seams;
+  const { api, scope, url, onView, enrichment } = seams;
+  const roleCache = new Map<string, readonly string[]>();
   let view: SearchView = {
     state: { q: "", country: "", role: "", status: "" },
     apiPath: "",
@@ -125,6 +141,7 @@ export function createSearchController(seams: SearchSeams): SearchController {
             }
           : { kind: "empty" },
       });
+      void enrichRoles(current, data.items);
     } catch (error) {
       if (current !== generation) return;
       emit({ results: { kind: "error", error: errorKind(error), items: shown } });
@@ -142,6 +159,30 @@ export function createSearchController(seams: SearchSeams): SearchController {
     }
     if (current !== generation) return;
     emit({ resolved });
+  }
+
+  // Commits nothing until every row is in, and nothing at all for a
+  // superseded query: an aborted row stays uncached and is fetched again.
+  async function enrichRoles(current: number, items: readonly Party[]) {
+    if (!enrichment) return;
+    const missing = items.filter((item) => !roleCache.has(item.key));
+    if (!missing.length) return;
+    const { signal } = controller;
+    const found = await Promise.all(
+      missing.map(async (item): Promise<[string, readonly string[]]> => {
+        try {
+          const data = freshData(
+            await enrichment.api.party(item.countryCode, item.partyId, { signal }),
+          );
+          return [item.key, [...new Set(data.roles.map((role) => role.role))]];
+        } catch {
+          return [item.key, []];
+        }
+      }),
+    );
+    if (current !== generation) return;
+    for (const [key, roles] of found) roleCache.set(key, roles);
+    enrichment.onRoles(roleCache);
   }
 
   function run(state: SearchState) {
@@ -183,5 +224,6 @@ export function createSearchController(seams: SearchSeams): SearchController {
       void fetchPage(generation, results.nextCursor, results.items);
     },
     view: () => view,
+    roles: () => roleCache,
   };
 }

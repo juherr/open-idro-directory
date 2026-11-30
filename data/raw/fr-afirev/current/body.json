@@ -449,6 +449,14 @@
       "status": "ACTIVE"
     },
     {
+      "prefixId": "FRALB",
+      "name": "Espace Marne",
+      "amenageurName": "ALBERT SOLAIRE",
+      "exploitantName": "ALBERT SOLAIRE",
+      "type": "CHARGE",
+      "status": "ACTIVE"
+    },
+    {
       "prefixId": "FRALD",
       "name": "Alpis - Drive",
       "amenageurName": "Alpis",
@@ -3722,7 +3730,7 @@
     },
     {
       "prefixId": "FRS13",
-      "name": "SMED13",
+      "name": "SMED13 devenu TE13",
       "amenageurName": "Territoire d'Énergie Bouches-du-Rhône (TE13)",
       "exploitantName": "SMEG DEVELOPPEMENT",
       "type": "CHARGE",
@@ -4390,7 +4398,7 @@
       "amenageurName": "Syndicat Intercommunal de la Périphérie de Paris pour les Énergies et les Réseaux de Communication (SIPPEREC)",
       "exploitantName": "BOUYGUES ENERGIES & SERVICES",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRSIT",
@@ -5491,7 +5499,7 @@
     {
       "prefixId": "FRY55",
       "name": "YES55",
-      "amenageurName": "",
+      "amenageurName": "YES55",
       "exploitantName": "",
       "type": "CHARGE",
       "status": "SUSPENDED"
@@ -5689,5 +5697,5 @@
       "status": "ACTIVE"
     }
   ],
-  "total": 711
+  "total": 712
 }

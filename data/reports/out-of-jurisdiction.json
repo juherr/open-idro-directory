@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-23T12:48:54.840Z",
-  "totalIdentifiers": 5,
+  "generatedAt": "2026-11-30T13:46:45.206Z",
+  "totalIdentifiers": 51,
   "registers": [
     {
       "registryId": "es-ripree",
@@ -21,8 +21,8 @@
         {
           "sourceValue": "SE*VGC",
           "countryCode": "SE",
-          "firstDetectedAt": "2026-10-05T10:30:17.800Z",
-          "lastDetectedAt": "2026-11-23T12:48:54.840Z",
+          "firstDetectedAt": "2026-11-30T13:44:48.697Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
           "administeredBy": {
             "registryId": "se-energimyndigheten",
             "authority": {
@@ -33,6 +33,853 @@
                 "SE"
               ],
               "homepageUrl": "https://www.energimyndigheten.se/klimat/transporter/laddinfrastruktur/identification-registration-organisation-idro/"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "registryId": "gb-evroam",
+      "registryName": "EV Roam",
+      "jurisdictions": [
+        "GB"
+      ],
+      "authority": {
+        "id": "gb-evroam",
+        "name": "EV Roam",
+        "level": "AUTHORITATIVE",
+        "jurisdictions": [
+          "GB",
+          "IE"
+        ],
+        "homepageUrl": "https://www.evroam.org.uk/"
+      },
+      "identifiers": [
+        {
+          "sourceValue": "IE*24L",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*311",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*321",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*505",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*911",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*ALS",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*APG",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*BTF",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-22T18:59:43.853Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*CAG",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*EST",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*EVS",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*EVY",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*FGL",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*GDL",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*GEN",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*GPE",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*ICP",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-09-14T08:57:47.724Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*INS",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*MYE",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*OCT",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*OTM",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-07-13T06:31:11.674Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*POD",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*QPA",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*RCP",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*SCC",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*SIE",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*SPI",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*TUI",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*UB1",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*V2P",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-09-14T08:57:47.724Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*VIR",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*VOL",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*VTO",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*WTL",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-08-24T04:06:48.175Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE*ZGO",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-08-09T21:06:35.811Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-CSC",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-DAF",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-FSR",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-GDM",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-INE",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-JLR",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-MCF",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-07-06T07:56:01.062Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-MFI",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-OTU",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-06-16T06:33:14.830Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-RSL",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-08-24T04:06:48.175Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
+            }
+          }
+        },
+        {
+          "sourceValue": "IE-RVO",
+          "countryCode": "IE",
+          "firstDetectedAt": "2026-08-09T21:06:35.811Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
+          "administeredBy": {
+            "registryId": "ie-tii",
+            "authority": {
+              "id": "ie-tii",
+              "name": "Transport Infrastructure Ireland",
+              "level": "AUTHORITATIVE",
+              "jurisdictions": [
+                "IE"
+              ],
+              "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
             }
           }
         }
@@ -57,8 +904,8 @@
         {
           "sourceValue": "AT-HTB",
           "countryCode": "AT",
-          "firstDetectedAt": "2026-08-09T21:07:06.522Z",
-          "lastDetectedAt": "2026-11-23T12:48:54.840Z",
+          "firstDetectedAt": "2026-11-30T13:44:48.697Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
           "administeredBy": {
             "registryId": "at-ladestellen",
             "authority": {
@@ -75,8 +922,8 @@
         {
           "sourceValue": "LT*IBG",
           "countryCode": "LT",
-          "firstDetectedAt": "2026-08-09T21:07:06.522Z",
-          "lastDetectedAt": "2026-11-23T12:48:54.840Z",
+          "firstDetectedAt": "2026-11-30T13:44:48.697Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
           "administeredBy": {
             "registryId": "lt-vialietuva",
             "authority": {
@@ -93,8 +940,8 @@
         {
           "sourceValue": "NL*TNM",
           "countryCode": "NL",
-          "firstDetectedAt": "2026-08-09T21:07:06.522Z",
-          "lastDetectedAt": "2026-11-23T12:48:54.840Z",
+          "firstDetectedAt": "2026-11-30T13:44:48.697Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
           "administeredBy": {
             "registryId": "benelux-idro",
             "authority": {
@@ -131,8 +978,8 @@
         {
           "sourceValue": "DK*MON",
           "countryCode": "DK",
-          "firstDetectedAt": "2026-08-09T21:07:06.522Z",
-          "lastDetectedAt": "2026-11-23T12:48:54.840Z",
+          "firstDetectedAt": "2026-11-30T13:44:48.697Z",
+          "lastDetectedAt": "2026-11-30T13:44:48.697Z",
           "administeredBy": {
             "registryId": "dk-fstyr",
             "authority": {

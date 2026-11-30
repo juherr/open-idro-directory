@@ -1,8 +1,13 @@
-import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
+  type CommitRelation,
+  commitRelation,
   deployDecision,
   deployScope,
   readPackageManifests,
@@ -136,15 +141,32 @@ describe("deployDecision", () => {
     return { bases, changedFilesSince };
   }
 
-  function decide(head: string, deployed: string | undefined, force = false) {
+  /** X sits on a branch that left main at A; E was never fetched. */
+  const X = "f".repeat(40);
+  function relation(deployed: string, head: string): CommitRelation {
+    if (deployed === head) return "same";
+    const from = order.indexOf(deployed);
+    const to = order.indexOf(head);
+    if (from !== -1 && to !== -1) return from < to ? "newer" : "older";
+    if ((deployed === X && to !== -1) || (head === X && from !== -1)) return "diverged";
+    return "unknown";
+  }
+
+  function decide(
+    head: string,
+    deployed: string | undefined,
+    { force = false, allowOlder = false } = {},
+  ) {
     const git = history();
     const decision = deployDecision({
       target: "web",
       head,
       deployed,
       force,
+      allowOlder,
       webPaths,
       changedFilesSince: git.changedFilesSince,
+      relation,
     });
     return { decision, bases: git.bases };
   }
@@ -161,18 +183,15 @@ describe("deployDecision", () => {
     });
   });
 
-  it("diffs against the deployed commit whatever order the runs finished in", () => {
-    const { bases } = decide(B, D);
-
-    expect(bases).toEqual([D]);
-  });
-
   it("skips a re-run of the deployed commit and deploys a manual dispatch", () => {
     expect(decide(B, B).decision).toEqual({
       deploy: false,
       reason: "no change affects the website",
     });
-    expect(decide(B, B, true).decision).toEqual({ deploy: true, reason: "manual dispatch" });
+    expect(decide(B, B, { force: true }).decision).toEqual({
+      deploy: true,
+      reason: "manual dispatch",
+    });
   });
 
   it("diffs against a rolled-back commit older than main", () => {
@@ -184,11 +203,102 @@ describe("deployDecision", () => {
     expect(decision.deploy).toBe(true);
   });
 
-  it("deploys when the deployed commit is unknown or missing from the clone", () => {
-    expect(decide(D, undefined).decision).toEqual({
-      deploy: true,
-      reason: "no previous successful deployment",
+  describe("stale deploy guard", () => {
+    it("skips a run that finished after the deploy of a newer commit", () => {
+      // CI for D finished first and D is live; the late run for B must not
+      // ship B over it (and, for the API, migrate or import B's data).
+      const { decision, bases } = decide(B, D);
+
+      expect(bases).toEqual([]);
+      expect(decision).toEqual({
+        deploy: false,
+        reason: `${B} is an ancestor of the deployed ${D}`,
+        notice: `Skipped: ${B} is older than the deployed ${D}. Dispatch the workflow with allow_older to roll back.`,
+      });
     });
-    expect(decide(D, "e".repeat(40)).decision.deploy).toBe(true);
+
+    it("skips a manual re-run or dispatch of an older commit without allow_older", () => {
+      expect(decide(B, D, { force: true }).decision.deploy).toBe(false);
+    });
+
+    it("deploys an older commit when allow_older asks for a rollback", () => {
+      expect(decide(B, D, { force: true, allowOlder: true }).decision).toEqual({
+        deploy: true,
+        reason: `rollback from ${D} to ${B} (allow_older)`,
+      });
+    });
+
+    it("deploys a newer commit by its scope", () => {
+      expect(decide(D, C).decision).toEqual({
+        deploy: false,
+        reason: "no change affects the website",
+      });
+      expect(decide(D, A).decision.deploy).toBe(true);
+    });
+
+    it("deploys with a notice when the deployed commit is unknown", () => {
+      expect(decide(D, undefined).decision).toEqual({
+        deploy: true,
+        reason: "no previous successful deployment",
+        notice: "No known deployed commit: deploying.",
+      });
+    });
+
+    it("deploys with a notice when the deployed commit is not in the clone", () => {
+      const E = "e".repeat(40);
+
+      expect(decide(D, E).decision).toEqual({
+        deploy: true,
+        reason: `${E} is not in this clone`,
+        notice: `The deployed commit ${E} is not in this clone: deploying.`,
+      });
+    });
+
+    it("deploys with a notice when the deployed commit is off main's history", () => {
+      expect(decide(D, X).decision).toEqual({
+        deploy: true,
+        reason: `${X} and ${D} have diverged`,
+        notice: `The deployed commit ${X} is not an ancestor of ${D}: deploying.`,
+      });
+    });
+  });
+});
+
+describe("commitRelation", () => {
+  let repo: string;
+  const commits: Record<string, string> = {};
+
+  function git(...args: string[]): string {
+    return execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+  }
+
+  beforeAll(() => {
+    repo = mkdtempSync(join(tmpdir(), "deploy-scope-"));
+    git("init", "-q", "-b", "main");
+    git("config", "user.email", "test@example.com");
+    git("config", "user.name", "test");
+    for (const name of ["a", "b", "c"]) {
+      git("commit", "-q", "--allow-empty", "-m", name);
+      commits[name] = git("rev-parse", "HEAD");
+    }
+    git("checkout", "-q", "-b", "side", commits.a!);
+    git("commit", "-q", "--allow-empty", "-m", "x");
+    commits.x = git("rev-parse", "HEAD");
+  });
+
+  afterAll(() => rmSync(repo, { recursive: true, force: true }));
+
+  it.each([
+    ["a", "a", "same"],
+    ["a", "c", "newer"],
+    ["c", "b", "older"],
+    ["x", "c", "diverged"],
+    ["c", "x", "diverged"],
+  ])("deployed %s, head %s: %s", (deployed, head, expected) => {
+    expect(commitRelation(commits[deployed]!, commits[head]!, repo)).toBe(expected);
+  });
+
+  it("knows nothing of a commit missing from the clone", () => {
+    expect(commitRelation("e".repeat(40), commits.c!, repo)).toBe("unknown");
   });
 });

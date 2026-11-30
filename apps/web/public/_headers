@@ -1,0 +1,6 @@
+# Static asset headers (ADR 0001, Cache). HTML keeps the platform default,
+# public, max-age=0, must-revalidate: never add a rule matching an HTML path,
+# since Cloudflare joins the Cache-Control values of every matching rule.
+# The Astro Cloudflare adapter skips its own /_astro/* rule when this one exists.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

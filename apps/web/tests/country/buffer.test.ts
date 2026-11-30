@@ -32,7 +32,7 @@ function chunkedBody(...chunks: string[]): ReadableStream<Uint8Array> {
 
 const renderedHeaders = {
   "Content-Type": "text/html; charset=utf-8",
-  "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+  "Cache-Control": "public, max-age=0, must-revalidate",
   ETag: '"page-1"',
   "X-Dataset-Release": "release-1",
   "X-Request-Id": "req-page",

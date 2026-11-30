@@ -6,8 +6,14 @@
  */
 export const WEB_COUNTRY_PAGE_VERSION = "1";
 
-/** The legacy page's `CACHE_CONTROL.default`. */
-export const COUNTRY_PAGE_CACHE_CONTROL = "public, max-age=3600, stale-while-revalidate=86400";
+/**
+ * Every successful HTML response the web Worker renders (ADR 0001, § Cache).
+ * A browser copy is revalidated on every use: a fresh-but-old page could
+ * reference hashed `/_astro/*` scripts a later deployment no longer serves,
+ * and the deployment-aware ETag only helps when the browser asks. It is also
+ * the Workers static assets default the prerendered pages already get.
+ */
+export const HTML_CACHE_CONTROL = "public, max-age=0, must-revalidate";
 
 /** Errors are never stored, so a release that fixes them is seen at once. */
 export const ERROR_CACHE_CONTROL = "no-store";

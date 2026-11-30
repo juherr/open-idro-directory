@@ -95,9 +95,38 @@ behaviour or the SEO tags, and with a tested rollback.
   the hashed `/_astro/*` scripts and stops serving the old ones, so a `304` to
   a page from an earlier deploy would keep HTML pointing at a missing script
   and leave the search section hidden. `WEB_COUNTRY_PAGE_VERSION` is kept for
-  explicit markup bumps. A browser copy still within `max-age` (1 h) is not
-  revalidated at all and can reference an old script until it expires; that
-  window is left to the cutover (#143).
+  explicit markup bumps. Under `wrangler dev` (4.169.0) the id is a random UUID
+  per start, stable within it (measured on two starts), so the local transition
+  harness sees two builds as two deployments.
+- HTML policy (#143): every successful HTML response the web Worker renders,
+  `304` included, carries `HTML_CACHE_CONTROL = "public, max-age=0,
+must-revalidate"`, the Workers static assets default the prerendered `/` and
+  `/explore/` already get. The deployment-aware ETag only helps when the browser
+  asks; with the former `max-age=3600, stale-while-revalidate=86400` a browser
+  reused a page for up to an hour, and after a deploy that page could reference
+  `/_astro/*` scripts no longer served.
+- Hashed `/_astro/*` assets are `public, max-age=31536000, immutable`, declared
+  in `apps/web/public/_headers`. The Astro Cloudflare adapter writes the same rule
+  when the project has none and skips it when `_headers` already sets
+  `Cache-Control` on `/_astro/*`, so the value is not doubled. No `_headers` rule
+  may match an HTML path: Cloudflare joins the values of every matching rule.
+- Cost: every country page view is one SSR, one `API` binding call and one D1
+  read, `304` or not, since the ETag is computed from the API answer. While
+  production strips HTML ETags (#164) no `304` is possible, so each view is also
+  a full `200` body.
+- Keeping the old `/_astro/*` assets online instead, so that long-lived HTML
+  stays valid, was rejected: a Workers deployment serves only its own assets, so
+  it would need a store outside the build with a retention and cleanup policy,
+  and the old HTML would still show an old dataset release for up to an hour.
+- Legacy-script window: a legacy country page may be reused for up to 25 h
+  after the cutover (`max-age=3600, stale-while-revalidate=86400`) and loads
+  `/shared.js`, `/explorer.js`, `/explorer-core.js` and `/explorer-copy.js`,
+  which the web Worker does not serve. The API Worker keeps exact routes for
+  them (`LEGACY_TRANSITION_SCRIPTS` in `tests/operations/route-table.ts`) until
+  #144, at least 25 h after the cutover.
+- Checks: `bun run web:e2e:transition` (cutover, rollback, website deploy, one
+  proxy origin) locally and in CI; `bun run ops:deploy-transition -- --base-url
+<origin> --record <file>` before a real deploy and `--verify <file>` after it.
 
 ## Domain ownership and rollback
 

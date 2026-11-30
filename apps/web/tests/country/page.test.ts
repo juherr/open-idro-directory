@@ -30,7 +30,12 @@ describe("countryPage", () => {
 
     const outcome = await countryPage(get("/countries/fr/"), { api, requestId });
 
-    expect(outcome).toMatchObject({ kind: "render", countryCode: "FR", lang: "en" });
+    expect(outcome).toMatchObject({
+      kind: "render",
+      countryCode: "FR",
+      lang: "en",
+      origin: ORIGIN,
+    });
     if (outcome.kind !== "render") return;
     expect(outcome.summary).toEqual(countrySummary());
     expect(Object.fromEntries(outcome.headers)).toEqual({

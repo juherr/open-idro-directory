@@ -10,7 +10,15 @@ export type CountryPageOutcome =
   /** A complete answer (301, 304 or an error page) the page returns as is. */
   | { kind: "response"; response: Response }
   /** A 200 to render, with the headers to set on it. */
-  | { kind: "render"; countryCode: string; lang: Lang; summary: CountrySummary; headers: Headers };
+  | {
+      kind: "render";
+      countryCode: string;
+      lang: Lang;
+      /** The request origin, which the page URLs start with, as in the legacy page. */
+      origin: string;
+      summary: CountrySummary;
+      headers: Headers;
+    };
 
 export interface CountryPageDependencies {
   api: DirectoryApi;
@@ -68,6 +76,7 @@ export async function countryPage(
     kind: "render",
     countryCode: route.countryCode,
     lang: pageLanguage(url),
+    origin: url.origin,
     summary: load.summary,
     headers,
   };

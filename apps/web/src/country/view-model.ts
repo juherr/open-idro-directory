@@ -2,9 +2,9 @@ import type { CountrySummary } from "@open-idro-directory/api-client";
 
 import type { Lang } from "../i18n/lang.ts";
 import { SHARED_COPY } from "../i18n/shared.ts";
-import { buildHead, type HeadModel } from "../seo.ts";
-import { siteDescription, siteTitle } from "../site.ts";
+import type { HeadModel } from "../seo.ts";
 import { COUNTRY_COPY, type CountryCopy, type EmptyState, type Plural } from "./copy.ts";
+import { countryHead, type LanguageLink } from "./head.ts";
 
 // The country page as data, ported from the legacy renderCountryPage of
 // apps/api/src/http/pages/country-page.ts. Every string is plain text,
@@ -48,6 +48,10 @@ export interface CountryPageView {
   /** The country has published identifiers: it has a search, and no empty state. */
   published: boolean;
   eyebrow: string;
+  /** The line above the title: the eyebrow and the country code. */
+  codeLine: string;
+  /** The visible link to the page in the other language. */
+  otherLanguage: LanguageLink;
   /** The subtitle: how many identifiers how many sources publish. */
   coverageLine: string;
   /** The page description, from the name, the coverage and the authorities. */
@@ -92,7 +96,15 @@ export function countryName(countryCode: string, lang: Lang): string {
   }
 }
 
-export function countryPageView(summary: CountrySummary, lang: Lang): CountryPageView {
+/**
+ * The country page of `summary` in `lang`; `origin` is the request origin,
+ * which the canonical, alternate and breadcrumb URLs start with.
+ */
+export function countryPageView(
+  summary: CountrySummary,
+  lang: Lang,
+  origin: string,
+): CountryPageView {
   const locale = LOCALES[lang];
   const { t } = locale;
   const countryCode = summary.countryCode;
@@ -100,24 +112,25 @@ export function countryPageView(summary: CountrySummary, lang: Lang): CountryPag
   const published = summary.coverage.status === "PUBLISHED";
   const coverage = coverageLine(summary, locale);
   const authorities = authorityNames(summary);
+  const description = [
+    t.meta.description(name),
+    coverage,
+    authorities.length > 0 ? t.meta.authorities(locale.lists.format(authorities)) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const { head, otherLanguage } = countryHead({ origin, countryCode, name, lang, description });
   return {
     lang,
     countryCode,
     name,
-    head: buildHead({
-      title: `${name} (${countryCode}) - ${siteTitle}`,
-      description: siteDescription,
-    }),
+    head,
     published,
     eyebrow: t.eyebrow,
+    codeLine: `${t.eyebrow} · ${countryCode}`,
+    otherLanguage,
     coverageLine: coverage,
-    description: [
-      t.meta.description(name),
-      coverage,
-      authorities.length > 0 ? t.meta.authorities(locale.lists.format(authorities)) : "",
-    ]
-      .filter(Boolean)
-      .join(" "),
+    description,
     emptyState: published ? null : emptyState(summary, name, locale),
     authorities: {
       id: "authorities",

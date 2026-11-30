@@ -38,6 +38,10 @@ function factOf(facts: Fact[], label: string): Value | undefined {
   return facts.find((fact) => fact.label === label)?.value;
 }
 
+const origin = "https://directory.example";
+const viewOf = (summary: Parameters<typeof countryPageView>[0], lang: CountryPageView["lang"]) =>
+  countryPageView(summary, lang, origin);
+
 const nlNap = { id: "nl-nap", name: "NL NAP", jurisdictions: ["NL"] };
 const ireland = () => summaryOf("IE", sources, irishStats);
 const emptyText = (view: CountryPageView) => textOf(view.emptyState);
@@ -47,7 +51,7 @@ describe("countryPageView", () => {
     ["en", "France (FR) - Open IDRO Directory", "France"],
     ["fr", "France (FR) - Open IDRO Directory", "France"],
   ] as const)("names the country in %s", (lang, title, name) => {
-    const view = countryPageView(countrySummary("FR"), lang);
+    const view = viewOf(countrySummary("FR"), lang);
 
     expect(view.lang).toBe(lang);
     expect(view.name).toBe(name);
@@ -56,16 +60,16 @@ describe("countryPageView", () => {
   });
 
   it("uses the localized name", () => {
-    expect(countryPageView(countrySummary("DE"), "fr").name).toBe("Allemagne");
-    expect(countryPageView(countrySummary("DE"), "en").name).toBe("Germany");
+    expect(viewOf(countrySummary("DE"), "fr").name).toBe("Allemagne");
+    expect(viewOf(countrySummary("DE"), "en").name).toBe("Germany");
   });
 
   it("falls back to the code when Intl rejects it", () => {
-    expect(countryPageView(countrySummary("A1"), "en").name).toBe("A1");
+    expect(viewOf(countrySummary("A1"), "en").name).toBe("A1");
   });
 
   it("renders a known IDRO without published identifiers as an explained empty state", () => {
-    const view = countryPageView(summaryOf("CY"), "en");
+    const view = viewOf(summaryOf("CY"), "en");
 
     expect(view.published).toBe(false);
     expect(view.name).toBe("Cyprus");
@@ -80,7 +84,7 @@ describe("countryPageView", () => {
 
   it("does not deny a published list that has no identifiers for the country yet", () => {
     // Benelux declares NL and publishes a list, but no NL identifier is known.
-    const view = countryPageView(summaryOf("NL"), "en");
+    const view = viewOf(summaryOf("NL"), "en");
 
     expect(view.emptyState?.title).toBe("No published identifiers");
     expect(emptyText(view)).not.toContain("publishes no machine-readable list");
@@ -93,7 +97,7 @@ describe("countryPageView", () => {
         ? source("benelux-idro", benelux, { last_successful_at: null })
         : row,
     );
-    const view = countryPageView(summaryOf("NL", rows), "en");
+    const view = viewOf(summaryOf("NL", rows), "en");
 
     expect(emptyText(view)).toContain("this directory has not retrieved it yet");
     expect(emptyText(view)).not.toContain("holds no identifiers");
@@ -101,7 +105,7 @@ describe("countryPageView", () => {
   });
 
   it("describes several retrieved lists in the plural", () => {
-    const view = countryPageView(summaryOf("NL", [...sources, source("nl-nap", nlNap)]), "en");
+    const view = viewOf(summaryOf("NL", [...sources, source("nl-nap", nlNap)]), "en");
 
     expect(emptyText(view)).toContain(
       "Their published lists hold no identifiers for Netherlands yet",
@@ -111,7 +115,7 @@ describe("countryPageView", () => {
 
   it("agrees the empty-state verbs with several authorities", () => {
     // Without identifiers, Ireland has two authorities: EV Roam and TII.
-    const view = countryPageView(summaryOf("IE"), "en");
+    const view = viewOf(summaryOf("IE"), "en");
 
     expect(emptyText(view)).toContain(
       "EV Roam and Transport Infrastructure Ireland manage e-mobility identifiers for Ireland.",
@@ -127,7 +131,7 @@ describe("countryPageView", () => {
         ? source(row.id, row.id === "nl-nap" ? nlNap : benelux, { last_successful_at: null })
         : row,
     );
-    const view = countryPageView(summaryOf("NL", rows), "en");
+    const view = viewOf(summaryOf("NL", rows), "en");
 
     expect(emptyText(view)).toContain("publish machine-readable lists");
     expect(emptyText(view)).toContain("this directory has not retrieved them yet");
@@ -138,7 +142,7 @@ describe("countryPageView", () => {
 
   it("does not call every list empty when only some have been retrieved", () => {
     const rows = [...sources, source("nl-nap", nlNap, { last_successful_at: null })];
-    const view = countryPageView(summaryOf("NL", rows), "en");
+    const view = viewOf(summaryOf("NL", rows), "en");
 
     expect(emptyText(view)).toContain(
       "The lists retrieved so far hold no identifiers for Netherlands",
@@ -148,7 +152,7 @@ describe("countryPageView", () => {
   });
 
   it("explains a country whose authority publishes no list", () => {
-    const view = countryPageView(summaryOf("CY"), "en");
+    const view = viewOf(summaryOf("CY"), "en");
 
     expect(emptyText(view)).toBe(
       "No published identifiers\nCyprus EMS manages e-mobility identifiers for Cyprus, but publishes no " +
@@ -162,13 +166,13 @@ describe("countryPageView", () => {
       ...irishStats,
       observations: irishStats.observations.filter((row) => row.source_id === "ie-tii"),
     };
-    const view = countryPageView(summaryOf("IE", sources, stats), "en");
+    const view = viewOf(summaryOf("IE", sources, stats), "en");
 
     expect(view.coverageLine).toBe("80 identifiers published by 1 source.");
   });
 
   it("lists every authority and source covering a country", () => {
-    const view = countryPageView(ireland(), "en");
+    const view = viewOf(ireland(), "en");
     const text = textOf(view);
 
     expect(view.published).toBe(true);
@@ -190,7 +194,7 @@ describe("countryPageView", () => {
   });
 
   it("describes a source with its freshness, retrieval and observations", () => {
-    const view = countryPageView(ireland(), "en");
+    const view = viewOf(ireland(), "en");
     const tiiCard = view.sources.cards.find((card) => card.title === "ie-tii");
 
     expect(tiiCard?.facts.map((fact) => [fact.label, valueText(fact.value)])).toEqual([
@@ -209,7 +213,7 @@ describe("countryPageView", () => {
   it("keeps upstream text as data for the markup to escape", () => {
     const hostile = { ...tii, name: '<script>alert("x")</script>' };
     const rows = sources.map((row) => (row.id === "ie-tii" ? source("ie-tii", hostile) : row));
-    const view = countryPageView(summaryOf("IE", rows, irishStats), "en");
+    const view = viewOf(summaryOf("IE", rows, irishStats), "en");
 
     expect(textOf(view)).toContain('<script>alert("x")</script>');
     expect(textOf(view)).not.toContain("&lt;");
@@ -222,7 +226,7 @@ describe("countryPageView", () => {
         registry_url: "javascript:alert(2)",
       }),
     ];
-    const view = countryPageView(summaryOf("CY", rows), "en");
+    const view = viewOf(summaryOf("CY", rows), "en");
 
     expect(linksOf(view).filter((link) => !/^(https?:\/\/|\/)/i.test(link.href))).toEqual([]);
     expect(view.authorities.cards[0]?.title).toBe("Cyprus EMS");
@@ -234,7 +238,7 @@ describe("countryPageView", () => {
       ...irishStats,
       statuses: [...irishStats.statuses, { key: "REVOKED", count: 2 }],
     };
-    const view = countryPageView(summaryOf("IE", sources, stats), "en");
+    const view = viewOf(summaryOf("IE", sources, stats), "en");
 
     expect(factOf(view.coverage.facts, "By status")).toBe("Active: 80, Revoked: 2");
     expect(textOf(view)).toContain("Secondary");
@@ -244,8 +248,8 @@ describe("countryPageView", () => {
   });
 
   it("describes the country from its authorities and coverage", () => {
-    const en = countryPageView(ireland(), "en").description;
-    const fr = countryPageView(ireland(), "fr").description;
+    const en = viewOf(ireland(), "en").description;
+    const fr = viewOf(ireland(), "fr").description;
 
     expect(en).toContain("Ireland");
     expect(en).toContain("80 identifiers published by");
@@ -254,13 +258,32 @@ describe("countryPageView", () => {
     expect(fr).toContain("publiés par");
     expect(fr).toContain("Transport Infrastructure Ireland");
   });
+
+  it("gives the head the page description and the request origin", () => {
+    const view = viewOf(ireland(), "fr");
+
+    expect(view.head.description).toBe(view.description);
+    expect(view.head.links[0]).toEqual({
+      rel: "canonical",
+      href: "https://directory.example/countries/ie/?lang=fr",
+    });
+    expect(view.otherLanguage).toEqual({
+      text: "Read in English",
+      href: "https://directory.example/countries/ie/",
+      lang: "en",
+    });
+  });
+
+  it("puts the eyebrow and the code on one line", () => {
+    expect(viewOf(ireland(), "en").codeLine).toBe("IDRO country · IE");
+  });
 });
 
 describe("countryPageView in French", () => {
   const fr = (value: number) => new Intl.NumberFormat("fr").format(value);
 
   it("renders a published country in French", () => {
-    const view = countryPageView(ireland(), "fr");
+    const view = viewOf(ireland(), "fr");
     const text = textOf(view);
 
     for (const expected of [
@@ -290,7 +313,7 @@ describe("countryPageView in French", () => {
 
   it("formats French counts with the French number format", () => {
     const stats = { ...irishStats, statuses: [{ key: "ACTIVE", count: 12345 }] };
-    const view = countryPageView(summaryOf("IE", sources, stats), "fr");
+    const view = viewOf(summaryOf("IE", sources, stats), "fr");
 
     expect(factOf(view.coverage.facts, "Par statut")).toBe(`Actif : ${fr(12345)}`);
   });
@@ -299,7 +322,7 @@ describe("countryPageView in French", () => {
     const rows = sources.map((row) =>
       row.id === "ie-tii" ? source("ie-tii", tii, { freshness_status: "" }) : row,
     );
-    const view = countryPageView(summaryOf("IE", rows, irishStats), "fr");
+    const view = viewOf(summaryOf("IE", rows, irishStats), "fr");
     const tiiCard = view.sources.cards.find((card) => card.title === "ie-tii");
 
     expect(factOf(tiiCard?.facts ?? [], "Fraîcheur")).toBe("Inconnue");
@@ -311,13 +334,13 @@ describe("countryPageView in French", () => {
       statuses: [{ key: "ACTIVE", count: 1 }],
       observations: irishStats.observations.filter((row) => row.source_id === "ie-tii"),
     };
-    const view = countryPageView(summaryOf("IE", sources, stats), "fr");
+    const view = viewOf(summaryOf("IE", sources, stats), "fr");
 
     expect(view.coverageLine).toBe("1 identifiant publié par 1 source.");
   });
 
   it("explains an empty country in French without naming it in a sentence", () => {
-    const view = countryPageView(summaryOf("IE"), "fr");
+    const view = viewOf(summaryOf("IE"), "fr");
 
     expect(view.emptyState?.title).toBe("Aucun identifiant publié");
     expect(emptyText(view)).toContain(
@@ -331,7 +354,7 @@ describe("countryPageView in French", () => {
   });
 
   it("explains a country without a published list in French", () => {
-    const view = countryPageView(summaryOf("CY"), "fr");
+    const view = viewOf(summaryOf("CY"), "fr");
 
     expect(view.name).toBe("Chypre");
     expect(emptyText(view)).toContain("ne publie aucune liste lisible par machine");

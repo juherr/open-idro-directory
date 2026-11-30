@@ -27,6 +27,22 @@ const legacy = sandbox.exports as {
   roleBadge: (role: string) => string;
 };
 
+// landing.js touches the DOM at load time, so only its LANDING_COPY literal
+// is evaluated; the literal holds plain strings and reads no other binding.
+const landingSource = readFileSync(
+  new URL("../../../api/public/landing.js", import.meta.url),
+  "utf8",
+);
+const landingStart = landingSource.indexOf("const LANDING_COPY = {");
+const landingEnd = landingSource.indexOf("\n};\n", landingStart);
+const landingSlice =
+  landingStart >= 0 && landingEnd > landingStart
+    ? landingSource.slice(landingStart, landingEnd + "\n};".length)
+    : "";
+const landingSandbox: Record<string, unknown> = {};
+if (landingSlice) runInNewContext(`${landingSlice}\nthis.copy = LANDING_COPY;`, landingSandbox);
+const landingCopy = landingSandbox.copy as Record<Lang, Record<string, string>> | undefined;
+
 const languages = ["en", "fr"] as const;
 
 /** Compares `actual[key]` with `expected[key]` for every key of `actual`. */
@@ -44,8 +60,6 @@ describe.each(languages)("src/i18n/shared.ts against the legacy pages (%s)", (la
   const countryPage = COUNTRY_PAGE_COPY[lang];
 
   it("words the header and footer like the explorer page", () => {
-    // landing.js holds the same strings under other keys; it runs DOM code
-    // at load time, so the explorer's copy stands for both pages.
     const legacyKey = {
       home: "home",
       explore: "explore",
@@ -55,6 +69,25 @@ describe.each(languages)("src/i18n/shared.ts against the legacy pages (%s)", (la
     } satisfies Record<keyof typeof copy.nav, string>;
     expectSameEntries(copy.nav, (key) => explorer[legacyKey[key as keyof typeof legacyKey]]);
     expect(copy.disclaimer).toBe(explorer.disclaimer);
+  });
+
+  it("words every string the landing page shows like LANDING_COPY", () => {
+    expect(landingSlice).toMatch(/^const LANDING_COPY = \{[\s\S]+\};$/);
+    const landing = landingCopy?.[lang] ?? {};
+    // shared.ts strings with a LANDING_COPY counterpart, under its key;
+    // `nav.home` has none, the landing page being home.
+    const actual = {
+      navExplore: copy.nav.explore,
+      navCountries: copy.nav.countries,
+      navSources: copy.nav.trust,
+      byAuthor: copy.nav.byAuthor,
+      disclaimer: copy.disclaimer,
+      cpo: copy.roles.CPO,
+      emsp: copy.roles.EMSP,
+      searchBtn: copy.search.searchBtn,
+    };
+    for (const key of Object.keys(actual)) expect(landing).toHaveProperty(key);
+    expectSameEntries(actual, (key) => landing[key]);
   });
 
   it("words the statuses like shared.js and the country page", () => {

@@ -63,7 +63,7 @@ const stats = statsView(LANDING_FALLBACK, lang);
             <span class="pulse orange" aria-hidden="true"></span>
             <span class="live-label" data-i18n="live">{t.live}</span>
             <span class="updated-label"
-              >{C.separator} <span data-i18n="updated">{t.updated}</span>
+              >{C.separator} <span data-i18n="updated">{t.updated}</span>{" "}
               <span id="updated-at">{C.initialUpdatedAt}</span></span
             >
           </div>
@@ -198,7 +198,7 @@ const stats = statsView(LANDING_FALLBACK, lang);
           ><span data-i18n="ctaBtn">{t.ctaBtn}</span> <span>{C.arrow}</span></a
         >
         <div class="dev-note">
-          <span data-i18n="devNote">{t.devNote}</span>
+          <span data-i18n="devNote">{t.devNote}</span>{" "}
           <a href="/docs" target="_blank" rel="noreferrer">{C.apiLink}</a>
         </div>
       </div>

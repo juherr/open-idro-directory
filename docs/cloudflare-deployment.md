@@ -43,26 +43,34 @@ Required environment variables:
 
 ## API token scopes
 
-These are the permissions each workflow exercises. They have not been checked
-against the token in use: compare them with its permissions in the Cloudflare
-dashboard before the first web deploy.
+These are the permissions each workflow exercises. The token in use holds
+Workers Routes: Edit scoped to the zone `juherr.dev`; compare the other rows
+with its permissions in the Cloudflare dashboard before the first web deploy.
 
-| Permission                                                            | API workflow | Web workflow          |
-| --------------------------------------------------------------------- | ------------ | --------------------- |
-| Account, Workers Scripts: Edit                                        | yes          | yes                   |
-| Account, D1: Edit (migrations and import)                             | yes          | no                    |
-| Zone, Workers Routes: Edit, on **All zones** (or the account's zones) | yes          | yes, from the cutover |
-| Zone, Zone: Read, for `juherr.dev` (Wrangler resolves `zone_name`)    | yes          | yes, from the cutover |
+| Permission                                                         | API workflow | Web workflow |
+| ------------------------------------------------------------------ | ------------ | ------------ |
+| Account, Workers Scripts: Edit                                     | yes          | yes          |
+| Account, D1: Edit (migrations and import)                          | yes          | no           |
+| Zone, Workers Routes: Edit, on the zone `juherr.dev` only          | yes          | yes          |
+| Zone, Zone: Read, for `juherr.dev` (Wrangler resolves `zone_name`) | yes          | yes          |
 
-Wrangler 4.169 publishes zone routes with one call,
-`PUT /accounts/<account>/workers/scripts/<script>/routes`, which replaces the
-script's whole route set. When the token cannot do that, which is the case of
-a token scoped to `juherr.dev` alone rather than all zones, Wrangler falls
-back to adding each route through `POST /zones/<zone>/workers/routes` and
-**never deletes a route** (`wrangler-dist/cli.js`, `publishRoutes` and
-`publishRoutesFallback`). It also skips the route call entirely when the
-configuration has no zone route, so removing the last route from a
-`wrangler.jsonc` never detaches it: see the rollback in `docs/operations.md`.
+**Deploys add routes and never remove them.** Wrangler 4.169 first tries to
+replace the script's whole route set with one call,
+`PUT /accounts/<account>/workers/scripts/<script>/routes`. The token is scoped
+to `juherr.dev`, not to All zones, so Wrangler falls back to adding each route
+through `POST /zones/<zone>/workers/routes` and **never deletes a route**
+(`wrangler-dist/cli.js`, `publishRoutes` and `publishRoutesFallback`). It also
+skips the route call entirely when the configuration has no zone route.
+Removing a route from a `wrangler.jsonc` therefore never detaches it; every
+removal is an explicit deletion, in the dashboard or through
+`GET`/`DELETE /zones/<zone_id>/workers/routes`:
+
+- a rollback of the cutover deletes the website's `idro.juherr.dev/*`, then
+  runs the site smoke test with `--expect=legacy`, then reverts the cutover
+  commit (`docs/operations.md`, "Rollback"); the website's
+  `idro.juherr.dev/_astro/*` stays attached, which is harmless;
+- #144 deletes the API's four legacy-script routes the same way, besides
+  removing them from `apps/api/wrangler.jsonc`.
 
 ## Routing
 
@@ -72,7 +80,9 @@ deployment. It also holds zone routes on the same host for `/api/*`, `/docs`,
 `/openapi.json` and the four legacy scripts (`tests/operations/route-table.ts`).
 A route wins over a Custom Domain on the same hostname, and the most specific
 route wins, so these keep the API on its paths once the website holds
-`idro.juherr.dev/*`. The website stays on `workers.dev` until that cutover.
+`idro.juherr.dev/*`. Until that cutover the website serves its pages on
+`workers.dev` and holds a single production route,
+`idro.juherr.dev/_astro/*`, which the legacy pages never request.
 
 ## Local setup
 

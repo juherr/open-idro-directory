@@ -205,25 +205,57 @@ the API through its service binding.
    Pages > `open-idro-directory-api` > Settings > Domains & Routes) and that
    `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=legacy`
    passes.
-2. **Website preview.** `deploy-web.yml` deploys the website to
-   `workers.dev` only. Set the `WEB_PREVIEW_URL` variable to the URL its first
-   deploy prints, then check
+2. **Website preview and `/_astro/*`.** `deploy-web.yml` deploys the website
+   to `workers.dev` and attaches its only production route,
+   `idro.juherr.dev/_astro/*`. The legacy pages never request `/_astro/`, so
+   visitors see no change. Set the `WEB_PREVIEW_URL` variable to the URL its
+   first deploy prints, then check
    `bun tests/operations/site-smoke.ts --base-url "$WEB_PREVIEW_URL" --expect=astro --allow-proxy`.
+   After this first deploy with the route, check that the route wins over the
+   API's Custom Domain: take a hashed asset from the preview HTML and request
+   it on the production host. It must answer `200` with `immutable`, while the
+   pages stay legacy:
+
+   ```bash
+   curl -s "$WEB_PREVIEW_URL/" | grep -o '/_astro/[^"]*\.js' | head -1
+   curl -sSI https://idro.juherr.dev/_astro/<hash>.js   # 200, cache-control: ... immutable
+   bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=legacy
+   ```
+
    Record the deploy-transition probe before a second preview deploy and
    verify it after (`bun tests/operations/deploy-transition.ts --record`, then
    `--verify`; see its usage): a page loaded before a deploy must keep working
-   after it.
-3. **Cutover.** Only at the GO, merge the cutover change, which adds this
-   entry to `apps/web/wrangler.jsonc` and nothing else:
+   after it, outside the version-skew window below.
+
+3. **Cutover.** Only at the GO, merge the cutover change, which adds the
+   `idro.juherr.dev/*` entry to the routes of `apps/web/wrangler.jsonc` and
+   nothing else:
 
    ```jsonc
-   "routes": [{ "pattern": "idro.juherr.dev/*", "zone_name": "juherr.dev" }],
+   "routes": [
+     { "pattern": "idro.juherr.dev/_astro/*", "zone_name": "juherr.dev" },
+     { "pattern": "idro.juherr.dev/*", "zone_name": "juherr.dev" },
+   ],
    ```
 
    Keep `"workers_dev": true`: with a route, Wrangler would otherwise turn the
    preview off. `deploy-web.yml` deploys it, smoke-tests the preview, then
    production with `--expect=astro`. `tests/operations/wrangler-routes.test.ts`
-   accepts this entry and refuses any other route on the website.
+   accepts these entries and refuses any other route on the website.
+
+### Routes are added, never removed
+
+The deploy token holds Zone, Workers Routes: Edit on the zone `juherr.dev`
+only, not on All zones. Wrangler 4.169 first tries to replace the Worker's
+whole route set (`PUT /accounts/<account>/workers/scripts/<script>/routes`);
+with this token it falls back to adding each route through
+`POST /zones/<zone>/workers/routes` and never deletes one
+(`publishRoutesFallback`, `wrangler-dist/cli.js:60370-60421`). It also skips
+the route call when the configuration has no zone route (`triggersDeploy`,
+`cli.js:60899`). So a deploy adds routes and never removes any: removing a
+route from a `wrangler.jsonc` detaches nothing. A route goes only through an
+explicit deletion, in the dashboard (Workers & Pages > the Worker > Settings >
+Domains & Routes) or through the API (see the rollback below).
 
 ### Checks after the cutover
 
@@ -254,26 +286,44 @@ the API through its service binding.
 - The legacy scripts' routes and the legacy frontend can go with #144, no
   earlier than 25 h after the cutover and once no rollback is expected:
   remove the routes from `apps/api/wrangler.jsonc` and from the route table
-  together. The API keeps other zone routes, so its next deploy replaces its
-  route set without them, but only with a token holding Workers Routes on All
-  zones; otherwise delete them as in the rollback below.
+  together, then delete the four script routes of `open-idro-directory-api`
+  explicitly, as in the rollback below. Removing them from the configuration
+  is not enough: the next deploy leaves them attached.
+
+### Version skew after a website deploy
+
+Known limitation. After each website deploy, while the deploy propagates,
+an HTML page and the `/_astro/*` requests it makes can be served by
+different versions of the website. Cloudflare,
+[Version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/):
+"Until the change reaches every location, locations can use different
+deployment configurations." and "Uploading a file does not add it to other
+versions' manifests." A script requested from a version that does not have
+it answers `404`.
+
+Observed on the `workers.dev` preview: a script `404` and an explorer left
+uninitialized between 0 and 11 s after a deploy, in a loop that ran for
+7 minutes, and once about 2 minutes after another deploy. Tabs already open
+are not affected, since the build has no lazy-loaded chunks; a reload fixes
+the page. Mitigations (carrying the previous build's assets, a two-phase
+deploy) are tracked in #168.
 
 ### Rollback
 
 Rollback walks back the cutover only; the API needs no redeploy, since it
 still holds the Custom Domain and serves the legacy frontend.
 
-Reverting the cutover commit alone does **not** remove the route. Wrangler
-4.169 publishes zone routes only when the configuration has at least one
-(`triggersDeploy`, `wrangler-dist/cli.js:60899`), so a website configuration
-without routes leaves the existing `idro.juherr.dev/*` attached. With a token
-that lacks Workers Routes on All zones, Wrangler also never deletes a route
-(`publishRoutesFallback`, `cli.js:60370-60421`). Delete it explicitly:
+Rollback is always the explicit deletion of the `idro.juherr.dev/*` route.
+Reverting the cutover commit does **not** remove it: deploys add routes and
+never remove any (see "Routes are added, never removed"). The
+`idro.juherr.dev/_astro/*` route stays attached after a rollback; it is
+harmless, since the legacy pages never request `/_astro/`.
 
 1. **Delete the website route.** In the dashboard: Workers & Pages >
    `open-idro-directory-web` > Settings > Domains & Routes, remove
-   `idro.juherr.dev/*`. Through the API instead, with a token holding Zone,
-   Workers Routes: Edit on `juherr.dev` (and Zone: Read to look the zone up):
+   `idro.juherr.dev/*` only. Through the API instead, with a token holding
+   Zone, Workers Routes: Edit on `juherr.dev` (and Zone: Read to look the zone
+   up):
 
    ```bash
    zone_id=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
@@ -286,11 +336,11 @@ that lacks Workers Routes on All zones, Wrangler also never deletes a route
    ```
 
    Check that the route listed belongs to `open-idro-directory-web` (`script`)
-   before deleting it. Leave the API's routes alone.
+   before deleting it. Leave the API's routes and the website's
+   `idro.juherr.dev/_astro/*` alone.
 
 2. **Verify** that the legacy frontend answers again:
    `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=legacy`.
 3. **Revert the cutover commit** on `main`, so that the next `deploy-web.yml`
-   run does not attach the route again. The revert removes the website's only
-   route, which deploys nothing to the routes (see above): the route stays
-   deleted.
+   run does not attach `idro.juherr.dev/*` again. That run still posts
+   `idro.juherr.dev/_astro/*`, which is already attached, and deletes nothing.

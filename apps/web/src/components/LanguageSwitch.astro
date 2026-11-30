@@ -1,0 +1,34 @@
+---
+import { LAYOUT_CONSTANTS } from "../layout/nav.ts";
+---
+
+<div class="lang-switch" aria-label={LAYOUT_CONSTANTS.languageSwitchLabel}>
+  {
+    LAYOUT_CONSTANTS.languageButtons.map(({ lang, label }) => (
+      <button type="button" data-lang={lang}>
+        {label}
+      </button>
+    ))
+  }
+</div>
+
+<script>
+  import {
+    applyDictionary,
+    bindLanguageButtons,
+    browserEnvironment,
+    currentLanguage,
+    onLanguageChange,
+    showLanguage,
+  } from "../i18n/client.ts";
+  import type { Lang } from "../i18n/lang.ts";
+  import { layoutDictionary } from "../layout/nav.ts";
+
+  const env = browserEnvironment();
+  const showLayout = (lang: Lang) => applyDictionary(env.document, layoutDictionary(lang));
+  const lang = currentLanguage(env);
+  showLanguage(env.document, lang);
+  showLayout(lang);
+  onLanguageChange(env.document, showLayout);
+  bindLanguageButtons(env);
+</script>

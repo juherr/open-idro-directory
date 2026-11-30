@@ -1,18 +1,14 @@
 ---
-import { siteTitle as title } from "../site.ts";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { buildHead } from "../seo.ts";
+import { siteDescription, siteTitle } from "../site.ts";
+
+// French initial markup, as the legacy `index.html`; the language switch then
+// applies the stored or browser language. No canonical, hreflang, Open Graph
+// or JSON-LD: the legacy landing has none.
+const head = buildHead({ title: siteTitle, description: siteDescription });
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-  </head>
-  <body>
-    <main>
-      <h1>{title}</h1>
-      <p>The new website is being built.</p>
-    </main>
-  </body>
-</html>
+<BaseLayout lang="fr" head={head}>
+  <main></main>
+</BaseLayout>

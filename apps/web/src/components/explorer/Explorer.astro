@@ -1,0 +1,11 @@
+---
+// Placeholder of the explorer component: it renders the scope it was given
+// and nothing interactive. #142 implements the explorer behind these props.
+import { explorerScopeAttributes, type ExplorerProps } from "../../explorer/contract.ts";
+
+type Props = ExplorerProps;
+
+const { scope } = Astro.props;
+---
+
+<div data-explorer data-explorer-placeholder {...explorerScopeAttributes(scope)}></div>

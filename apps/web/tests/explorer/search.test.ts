@@ -548,4 +548,43 @@ describe("role enrichment", () => {
     await flush();
     expect(t.controller.roles().get("DE:AAA")).toEqual(["EMSP"]);
   });
+
+  it("caches a row whose party has no roles, and does not fetch it again", async () => {
+    const t = enrichedSetup();
+    t.controller.start();
+    const a = party("DE", "AAA");
+    t.parties[0]?.answer.resolve(page([a]));
+    await flush();
+    t.calls[0]?.answer.resolve(detailWith(a, []));
+    await flush();
+    expect(t.controller.roles().get("DE:AAA")).toEqual([]);
+
+    t.controller.submit(state({ q: "alpha" }));
+    t.parties[1]?.answer.resolve(page([a]));
+    await flush();
+
+    expect(t.calls.map((call) => call.key)).toEqual(["DE:AAA"]);
+  });
+
+  it("fetches again in a later search a row whose enrichment failed", async () => {
+    const t = enrichedSetup();
+    t.controller.start();
+    const a = party("DE", "AAA");
+    t.parties[0]?.answer.resolve(page([a]));
+    await flush();
+    t.calls[0]?.answer.reject(new ApiError({ kind: "http", message: "boom" }));
+    await flush();
+    // Shown as no roles (the "—" of the legacy explorer), not as loading.
+    expect(t.controller.roles().get("DE:AAA")).toEqual([]);
+
+    t.controller.submit(state({ q: "alpha" }));
+    t.parties[1]?.answer.resolve(page([a]));
+    await flush();
+
+    expect(t.calls.map((call) => call.key)).toEqual(["DE:AAA", "DE:AAA"]);
+    t.calls[1]?.answer.resolve(detailWith(a, ["CPO"]));
+    await flush();
+    expect(t.controller.roles().get("DE:AAA")).toEqual(["CPO"]);
+    expect(t.rolesSeen.at(-1)?.get("DE:AAA")).toEqual(["CPO"]);
+  });
 });

@@ -107,6 +107,8 @@ export function freshData<T>(result: ApiResult<T>): T {
 export function createSearchController(seams: SearchSeams): SearchController {
   const { api, scope, url, onView, enrichment } = seams;
   const roleCache = new Map<string, readonly string[]>();
+  // The rows whose last role fetch failed, cached as `[]` until refetched.
+  const failedRoles = new Set<string>();
   let view: SearchView = {
     state: { q: "", country: "", role: "", status: "" },
     apiPath: "",
@@ -163,25 +165,31 @@ export function createSearchController(seams: SearchSeams): SearchController {
 
   // Commits nothing until every row is in, and nothing at all for a
   // superseded query: an aborted row stays uncached and is fetched again.
+  // A failed row is cached as `[]`, shown as no roles rather than loading,
+  // and kept in `failedRoles` so that a later search fetches it again.
   async function enrichRoles(current: number, items: readonly Party[]) {
     if (!enrichment) return;
-    const missing = items.filter((item) => !roleCache.has(item.key));
+    const missing = items.filter((item) => !roleCache.has(item.key) || failedRoles.has(item.key));
     if (!missing.length) return;
     const { signal } = controller;
     const found = await Promise.all(
-      missing.map(async (item): Promise<[string, readonly string[]]> => {
+      missing.map(async (item): Promise<[string, readonly string[] | null]> => {
         try {
           const data = freshData(
             await enrichment.api.party(item.countryCode, item.partyId, { signal }),
           );
           return [item.key, [...new Set(data.roles.map((role) => role.role))]];
         } catch {
-          return [item.key, []];
+          return [item.key, null];
         }
       }),
     );
     if (current !== generation) return;
-    for (const [key, roles] of found) roleCache.set(key, roles);
+    for (const [key, roles] of found) {
+      if (roles) failedRoles.delete(key);
+      else failedRoles.add(key);
+      roleCache.set(key, roles ?? []);
+    }
     enrichment.onRoles(roleCache);
   }
 

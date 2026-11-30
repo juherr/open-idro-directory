@@ -104,6 +104,14 @@ CI runs the `legacy` target in the `e2e` job and the `astro` target in the
 HTML report and the traces as the `playwright-report` or
 `playwright-report-astro` artifact.
 
+`bun run web:e2e:transition` runs the deployment-transition scenarios of
+`tests/e2e/transition/` apart from the suite (CI job `e2e-transition`): one
+proxy origin on `E2E_TRANSITION_PORT` (8790, servers on the next three ports)
+routes each request to `apps/api` or to one of two builds of `apps/web`
+following `tests/operations/route-table.ts`, and a returning browser crosses
+the cutover, its rollback and a website deploy. It writes `build/e2e/transition/`
+and rebuilds `apps/web/dist`, so do not run it beside `web:e2e` in one checkout.
+
 ## Partial Source Failures
 
 A registry that cannot be fetched or parsed no longer stops the run. The failing

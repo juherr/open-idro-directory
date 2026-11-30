@@ -90,6 +90,7 @@ Hono middleware adds to every Hono response: CORS `origin: *`, methods
 | `/api/v1/health`                      | `public, max-age=60`                                 | none                                     | yes                 | no                 |
 | Other `/api/v1/*` successes           | `public, max-age=3600, stale-while-revalidate=86400` | dataset validator + URL                  | yes                 | on `If-None-Match` |
 | `/countries/{lc}/` success            | `public, max-age=3600, stale-while-revalidate=86400` | validator + `COUNTRY_PAGE_VERSION` + URL | yes                 | on `If-None-Match` |
+| `/countries/{lc}/` success, apps/web  | `public, max-age=0, must-revalidate` (#143)          | API ETag + deploy id + version + URL     | yes                 | on `If-None-Match` |
 | `/countries/*` `301`                  | not set                                              | none                                     | no                  | no                 |
 | Any Hono error (JSON or country HTML) | `no-store`                                           | removed                                  | not guaranteed      | never              |
 | `/docs`, `/openapi.json`              | not set                                              | none                                     | no                  | no                 |

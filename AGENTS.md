@@ -34,6 +34,8 @@ Use Bun as the package manager.
 - `bun run web:dev`: run the website with `astro dev`, with this checkout's API as an auxiliary Worker in the same process, on the local D1 state of `api:dev` (load it with `api:migrate:local` and `api:import:local` first). Do not start `api:dev` or another `wrangler dev` next to it to serve the `API` binding: the machine-wide dev registry can bind it to another checkout's API.
 - `bun run web:build` / `bun run web:test` / `bun run web:typecheck`: build the website, run its tests, and type-check it (`astro sync && tsc`).
 - `bun run web:e2e`: run the Playwright browser suite (`tests/e2e/`, Chromium, under Node) on two targets served on one fixture D1: the projects `legacy` (apps/api, port `E2E_LEGACY_PORT`, 8788) and `astro` (apps/web built, port `E2E_ASTRO_PORT`, 8789). `E2E_TARGETS=legacy` or `astro` starts one target only (`--project` alone still starts both servers); see `docs/operations.md`.
+- `bun run web:e2e:transition`: run the deployment-transition scenarios (`tests/e2e/transition/`: cutover, rollback, website deploy) through one proxy origin on ports 8790-8793 (`E2E_TRANSITION_PORT`); it rebuilds `apps/web/dist`, so never beside `web:e2e` in one checkout.
+- `bun run ops:deploy-transition -- --base-url <origin> --record <file>` before a website deploy, then `--verify <file>` after it: check that returning browsers get revalidated HTML and every referenced `/_astro/*` asset.
 
 The Irish `ie-tii` connector parses a PDF register and requires `pdftotext`
 from Poppler (`brew install poppler` on macOS, `apt-get install poppler-utils`

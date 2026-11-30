@@ -60,3 +60,15 @@ derived from the dataset release, its checksum and a page version, so neither a
 new release nor a markup-only deploy is answered with a stale `304`. Every error, an HTML page or a JSON body,
 carries `Cache-Control: no-store` and no ETag, so it is neither cached nor
 revalidated into a `304`.
+
+The website in `apps/web` caches its HTML differently: every page it renders,
+the country pages included, carries `Cache-Control: public, max-age=0,
+must-revalidate` (`HTML_CACHE_CONTROL` in `apps/web/src/country/cache.ts`), the
+Workers static assets default its prerendered pages already get. A browser
+therefore revalidates the page on every use and never keeps HTML that points at
+`/_astro/*` scripts a later deploy removed. The country page ETag also covers
+the web Worker deployment id, so a page from an earlier deploy is answered with
+a `200`. The hashed `/_astro/*` assets are `public, max-age=31536000,
+immutable` through `apps/web/public/_headers`, which must never match an HTML
+path. Errors stay `no-store` without an ETag. The API's own caching above does
+not change; see [ADR 0001](decisions/0001-astro-web-frontend.md), § Cache.

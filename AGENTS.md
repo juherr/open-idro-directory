@@ -47,7 +47,7 @@ Run `bunx vp check --fix` or `bun run format` before committing when formatting 
 
 Before changing caching in `apps/api`, read the caching part of `docs/api-architecture.md`: handlers run before any cache header so an error is never cached or answered `304`, errors carry `Cache-Control: no-store` and no ETag, ETags cover the release id and the dataset checksum (`datasetValidator`), and a country-page markup change bumps `COUNTRY_PAGE_VERSION` in `apps/api/src/http/app.ts`.
 
-In `apps/web`, logic lives in `.ts` modules, typed and unit-tested; `.astro` files hold markup and thin wiring only. `web:typecheck` does not type-check `.astro` files: `astro check` refuses TypeScript 7 (follow-up #146).
+In `apps/web`, logic lives in `.ts` modules, typed and unit-tested; `.astro` files hold markup and thin wiring only. `web:typecheck` does not type-check `.astro` files: `astro check` refuses TypeScript 7 (follow-up #146). Do not import Astro's virtual modules (`astro:middleware`, `astro:*`) from type-checked `.ts` files: CI runs `vp check` on a fresh checkout, before `astro sync` generates `.astro/`, so their types are missing there; import types from the `astro` package instead (for example `MiddlewareHandler`).
 
 ## Testing Guidelines
 

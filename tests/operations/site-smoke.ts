@@ -1,0 +1,333 @@
+// Read-only smoke test of a deployed site: which frontend answers the pages,
+// and that the API paths are served by the API Worker. It runs on production
+// data, so it checks shapes and headers, never record counts.
+//
+//   bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy]
+//
+// `--expect=legacy`: the pages come from apps/api (before the cutover, or
+// after a rollback). `--expect=astro`: they come from apps/web.
+// `--allow-proxy`: the API paths may go through the web Worker's proxy, as on
+// workers.dev; without it, a response carrying the proxy marker fails.
+// Exits 0 when every check passes, 1 when one fails, 2 on a usage error.
+
+export type Frontend = "astro" | "legacy";
+
+export interface SmokeOptions {
+  readonly baseUrl: string;
+  readonly expect: Frontend;
+  readonly allowProxy: boolean;
+}
+
+/** What a check sees of a response, fetched without following redirects. */
+export interface Snapshot {
+  readonly status: number;
+  readonly headers: Headers;
+  readonly body: string;
+}
+
+export interface SmokeCheck {
+  readonly method: "GET" | "POST";
+  readonly path: string;
+  /** The problems found in the response; empty when the check passes. */
+  readonly evaluate: (response: Snapshot) => string[];
+}
+
+export interface SmokeResult {
+  readonly method: string;
+  readonly path: string;
+  readonly status: number | undefined;
+  readonly problems: readonly string[];
+}
+
+/** `PROXY_MARKER_HEADER` and its value, from apps/web/src/proxy/api-proxy.ts. */
+export const PROXY_MARKER_HEADER = "X-Open-Idro-Proxy";
+export const PROXY_MARKER_VALUE = "web";
+
+/**
+ * `HTML_CACHE_CONTROL` of apps/web/src/country/cache.ts (decision D1 of #143):
+ * the web Worker revalidates every HTML page it renders. Not imported, since
+ * that constant lands in a parallel change; replace this copy with the import
+ * once both are merged.
+ */
+export const ASTRO_HTML_CACHE_CONTROL = "public, max-age=0, must-revalidate";
+
+/** The scripts the API keeps for cached legacy pages until #144. */
+export const LEGACY_SCRIPTS = [
+  "/shared.js",
+  "/explorer.js",
+  "/explorer-core.js",
+  "/explorer-copy.js",
+] as const;
+
+const USAGE =
+  "usage: bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy]";
+
+export class UsageError extends Error {}
+
+/** Parses the command line; both `--flag value` and `--flag=value` work. */
+export function parseArgs(argv: readonly string[]): SmokeOptions {
+  let baseUrl: string | undefined;
+  let expect: string | undefined;
+  let allowProxy = false;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index]!;
+    const [flag, inline] = arg.includes("=") ? arg.split(/=(.*)/s, 2) : [arg, undefined];
+    const value = (): string => {
+      const next = inline ?? argv[(index += 1)];
+      if (next === undefined || next === "")
+        throw new UsageError(`${flag} needs a value\n${USAGE}`);
+      return next;
+    };
+    if (flag === "--base-url") baseUrl = value();
+    else if (flag === "--expect") expect = value();
+    else if (flag === "--allow-proxy" && inline === undefined) allowProxy = true;
+    else throw new UsageError(`unknown argument ${arg}\n${USAGE}`);
+  }
+  if (baseUrl === undefined) throw new UsageError(`--base-url is required\n${USAGE}`);
+  if (expect !== "astro" && expect !== "legacy") {
+    throw new UsageError(`--expect must be astro or legacy\n${USAGE}`);
+  }
+  let origin: string;
+  try {
+    origin = new URL(baseUrl).origin;
+  } catch {
+    throw new UsageError(`--base-url is not a URL: ${baseUrl}\n${USAGE}`);
+  }
+  return { baseUrl: origin, expect, allowProxy };
+}
+
+function expectStatus(response: Snapshot, status: number): string[] {
+  return response.status === status ? [] : [`status ${response.status}, expected ${status}`];
+}
+
+function expectContentType(response: Snapshot, fragment: string): string[] {
+  const type = response.headers.get("Content-Type") ?? "";
+  return type.includes(fragment) ? [] : [`Content-Type "${type}", expected ${fragment}`];
+}
+
+/** Which frontend rendered an HTML page: Astro links `/_astro/`, the legacy pages `/shared.js`. */
+export function detectFrontend(html: string): Frontend | undefined {
+  if (html.includes("/_astro/")) return "astro";
+  if (html.includes("/shared.js")) return "legacy";
+  return undefined;
+}
+
+function expectFrontend(response: Snapshot, expected: Frontend): string[] {
+  const found = detectFrontend(response.body);
+  if (found === expected) return [];
+  return [`rendered by ${found ?? "an unknown frontend"}, expected ${expected}`];
+}
+
+function htmlPage(options: SmokeOptions, path: string, extra?: (r: Snapshot) => string[]) {
+  return {
+    method: "GET",
+    path,
+    evaluate: (response: Snapshot) => {
+      const problems = expectStatus(response, 200);
+      if (problems.length > 0) return problems;
+      return [
+        ...expectContentType(response, "text/html"),
+        ...expectFrontend(response, options.expect),
+        ...(extra?.(response) ?? []),
+      ];
+    },
+  } satisfies SmokeCheck;
+}
+
+function staticFile(path: string, contentType: string): SmokeCheck {
+  return {
+    method: "GET",
+    path,
+    evaluate: (response) => {
+      const problems = expectStatus(response, 200);
+      return problems.length > 0 ? problems : expectContentType(response, contentType);
+    },
+  };
+}
+
+function proxyProblems(response: Snapshot, options: SmokeOptions): string[] {
+  const marker = response.headers.get(PROXY_MARKER_HEADER);
+  if (marker === null || options.allowProxy) return [];
+  return [`went through the web Worker (${PROXY_MARKER_HEADER}: ${marker})`];
+}
+
+function parseJson(body: string): unknown {
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/** `body.data`, or undefined when the body is not an API envelope. */
+function dataOf(body: string): Record<string, unknown> | undefined {
+  const json = parseJson(body);
+  if (typeof json !== "object" || json === null || !("data" in json)) return undefined;
+  const data = json.data;
+  return typeof data === "object" && data !== null ? (data as Record<string, unknown>) : undefined;
+}
+
+function apiPath(
+  options: SmokeOptions,
+  path: string,
+  contentType: string,
+  shape?: (body: string) => string[],
+): SmokeCheck {
+  return {
+    method: "GET",
+    path,
+    evaluate: (response) => {
+      const problems = expectStatus(response, 200);
+      if (problems.length > 0) return [...problems, ...proxyProblems(response, options)];
+      return [
+        ...expectContentType(response, contentType),
+        ...proxyProblems(response, options),
+        ...(shape?.(response.body) ?? []),
+      ];
+    },
+  };
+}
+
+function items(body: string, { atMost }: { atMost?: number } = {}): string[] {
+  const list = dataOf(body)?.items;
+  if (!Array.isArray(list)) return ["body has no data.items array"];
+  if (list.length === 0) return ["data.items is empty"];
+  if (atMost !== undefined && list.length > atMost) {
+    return [`data.items has ${list.length} entries, expected at most ${atMost}`];
+  }
+  return [];
+}
+
+/** Every check, in report order, for the frontend the run expects. */
+export function smokeChecks(options: SmokeOptions): SmokeCheck[] {
+  const countryCacheControl = (response: Snapshot): string[] => {
+    if (options.expect !== "astro") return [];
+    const value = response.headers.get("Cache-Control");
+    return value === ASTRO_HTML_CACHE_CONTROL
+      ? []
+      : [`Cache-Control "${value ?? ""}", expected "${ASTRO_HTML_CACHE_CONTROL}"`];
+  };
+  return [
+    htmlPage(options, "/"),
+    htmlPage(options, "/explore/"),
+    htmlPage(options, "/countries/fr/", countryCacheControl),
+    {
+      method: "GET",
+      path: "/countries/FR",
+      evaluate: (response) => {
+        const problems = expectStatus(response, 301);
+        const location = response.headers.get("Location");
+        const target = location === null ? undefined : new URL(location, options.baseUrl);
+        if (target?.origin !== options.baseUrl || target.pathname !== "/countries/fr/") {
+          problems.push(`Location "${location ?? ""}", expected /countries/fr/ on this origin`);
+        }
+        return problems;
+      },
+    },
+    {
+      method: "GET",
+      path: "/countries/zz/",
+      evaluate: (response) => {
+        const problems = expectStatus(response, 404);
+        const cacheControl = response.headers.get("Cache-Control") ?? "";
+        if (!cacheControl.includes("no-store")) {
+          problems.push(`Cache-Control "${cacheControl}", expected no-store`);
+        }
+        if (response.headers.has("ETag")) problems.push("an error response carries an ETag");
+        return problems;
+      },
+    },
+    staticFile("/styles.css", "text/css"),
+    staticFile("/assets/logo.png", "image/png"),
+    staticFile("/robots.txt", "text/plain"),
+    ...LEGACY_SCRIPTS.map((path) => staticFile(path, "javascript")),
+    apiPath(options, "/api/v1/health", "application/json", (body) =>
+      dataOf(body)?.status === "ok" ? [] : ['body has no data.status "ok"'],
+    ),
+    apiPath(options, "/api/v1/sources", "application/json", (body) => items(body)),
+    apiPath(options, "/api/v1/parties?limit=1", "application/json", (body) =>
+      items(body, { atMost: 1 }),
+    ),
+    apiPath(options, "/docs", "text/html"),
+    apiPath(options, "/openapi.json", "application/json", (body) =>
+      typeof (parseJson(body) as { openapi?: unknown } | undefined)?.openapi === "string"
+        ? []
+        : ["body has no openapi version"],
+    ),
+    {
+      method: "POST",
+      path: "/api/v1/parties",
+      evaluate: (response) => [
+        ...(response.status === 404 || response.status === 405
+          ? []
+          : [`status ${response.status}, expected 404 or 405`]),
+        ...proxyProblems(response, options),
+      ],
+    },
+  ];
+}
+
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+/** Runs every check against the site; a network error is a failed check. */
+export async function runSmoke(
+  options: SmokeOptions,
+  fetcher: Fetch = fetch,
+): Promise<SmokeResult[]> {
+  return Promise.all(
+    smokeChecks(options).map(async (check): Promise<SmokeResult> => {
+      try {
+        const response = await fetcher(`${options.baseUrl}${check.path}`, {
+          method: check.method,
+          redirect: "manual",
+          headers: { "User-Agent": "open-idro-directory-site-smoke" },
+        });
+        const snapshot = {
+          status: response.status,
+          headers: response.headers,
+          body: await response.text(),
+        };
+        return { ...check, status: response.status, problems: check.evaluate(snapshot) };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return { ...check, status: undefined, problems: [`request failed: ${message}`] };
+      }
+    }),
+  );
+}
+
+/** A line per check, the problems under the failed ones, and a summary line. */
+export function formatReport(options: SmokeOptions, results: readonly SmokeResult[]): string {
+  const failed = results.filter((result) => result.problems.length > 0);
+  const lines = [
+    `Site smoke on ${options.baseUrl}, expecting ${options.expect}` +
+      (options.allowProxy ? " (API proxy allowed)" : ""),
+  ];
+  for (const result of results) {
+    const verdict = result.problems.length === 0 ? "PASS" : "FAIL";
+    lines.push(`${verdict} ${result.method} ${result.path} -> ${result.status ?? "no response"}`);
+    for (const problem of result.problems) lines.push(`     - ${problem}`);
+  }
+  lines.push(
+    failed.length === 0
+      ? `All ${results.length} checks passed.`
+      : `${failed.length} of ${results.length} checks failed.`,
+  );
+  return lines.join("\n");
+}
+
+async function main(): Promise<number> {
+  let options: SmokeOptions;
+  try {
+    options = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    if (!(error instanceof UsageError)) throw error;
+    console.error(error.message);
+    return 2;
+  }
+  const results = await runSmoke(options);
+  console.log(formatReport(options, results));
+  return results.every((result) => result.problems.length === 0) ? 0 : 1;
+}
+
+if (import.meta.main) process.exitCode = await main();

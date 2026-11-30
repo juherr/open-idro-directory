@@ -151,6 +151,15 @@ Country page head (`src/http/pages/country-page.ts:113-125`):
 | Country page search URL | keeps `lang=fr`, `q`, `role`, `status`; drops other parameters at load                         | `public/explorer-core.js:105-115`, `public/explorer.js:64-72`                      |
 | Links to country pages  | add `?lang=fr` when the current page is French                                                 | `public/landing.js:273-276`, `public/explorer-core.js:19-43`                       |
 
+In `apps/web`, the language rules live in `src/i18n/lang.ts` and the strings
+shared by several pages in `src/i18n/shared.ts`; a page's own strings live in
+its `copy.ts`. Unlike `shared.js`, a stored `oid-lang` other than `en` or `fr`
+counts as unset. `apps/web/tests/i18n/legacy-parity.test.ts` checks that
+`shared.ts` keeps the legacy wording; it goes with the legacy pages in #144.
+In the legacy pages, `apps/api/tests/search-copy-parity.test.ts` keeps the
+country page search (`COUNTRY_PAGE_COPY.search`) worded like `EXPLORER_COPY`
+(`public/explorer-copy.js`).
+
 ## API endpoints consumed per page
 
 | Page                | Endpoint                                                             | Client method (`createDirectoryApi`) | Source                                                    |

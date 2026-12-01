@@ -55,3 +55,4 @@ export {
   type SourceDefinition,
   type SourceDescriptor,
 } from "../../../src/domain/source-definition.js";
+export type { ReleaseStats } from "./release-stats.js";

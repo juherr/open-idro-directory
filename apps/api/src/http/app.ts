@@ -1,14 +1,16 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
+import type { ReleaseStats } from "@open-idro-directory/registry-model";
 import {
+  aggregatedReleaseStats,
   conflictPayload,
-  countMap,
   countrySummaryPayload,
   datasetPayload,
   listPayload,
   observationPayload,
   partyPayload,
   sourcePayload,
+  statsPayload,
 } from "../application/mappers.js";
 import {
   API_PREFIX,
@@ -225,22 +227,13 @@ export function createApp() {
 
   app.get(`${API_PREFIX}/stats`, async (c) =>
     withDataset(c, CACHE_CONTROL.default, async ({ repo, release }) => {
-      const stats = await repo.stats(release.id);
-      return {
-        totalParties: stats.totals?.parties ?? 0,
-        totalPartyRoles: stats.totals?.partyRoles ?? 0,
-        totalObservations: stats.totals?.observations ?? 0,
-        totalConflicts: stats.totals?.conflicts ?? 0,
-        countsByCountry: countMap(stats.identifierCountries),
-        countsByIdentifierCountry: countMap(stats.identifierCountries),
-        countsByPartyCountry: countMap(stats.countries),
-        countsByRole: countMap(stats.roles),
-        countsByStatus: countMap(stats.statuses),
-        countsByAuthorityLevel: countMap(stats.authorityLevels),
-        countsBySource: countMap(stats.sources),
-        conflictCounts: countMap(stats.conflicts),
-        datasetTimestamp: release.generated_at,
-      };
+      // The import stores the statistics on the release row (#174): the
+      // aggregations read the whole release, about 60k D1 rows a call, and
+      // only serve a release imported before migration 0008.
+      const stats = release.stats_json
+        ? (JSON.parse(release.stats_json) as ReleaseStats)
+        : aggregatedReleaseStats(await repo.stats(release.id));
+      return statsPayload(stats, release);
     }),
   );
 

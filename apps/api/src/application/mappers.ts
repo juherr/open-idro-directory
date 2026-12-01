@@ -8,6 +8,7 @@ import type {
   PartyRow,
   SourceRow,
 } from "../infrastructure/d1/types.js";
+import type { ReleaseStats } from "@open-idro-directory/registry-model";
 
 export function datasetPayload(release: DatasetRelease) {
   return {
@@ -141,6 +142,58 @@ export function sourcePayload(row: SourceRow) {
       checksum: row.source_checksum,
     },
     disclaimer: SOURCE_DISCLAIMER,
+  };
+}
+
+/** The release-wide aggregations of `RegistryRepository.stats`. */
+export interface AggregatedStats {
+  countries: CountRow[];
+  identifierCountries: CountRow[];
+  roles: CountRow[];
+  statuses: CountRow[];
+  authorityLevels: CountRow[];
+  sources: CountRow[];
+  conflicts: CountRow[];
+  totals: { parties: number; partyRoles: number; observations: number; conflicts: number } | null;
+}
+
+/** The statistics of a release imported before they were stored with it. */
+export function aggregatedReleaseStats(stats: AggregatedStats): ReleaseStats {
+  return {
+    totalParties: stats.totals?.parties ?? 0,
+    totalPartyRoles: stats.totals?.partyRoles ?? 0,
+    totalObservations: stats.totals?.observations ?? 0,
+    totalConflicts: stats.totals?.conflicts ?? 0,
+    countsByCountry: countMap(stats.identifierCountries),
+    countsByIdentifierCountry: countMap(stats.identifierCountries),
+    countsByPartyCountry: countMap(stats.countries),
+    countsByRole: countMap(stats.roles),
+    countsByStatus: countMap(stats.statuses),
+    countsByAuthorityLevel: countMap(stats.authorityLevels),
+    countsBySource: countMap(stats.sources),
+    conflictCounts: countMap(stats.conflicts),
+  };
+}
+
+/**
+ * The `/stats` payload. Fields are listed one by one so the response keeps its
+ * order whichever way the stored copy was serialized.
+ */
+export function statsPayload(stats: ReleaseStats, release: DatasetRelease) {
+  return {
+    totalParties: stats.totalParties,
+    totalPartyRoles: stats.totalPartyRoles,
+    totalObservations: stats.totalObservations,
+    totalConflicts: stats.totalConflicts,
+    countsByCountry: stats.countsByCountry,
+    countsByIdentifierCountry: stats.countsByIdentifierCountry,
+    countsByPartyCountry: stats.countsByPartyCountry,
+    countsByRole: stats.countsByRole,
+    countsByStatus: stats.countsByStatus,
+    countsByAuthorityLevel: stats.countsByAuthorityLevel,
+    countsBySource: stats.countsBySource,
+    conflictCounts: stats.conflictCounts,
+    datasetTimestamp: release.generated_at,
   };
 }
 

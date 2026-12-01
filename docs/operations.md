@@ -325,9 +325,12 @@ deploy) are tracked in #168.
 ### Rollback
 
 Since #144 there is no other frontend to fall back to: the API Worker no
-longer serves pages. A rollback puts an older build of the website, of the
-API or of both back in place, as described in "Rolling back code" below.
-Never roll back by deleting the website's `idro.juherr.dev/*` route.
+longer serves pages. A rollback puts an older version of the website, of the
+API or of both back in place: without a deploy or a D1 import ("Rolling back
+a version without a deploy" below), or by deploying an older commit
+("Rolling back code"). Never roll back by deleting the website's
+`idro.juherr.dev/*` route alone; the legacy frontend comes back only with the
+API version that still holds it, as described in the first of those sections.
 
 **A detached website route is an outage.** Without `idro.juherr.dev/*`, every
 page request falls through to the API's Custom Domain, which answers
@@ -368,6 +371,24 @@ then they still reach the API, which answers them with a JSON 404
 `ROUTE_NOT_FOUND`. Deploying an API build older than #144 attaches them
 again.
 
+The repository checks the routes of both `wrangler.jsonc` files, not the
+routes attached in Cloudflare, so check those after the deletion:
+
+- The zone's route list holds exactly the five routes of
+  `tests/operations/route-table.ts`, each on its Worker:
+
+  ```bash
+  curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+    "https://api.cloudflare.com/client/v4/zones/$zone_id/workers/routes" \
+    | jq -r '.result[] | select(.pattern | startswith("idro.juherr.dev")) | "\(.pattern) \(.script)"' | sort
+  ```
+
+- Without a token, from the answers: `curl -si https://idro.juherr.dev/shared.js`
+  is the website's HTML 404 (`Content-Type: text/html`) once the route is
+  gone, where the API answered a JSON 404 `ROUTE_NOT_FOUND`. Repeat it for the
+  other three scripts, then run the site smoke test
+  (`--expect=astro`).
+
 ### Rolling back code
 
 Each deploy tags the Worker version with its commit, and the next run of
@@ -390,6 +411,41 @@ the `allow_older` input. For the API, an older commit also re-runs its D1
 migrations and imports its dataset. A rollback in the Cloudflare dashboard or
 a manual `wrangler deploy` needs no flag, but the next run then compares
 against what Cloudflare serves.
+
+### Rolling back a version without a deploy
+
+`wrangler rollback` puts an earlier version of a Worker back at 100% of its
+traffic, without a build, a migration or a D1 import: Cloudflare,
+[Rollbacks](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/):
+"Resources connected to your Worker will not be changed during a rollback."
+It is the fastest way back, and the only one that does not re-import the
+dataset into D1. Every deploy tags its version with its commit, so list the
+versions and pick the one tagged with the commit to restore:
+
+```bash
+cd apps/api   # or apps/web
+bunx wrangler versions list
+bunx wrangler rollback <version id> --message "<reason>"
+```
+
+- The version runs against today's D1 schema: roll back only to a version that
+  still reads it. Migrations add, so a version from before a migration usually
+  does, but check the migrations between the two commits.
+- Routes stay as they are: a rollback changes the code that answers them,
+  not the routes themselves.
+- Cloudflare keeps the 100 most recent versions; a version older than 30 days
+  may be deleted and can no longer be restored.
+- The deploy guard reads the version's commit tag, so the next workflow run
+  of a newer commit deploys as usual.
+
+The last versions that served the legacy frontend carry the commit
+`77275a919aeba3111aa7bdace7728215fba926f5` (#173). To bring the legacy
+frontend back in an emergency, roll `open-idro-directory-api` back to its
+version with that tag, then delete the website's `idro.juherr.dev/*` route
+("Deleting a route"): every page falls through to the API's Custom Domain,
+which serves the legacy pages and their scripts again. Revert the commits of
+#144 on `main` before the next deploy, or it ships the API without its
+frontend again; the next website deploy attaches `idro.juherr.dev/*` again.
 
 ### When the deploy guard refuses or fails
 

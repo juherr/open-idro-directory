@@ -338,8 +338,12 @@ page request falls through to the API's Custom Domain, which answers
 `ROUTE_NOT_FOUND`. If the route was deleted, attach it again on
 `open-idro-directory-web` in the dashboard (Workers & Pages >
 `open-idro-directory-web` > Settings > Domains & Routes), or dispatch
-`deploy-web.yml` by hand: a manual dispatch always deploys, and the deploy
-adds every route of `apps/web/wrangler.jsonc` that is missing. Then check
+`deploy-web.yml` by hand on `main`. A manual dispatch deploys the deployed
+commit or a newer one; an older commit is skipped with a `Skipped:` notice
+and the run still passes, and the guard refuses to deploy when it cannot read
+or verify the deployed commit ("When the deploy guard refuses or fails"
+below). The deploy adds every route of `apps/web/wrangler.jsonc` that is
+missing. Then check
 `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=astro`.
 
 ### Deleting a route

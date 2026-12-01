@@ -8,12 +8,12 @@ const ROOT = resolve(import.meta.dirname, "../..");
 
 describe("productionFrontend", () => {
   it("is legacy while the web configuration lacks idro.juherr.dev/*", () => {
-    expect(productionFrontend(readWebRoutes(ROOT))).toBe("legacy");
     expect(productionFrontend(undefined)).toBe("legacy");
     expect(productionFrontend([])).toBe("legacy");
   });
 
   it("is astro once the cutover adds idro.juherr.dev/* to the web configuration", () => {
+    expect(productionFrontend(readWebRoutes(ROOT))).toBe("astro");
     expect(productionFrontend([{ pattern: "idro.juherr.dev/*", zone_name: "juherr.dev" }])).toBe(
       "astro",
     );

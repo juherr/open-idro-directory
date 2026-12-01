@@ -5,13 +5,15 @@
   // The preview stays on workers.dev: with a route, Wrangler would otherwise
   // turn it off.
   "workers_dev": true,
-  // Before the cutover the website holds only its hashed assets on the
-  // production host, which the legacy pages never request; the cutover change
-  // of #143 adds `idro.juherr.dev/*`. Every route must match a web-owned entry
-  // of `tests/operations/route-table.ts` (checked by wrangler-routes.test.ts).
-  // A deploy adds routes and never removes one: a rollback deletes
-  // `idro.juherr.dev/*` explicitly (docs/operations.md).
-  "routes": [{ "pattern": "idro.juherr.dev/_astro/*", "zone_name": "juherr.dev" }],
+  // The website serves the production host (cutover of #143) except the API's
+  // more specific routes; `_astro/*` holds its hashed assets. Every route must
+  // match a web-owned entry of `tests/operations/route-table.ts` (checked by
+  // wrangler-routes.test.ts). A deploy adds routes and never removes one: a
+  // rollback deletes `idro.juherr.dev/*` explicitly (docs/operations.md).
+  "routes": [
+    { "pattern": "idro.juherr.dev/_astro/*", "zone_name": "juherr.dev" },
+    { "pattern": "idro.juherr.dev/*", "zone_name": "juherr.dev" },
+  ],
   "services": [
     {
       "binding": "API",

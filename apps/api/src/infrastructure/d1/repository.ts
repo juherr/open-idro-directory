@@ -290,11 +290,14 @@ export class RegistryRepository {
          GROUP BY consolidated_status ORDER BY consolidated_status`,
         [releaseId, countryCode],
       ),
+      // CROSS JOIN keeps the country's parties as the outer loop: left to
+      // itself, SQLite reads every role of the release to skip a sort (#174).
       this.all<{ key: string; count: number }>(
         `SELECT pr.role AS key, COUNT(*) AS count
-         FROM party_roles pr
-         JOIN parties p ON p.key = pr.party_key AND p.dataset_release_id = pr.dataset_release_id
-         WHERE pr.dataset_release_id = ? AND p.country_code = ?
+         FROM parties p
+         CROSS JOIN party_roles pr
+           ON pr.party_key = p.key AND pr.dataset_release_id = p.dataset_release_id
+         WHERE p.dataset_release_id = ? AND p.country_code = ?
          GROUP BY pr.role ORDER BY pr.role`,
         [releaseId, countryCode],
       ),

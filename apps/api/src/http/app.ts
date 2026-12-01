@@ -25,10 +25,8 @@ import { ifNoneMatchMatches, makeEtag } from "../domain/etag.js";
 import { parseEmobilityIdentifierInput } from "../domain/identifier.js";
 import { RegistryRepository } from "../infrastructure/d1/repository.js";
 import { openApiDocument } from "../openapi/document.js";
-import { COUNTRY_PAGE_PREFIX, isCountryPagePath, resolveCountryPage } from "./country-route.js";
 import { docsHtml } from "./docs.js";
 import { ApiError, errorResponse } from "./errors.js";
-import { pageLanguage, renderCountryPage, renderErrorPage } from "./pages/country-page.js";
 import {
   conflictQuerySchema,
   parseCountryCode,
@@ -244,37 +242,6 @@ export function createApp() {
     }),
   );
 
-  const countryPage = async (c: ApiContext) => {
-    const url = new URL(c.req.url);
-    const route = resolveCountryPage(url);
-    if (route.kind === "redirect") return c.redirect(route.location, 301);
-    if (route.kind === "conflict") {
-      throw new ApiError(
-        400,
-        "CONFLICTING_COUNTRY",
-        "The country query parameter names another country than the page path.",
-      );
-    }
-    if (route.kind === "not-found") throw routeNotFound();
-
-    const repo = new RegistryRepository(c.env.REGISTRY_DB);
-    const release = await activeRelease(repo);
-    // Loaded before any cache header is set, so a 404 is neither cached nor revalidated.
-    const summary = await loadCountrySummary(repo, release, route.countryCode);
-    c.header("X-Dataset-Release", release.id);
-    c.header("Cache-Control", CACHE_CONTROL.default);
-    // The page version keeps a markup-only deploy from being answered with a stale 304.
-    // The ETag covers the query, `lang` included, so one language never
-    // revalidates the other.
-    const etag = await makeEtag(`${datasetValidator(release)}:${COUNTRY_PAGE_VERSION}`, c.req.url);
-    c.header("ETag", etag);
-    if (ifNoneMatchMatches(c.req.header("If-None-Match"), etag)) return c.body(null, 304);
-    const lang = pageLanguage(url.searchParams.get("lang"));
-    return c.html(await renderCountryPage(summary, url.origin, lang));
-  };
-  app.get(COUNTRY_PAGE_PREFIX, countryPage);
-  app.get(`${COUNTRY_PAGE_PREFIX}/*`, countryPage);
-
   app.get(`${API_PREFIX}/resolve/:emobilityId`, async (c) =>
     withDataset(c, CACHE_CONTROL.default, async ({ repo, release }) => {
       const parsed = parseEmobilityIdentifierInput(c.req.param("emobilityId"));
@@ -321,9 +288,6 @@ export function createApp() {
   return app;
 }
 
-/** Bumped whenever the country page markup changes, so cached pages revalidate. */
-const COUNTRY_PAGE_VERSION = "4";
-
 type ApiContext = Context<{ Bindings: Env; Variables: { requestId: string } }>;
 type ActiveRelease = NonNullable<Awaited<ReturnType<RegistryRepository["activeRelease"]>>>;
 
@@ -331,14 +295,12 @@ function routeNotFound() {
   return new ApiError(404, "ROUTE_NOT_FOUND", "Route not found.");
 }
 
-/** Country pages get HTML errors; the API keeps its JSON error envelope. */
-async function respondWithError(c: ApiContext, error: ApiError, requestId: string) {
+function respondWithError(c: ApiContext, error: ApiError, requestId: string) {
   // A heuristically cached 404 would outlive a release that adds the resource.
   c.header("Cache-Control", CACHE_CONTROL.error);
   // An error raised after the success headers were set must not keep their ETag.
   c.header("ETag", undefined);
-  if (!isCountryPagePath(c.req.path)) return errorResponse(c, error, requestId);
-  return c.html(await renderErrorPage(error.status, error.message, requestId), error.status);
+  return errorResponse(c, error, requestId);
 }
 
 async function activeRelease(repo: RegistryRepository) {

@@ -1,27 +1,8 @@
-import { createApp } from "./http/app.js";
-import { isCountryPagePath } from "./http/country-route.js";
-
-interface WorkerEnv {
-  REGISTRY_DB: D1Database;
-  ASSETS: Fetcher;
-}
+import { createApp, type Env } from "./http/app.js";
 
 const app = createApp();
 
+/** The API Worker: `/api/*`, `/docs` and `/openapi.json`; any other path is a JSON 404. */
 export default {
-  fetch(request, env, executionContext) {
-    const path = new URL(request.url).pathname;
-    if (isWorkerRoute(path)) return app.fetch(request, env, executionContext);
-    return env.ASSETS.fetch(request);
-  },
-} satisfies ExportedHandler<WorkerEnv>;
-
-/** Paths answered by the Worker; every other path is a static asset. */
-function isWorkerRoute(path: string) {
-  return (
-    path.startsWith("/api/") ||
-    path === "/docs" ||
-    path === "/openapi.json" ||
-    isCountryPagePath(path)
-  );
-}
+  fetch: app.fetch,
+} satisfies ExportedHandler<Env>;

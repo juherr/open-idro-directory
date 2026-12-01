@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
-import { makeEtag } from "../src/domain/etag.js";
+import { ifNoneMatchMatches } from "../src/domain/etag.js";
 import { createApp, type Env } from "../src/http/app.js";
-import { renderCountryPage } from "../src/http/pages/country-page.js";
 import worker from "../src/index.js";
 import type { SourceRow } from "../src/infrastructure/d1/types.js";
 import { fakeD1, first, release, source, type FakeD1Options } from "./support/api-fixtures.js";
 
-// Passthrough, so a test can make the renderer fail after the success headers are set.
-vi.mock("../src/http/pages/country-page.js", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../src/http/pages/country-page.js")>();
-  return { ...original, renderCountryPage: vi.fn(original.renderCountryPage) };
+// Passthrough, so a test can fail a request right after its ETag is set.
+vi.mock("../src/domain/etag.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../src/domain/etag.js")>();
+  return { ...original, ifNoneMatchMatches: vi.fn(original.ifNoneMatchMatches) };
 });
 
 describe("Cloudflare API", () => {
@@ -343,16 +342,31 @@ describe("Cloudflare API", () => {
     });
   });
 
-  it("routes web pages to static assets without intercepting the API", async () => {
-    const root = await workerRequest("/");
-    expect(root.status).toBe(200);
-    expect(root.headers.get("content-type")).toContain("text/html");
-    await expect(root.text()).resolves.toContain("Open IDRO Directory");
+  // The website is served by apps/web (#144): outside the API, its docs and its
+  // OpenAPI document, the API Worker answers with its JSON error envelope.
+  it.each(["/", "/explore/", "/countries/fr/", "/shared.js", "/does-not-exist"])(
+    "answers %s with an uncached JSON ROUTE_NOT_FOUND",
+    async (path) => {
+      const response = await workerRequest(path);
 
-    const explore = await workerRequest("/explore/");
-    expect(explore.status).toBe(200);
-    await expect(explore.text()).resolves.toContain("Explorateur de données");
+      expect(response.status).toBe(404);
+      expect(response.headers.get("content-type")).toContain("application/json");
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("etag")).toBeNull();
+      const body = (await response.json()) as { error: { code: string; requestId: string } };
+      expect(body.error.code).toBe("ROUTE_NOT_FOUND");
+      expect(body.error.requestId).toEqual(expect.any(String));
+    },
+  );
 
+  it("still serves the API documentation through the Worker", async () => {
+    const response = await workerRequest("/docs");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/html");
+  });
+
+  it("serves the API through the Worker", async () => {
     const stats = await workerRequest("/api/v1/stats");
     expect(stats.status).toBe(200);
     const statsBody = (await stats.json()) as {
@@ -362,45 +376,7 @@ describe("Cloudflare API", () => {
     expect(statsBody.data.countsByIdentifierCountry.FR).toBe(2);
   });
 
-  it("serves a server-rendered country page on the canonical path", async () => {
-    const response = await workerRequest("/countries/fr/");
-
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toContain("text/html");
-    expect(response.headers.get("x-dataset-release")).toBe(release.id);
-    expect(response.headers.get("cache-control")).toContain("max-age=3600");
-    const page = await response.text();
-    expect(page).toContain("France");
-    expect(page).toContain("AFIREV");
-    expect(page).toContain("https://api.afirev.fr/public/prefixes");
-    expect(page).toContain('href="/explore/?country=FR"');
-    expect(page).toContain('data-fixed-country="FR"');
-    expect(page).toContain('<script type="module" src="/explorer.js"></script>');
-  });
-
-  it("revalidates country pages with an ETag distinct from the JSON summary", async () => {
-    const first = await workerRequest("/countries/fr/");
-    const etag = first.headers.get("etag");
-    expect(etag).toMatch(/^"/);
-    expect(etag).not.toBe(
-      await makeEtag(
-        `${release.id}:${release.dataset_checksum}`,
-        "https://example.test/countries/fr/",
-      ),
-    );
-
-    const revalidated = await workerRequest("/countries/fr/", {
-      headers: { "If-None-Match": etag ?? "" },
-    });
-    expect(revalidated.status).toBe(304);
-
-    const listed = await workerRequest("/countries/fr/", {
-      headers: { "If-None-Match": `"other", ${etag ?? ""}` },
-    });
-    expect(listed.status).toBe(304);
-  });
-
-  it.each(["/countries/fr/", "/api/v1/dataset", "/api/v1/sources"])(
+  it.each(["/api/v1/dataset", "/api/v1/sources"])(
     "does not revalidate %s across releases that share a dataset checksum",
     async (path) => {
       const etag = (await workerRequest(path)).headers.get("etag");
@@ -417,133 +393,17 @@ describe("Cloudflare API", () => {
     },
   );
 
-  it.each([
-    ["/countries/fr/?lang=fr", "fr"],
-    ["/countries/fr/?lang=en", "en"],
-    ["/countries/fr/", "en"],
-    ["/countries/fr/?lang=xx", "en"],
-  ])("serves %s in the %s page language", async (path, lang) => {
-    const response = await workerRequest(path);
-
-    expect(response.status).toBe(200);
-    await expect(response.text()).resolves.toContain(`<html lang="${lang}">`);
-  });
-
-  it.each([
-    [
-      "/countries/fr/?lang=fr&q=x&role=CPO&status=ACTIVE",
-      "https://example.test/countries/fr/?lang=fr",
-    ],
-    ["/countries/fr/?q=x", "https://example.test/countries/fr/"],
-    ["/countries/fr/?lang=xx", "https://example.test/countries/fr/"],
-  ])("gives %s the canonical %s, built from the path country", async (path, canonical) => {
-    const response = await workerRequest(path);
-    const page = await response.text();
-
-    expect(response.status).toBe(200);
-    expect(page).toContain(`<link rel="canonical" href="${canonical}"`);
-    expect(page).toContain(`<meta property="og:url" content="${canonical}"`);
-    expect(page).not.toMatch(/href="[^"]*[?&](q|role|status)=/);
-    const [, json] = page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) ?? [];
-    const breadcrumbs = JSON.parse(json ?? "null") as { itemListElement: { item: string }[] };
-    expect(breadcrumbs.itemListElement.at(-1)?.item).toBe(canonical);
-  });
-
-  it.each([
-    ["/countries/fr/", "/countries/fr/?lang=fr", "fr"],
-    ["/countries/fr/?lang=fr", "/countries/fr/", "en"],
-  ])("does not revalidate %s into %s", async (first, second, lang) => {
-    const etag = (await workerRequest(first)).headers.get("etag");
-    expect(etag).toMatch(/^"/);
-
-    const response = await workerRequest(second, { headers: { "If-None-Match": etag ?? "" } });
-    expect(response.status).toBe(200);
-    await expect(response.text()).resolves.toContain(`<html lang="${lang}">`);
-  });
-
-  it.each([
-    ["/countries/FR/", "/countries/fr/"],
-    ["/countries/fr", "/countries/fr/"],
-    ["/countries/fr/?country=FR&q=total", "/countries/fr/?q=total"],
-    ["/countries/FR/?lang=fr", "/countries/fr/?lang=fr"],
-  ])("redirects %s to the canonical %s", async (path, location) => {
-    const response = await workerRequest(path);
-
-    expect(response.status).toBe(301);
-    expect(response.headers.get("location")).toBe(location);
-  });
-
-  it.each(["/countries/FR/?country=DE", "/countries/fr/?country=DE&lang=fr"])(
-    "rejects a country parameter that conflicts with the path in %s",
-    async (path) => {
-      const response = await workerRequest(path);
-
-      expect(response.status).toBe(400);
-      expect(response.headers.get("content-type")).toContain("text/html");
-      expect(response.headers.get("etag")).toBeNull();
-      expect(response.headers.get("cache-control")).toBe("no-store");
-      const body = await response.text();
-      expect(body).toContain('<html lang="en">');
-      expect(body).toContain("Conflicting country");
-    },
-  );
-
-  // Error pages stay English, even when the request asks for French.
-  it.each([
-    "/countries/zz/",
-    "/countries/zz/?lang=fr",
-    "/countries/fr/extra",
-    "/countries/",
-    "/countries/fra/",
-  ])("returns an uncached HTML 404 for %s", async (path) => {
-    const response = await workerRequest(path);
-
-    expect(response.status).toBe(404);
-    expect(response.headers.get("content-type")).toContain("text/html");
-    expect(response.headers.get("etag")).toBeNull();
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    const body = await response.text();
-    expect(body).toContain('<html lang="en">');
-    expect(body).toContain("Page not found");
-  });
-
-  it("serves a country 404 page that loads no script", async () => {
-    const response = await workerRequest("/countries/zz/");
-
-    expect(response.status).toBe(404);
-    await expect(response.text()).resolves.not.toMatch(/<script\b/i);
-  });
-
-  it("returns an HTML 503 for a country page when no dataset is active", async () => {
-    const response = await workerRequest("/countries/fr/", undefined, { activeRelease: null });
-
-    expect(response.status).toBe(503);
-    expect(response.headers.get("content-type")).toContain("text/html");
-    expect(response.headers.get("cache-control")).toBe("no-store");
-  });
-
   it("drops the success ETag from an error raised after it was set", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => undefined);
-    vi.mocked(renderCountryPage).mockRejectedValueOnce(new Error("render failed"));
-    const response = await workerRequest("/countries/fr/");
+    vi.mocked(ifNoneMatchMatches).mockImplementationOnce(() => {
+      throw new Error("revalidation failed");
+    });
+    const response = await workerRequest("/api/v1/dataset");
 
     expect(response.status).toBe(500);
-    expect(response.headers.get("content-type")).toContain("text/html");
+    expect(response.headers.get("content-type")).toContain("application/json");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("etag")).toBeNull();
-  });
-
-  it("keeps the generic explorer URLs on static assets", async () => {
-    const response = await workerRequest("/explore/?country=FR&q=total");
-
-    expect(response.status).toBe(200);
-    await expect(response.text()).resolves.toContain("Explorateur de données");
-  });
-
-  it("returns the asset-layer 404 for unknown non-API routes", async () => {
-    const response = await workerRequest("/does-not-exist");
-    expect(response.status).toBe(404);
-    await expect(response.text()).resolves.toBe("Asset not found.");
   });
 });
 
@@ -557,26 +417,7 @@ function workerRequest(path: string, init?: RequestInit, options?: FakeD1Options
     new Request(`https://example.test${path}`, init) as Parameters<
       NonNullable<typeof worker.fetch>
     >[0],
-    { REGISTRY_DB: fakeD1(options), ASSETS: fakeAssets() },
+    { REGISTRY_DB: fakeD1(options) } satisfies Env,
     {} as ExecutionContext,
   );
-}
-
-function fakeAssets(): Fetcher {
-  return {
-    fetch: async (request: Request) => {
-      const path = new URL(request.url).pathname;
-      if (path === "/" || path === "/index.html") {
-        return new Response("<!doctype html><title>Open IDRO Directory</title>", {
-          headers: { "content-type": "text/html; charset=utf-8" },
-        });
-      }
-      if (path === "/explore" || path === "/explore/" || path === "/explore/index.html") {
-        return new Response("<!doctype html><title>Explorateur de données</title>", {
-          headers: { "content-type": "text/html; charset=utf-8" },
-        });
-      }
-      return new Response("Asset not found.", { status: 404 });
-    },
-  } as Fetcher;
 }

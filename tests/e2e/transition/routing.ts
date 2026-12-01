@@ -13,7 +13,7 @@ export interface TransitionState {
 
 /** The local server that answers `path`. */
 export function upstreamFor(path: string, { build }: TransitionState): Upstream {
-  return routeOwner(path, "astro") === "api" ? "api" : `astro-${build}`;
+  return routeOwner(path) === "api" ? "api" : `astro-${build}`;
 }
 
 export type TransitionPorts = Record<"proxy" | Upstream, number>;

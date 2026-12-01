@@ -1,61 +1,36 @@
 import { describe, expect, it } from "vitest";
-import {
-  LEGACY_TRANSITION_SCRIPTS,
-  PRODUCTION_HOST,
-  PRODUCTION_ROUTES,
-  routeOwner,
-} from "./route-table.js";
+import { PRODUCTION_HOST, PRODUCTION_ROUTES, routeOwner } from "./route-table.js";
 
 describe("routeOwner", () => {
-  it("gives the host to the API before the cutover, except the website's hashed assets", () => {
-    for (const path of [
-      "/",
-      "/explore/",
-      "/countries/fr/",
-      "/api/v1/health",
-      "/docs",
-      "/shared.js",
-      "/styles.css",
-      "/_astro",
-      "/_astrox.js",
-    ]) {
-      expect(routeOwner(path, "legacy")).toBe("api");
-    }
+  it("gives /_astro/* to the web Worker", () => {
+    expect(routeOwner("/_astro/a.js")).toBe("web");
+    expect(routeOwner("/_astro/page.B1x2.css?v=1")).toBe("web");
   });
 
-  it("gives /_astro/* to the web Worker in both phases", () => {
-    for (const phase of ["legacy", "astro"] as const) {
-      expect(routeOwner("/_astro/a.js", phase)).toBe("web");
-      expect(routeOwner("/_astro/page.B1x2.css?v=1", phase)).toBe("web");
-    }
-  });
-
-  it("keeps the API, its docs and its OpenAPI document on the API after the cutover", () => {
+  it("keeps the API, its docs and its OpenAPI document on the API", () => {
     for (const path of ["/api/v1/health", "/api/v1/parties", "/api/", "/docs", "/openapi.json"]) {
-      expect(routeOwner(path, "astro")).toBe("api");
+      expect(routeOwner(path)).toBe("api");
     }
   });
 
-  it("keeps the legacy scripts on the API after the cutover", () => {
-    for (const script of LEGACY_TRANSITION_SCRIPTS) {
-      expect(routeOwner(script, "astro")).toBe("api");
-    }
-  });
-
-  it("gives every other path to the web Worker after the cutover", () => {
+  // The legacy scripts left the API Worker with its frontend (#144).
+  it("gives every other path to the web Worker, the former legacy scripts included", () => {
     for (const path of [
       "/",
       "/explore/",
       "/countries/fr/",
       "/styles.css",
+      "/shared.js",
+      "/explorer.js",
+      "/explorer-core.js",
+      "/explorer-copy.js",
       "/_astro/a.js",
       "/docs/",
       "/docsx",
       "/openapi.json.bak",
       "/api",
-      "/shared.js.map",
     ]) {
-      expect(routeOwner(path, "astro")).toBe("web");
+      expect(routeOwner(path)).toBe("web");
     }
   });
 
@@ -63,21 +38,14 @@ describe("routeOwner", () => {
   // pattern matches only the URL without a query, a `*` matches the query too
   // (developers.cloudflare.com/workers/configuration/routing/routes/).
   it("matches an exact pattern only without a query string", () => {
-    expect(routeOwner("/docs", "astro")).toBe("api");
-    expect(routeOwner("/docs?lang=fr", "astro")).toBe("web");
-    expect(routeOwner("/shared.js?v=1", "astro")).toBe("web");
-    expect(routeOwner("/openapi.json?x=1", "astro")).toBe("web");
+    expect(routeOwner("/docs")).toBe("api");
+    expect(routeOwner("/docs?lang=fr")).toBe("web");
+    expect(routeOwner("/openapi.json?x=1")).toBe("web");
   });
 
   it("matches a prefix pattern with a query string", () => {
-    expect(routeOwner("/api/v1/health?x=1", "astro")).toBe("api");
-    expect(routeOwner("/?q=FR", "astro")).toBe("web");
-  });
-
-  it("leaves URLs with a query string to the API before the cutover", () => {
-    for (const path of ["/docs?lang=fr", "/api/v1/health?x=1", "/shared.js?v=1"]) {
-      expect(routeOwner(path, "legacy")).toBe("api");
-    }
+    expect(routeOwner("/api/v1/health?x=1")).toBe("api");
+    expect(routeOwner("/?q=FR")).toBe("web");
   });
 });
 
@@ -88,17 +56,14 @@ describe("PRODUCTION_ROUTES", () => {
     }
   });
 
-  it("attaches only the website's /* route at the cutover", () => {
+  it("gives the API only its endpoints, its docs and its OpenAPI document", () => {
     expect(
-      PRODUCTION_ROUTES.filter((route) => route.attached === "at-cutover").map(
-        (route) => route.pattern,
-      ),
-    ).toEqual([`${PRODUCTION_HOST}/*`]);
-    expect(PRODUCTION_ROUTES).toContainEqual({
-      pattern: `${PRODUCTION_HOST}/_astro/*`,
-      owner: "web",
-      attached: "before-cutover",
-    });
+      PRODUCTION_ROUTES.filter((route) => route.owner === "api").map((route) => route.pattern),
+    ).toEqual([
+      `${PRODUCTION_HOST}/api/*`,
+      `${PRODUCTION_HOST}/docs`,
+      `${PRODUCTION_HOST}/openapi.json`,
+    ]);
   });
 
   it("lists each pattern once", () => {

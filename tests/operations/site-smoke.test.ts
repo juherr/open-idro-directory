@@ -37,7 +37,6 @@ function countryHeadLinks(origin: string): string {
 
 /** A healthy site, as production answers. */
 function healthySite(): Record<string, Canned> {
-  const script = { headers: { "Content-Type": "text/javascript" }, body: "export {};" };
   return {
     "GET /": { headers: html, body: astroPage },
     "GET /explore/": { headers: html, body: astroPage },
@@ -50,10 +49,6 @@ function healthySite(): Record<string, Canned> {
     "GET /styles.css": { headers: { "Content-Type": "text/css" } },
     "GET /assets/logo.png": { headers: { "Content-Type": "image/png" } },
     "GET /robots.txt": { headers: { "Content-Type": "text/plain; charset=utf-8" } },
-    "GET /shared.js": script,
-    "GET /explorer.js": script,
-    "GET /explorer-core.js": script,
-    "GET /explorer-copy.js": script,
     "GET /api/v1/health": { headers: json, body: '{"data":{"status":"ok"},"meta":{}}' },
     "GET /api/v1/sources": { headers: json, body: '{"data":{"items":[{"id":"a"},{"id":"b"}]}}' },
     "GET /api/v1/parties?limit=1": { headers: json, body: '{"data":{"items":[{"key":"AT:000"}]}}' },
@@ -354,44 +349,6 @@ describe("runSmoke", () => {
     ]);
   });
 
-  it("skips the legacy scripts on a preview, where no API route exists", async () => {
-    const site = { ...withMarker(healthySite(), apiKeys) };
-    const requested: string[] = [];
-    const fetcher = fetcherFor(site);
-    for (const path of ["/shared.js", "/explorer.js", "/explorer-core.js", "/explorer-copy.js"]) {
-      delete site[`GET ${path}`];
-    }
-
-    const results = await runSmoke(options(true), async (url, init) => {
-      requested.push(new URL(url).pathname);
-      return fetcher(url, init);
-    });
-
-    const skipped = results.filter((result) => result.skipped !== undefined);
-    expect(skipped.map((result) => result.path)).toEqual([
-      "/shared.js",
-      "/explorer.js",
-      "/explorer-core.js",
-      "/explorer-copy.js",
-    ]);
-    expect(skipped[0]!.skipped).toBe(
-      "served by the API's routes on the production host only, absent from a preview",
-    );
-    expect(skipped.every((result) => result.problems.length === 0)).toBe(true);
-    expect(requested).not.toContain("/shared.js");
-  });
-
-  it("checks the legacy scripts without --allow-proxy", async () => {
-    const site = { ...healthySite(), "GET /explorer.js": { status: 404 } };
-
-    const results = await runSmoke(options(), fetcherFor(site));
-
-    expect(results.some((result) => result.skipped !== undefined)).toBe(false);
-    expect(results.find((result) => result.path === "/explorer.js")?.problems).toEqual([
-      "status 404, expected 200",
-    ]);
-  });
-
   it("accepts the proxy marker with --allow-proxy, as on workers.dev", async () => {
     const site = withMarker(healthySite(), apiKeys);
 
@@ -441,12 +398,12 @@ describe("runSmoke", () => {
       },
       "GET /openapi.json": { headers: json, body: "not json" },
       "GET /styles.css": { headers: { "Content-Type": "text/html" } },
-      "GET /shared.js": { status: 404 },
+      "GET /robots.txt": { status: 404 },
     };
 
     expect(await failures(site, options())).toEqual({
       "GET /styles.css": ['Content-Type "text/html", expected text/css'],
-      "GET /shared.js": ["status 404, expected 200"],
+      "GET /robots.txt": ["status 404, expected 200"],
       "GET /api/v1/health": ['body has no data.status "ok"'],
       "GET /api/v1/sources": ["data.items is empty"],
       "GET /api/v1/parties?limit=1": ["data.items has 2 entries, expected at most 1"],
@@ -492,22 +449,6 @@ describe("formatReport", () => {
         "FAIL GET /x -> no response",
         "     - request failed: boom",
         "2 of 3 checks failed.",
-      ].join("\n"),
-    );
-  });
-
-  it("shows a skipped check with its reason, outside the failures", () => {
-    const report = formatReport(options(true), [
-      { method: "GET", path: "/", status: 200, problems: [] },
-      { method: "GET", path: "/shared.js", status: undefined, problems: [], skipped: "why" },
-    ]);
-
-    expect(report).toBe(
-      [
-        `Site smoke on ${BASE}, expecting astro (API proxy allowed)`,
-        "PASS GET / -> 200",
-        "SKIP GET /shared.js: why",
-        "All 1 checks passed, 1 skipped.",
       ].join("\n"),
     );
   });

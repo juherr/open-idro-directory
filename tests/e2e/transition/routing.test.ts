@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { LEGACY_TRANSITION_SCRIPTS } from "../../operations/route-table.js";
 import { transitionPorts, upstreamFor } from "./routing.js";
 
 describe("upstreamFor", () => {
@@ -9,15 +8,12 @@ describe("upstreamFor", () => {
     ["/countries/fr/?lang=en", "astro-a"],
     ["/_astro/page.js", "astro-a"],
     ["/styles.css", "astro-a"],
+    ["/shared.js", "astro-a"],
     ["/api/v1/parties?q=x", "api"],
     ["/docs", "api"],
     ["/openapi.json", "api"],
   ])("sends %s to %s", (path, upstream) => {
     expect(upstreamFor(path, { build: "a" })).toBe(upstream);
-  });
-
-  it.each(LEGACY_TRANSITION_SCRIPTS)("keeps %s on the API", (path) => {
-    expect(upstreamFor(path, { build: "b" })).toBe("api");
   });
 
   it("sends the website to the deployed build", () => {

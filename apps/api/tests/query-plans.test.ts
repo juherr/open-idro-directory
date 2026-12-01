@@ -97,7 +97,7 @@ describe("request-path query plans (#174)", () => {
     }
   });
 
-  it("aggregates a country page from the country's rows only", async () => {
+  it("aggregates a country summary from the country's rows only", async () => {
     const queries = await plansOf((repo) => repo.countryStats(RELEASE, "FR"));
     const checked = queries.filter(({ sql }) => !sql.includes("party_key LIKE ?"));
 

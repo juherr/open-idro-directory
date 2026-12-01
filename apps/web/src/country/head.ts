@@ -5,7 +5,7 @@ import { siteTitle } from "../site.ts";
 import { COUNTRY_COPY } from "./copy.ts";
 
 // The <head> of a country page, ported from the legacy renderCountryPage of
-// apps/api/src/http/pages/country-page.ts.
+// the API Worker (removed in #144).
 
 export interface CountryHeadInput {
   /**

@@ -7,7 +7,7 @@ import { COUNTRY_COPY } from "./copy.ts";
 
 /**
  * The error page of `/countries/*`, ported from the legacy `renderErrorPage`
- * (`apps/api/src/http/pages/country-page.ts`): always English, whatever `?lang`
+ * of the API Worker's country pages (removed in #144): always English, whatever `?lang`
  * asked for, and plain HTML with no script, so it is built here rather than on
  * `BaseLayout`, whose language switch carries one.
  */

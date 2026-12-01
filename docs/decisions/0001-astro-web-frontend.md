@@ -2,7 +2,10 @@
 
 - Status: Accepted (2026-11-28)
 - Issue: #138, epic #137
-- Inventory of the frontend it replaces: [`docs/web-migration-inventory.md`](../web-migration-inventory.md)
+- Inventory of the frontend it replaces: [`docs/web-migration-inventory.md` at the cutover](https://github.com/juherr/open-idro-directory/blob/77275a919aeba3111aa7bdace7728215fba926f5/docs/web-migration-inventory.md)
+- Note (2026-12-01): the legacy frontend of the API Worker was removed in
+  #144. The rollback to the Hono frontend described below no longer exists;
+  see `docs/operations.md`, "Rollback", for the current one.
 
 ## Context
 

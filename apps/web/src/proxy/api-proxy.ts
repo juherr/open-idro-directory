@@ -25,8 +25,8 @@ export const PROXY_MARKER_VALUE = "web";
 type ProxyErrorCode = "API_UNAVAILABLE" | "ROUTE_NOT_FOUND";
 
 /**
- * Whether the path belongs to the API Worker. Mirrors `isWorkerRoute` in
- * `apps/api/src/index.ts`, minus the country pages the website renders.
+ * Whether the path belongs to the API Worker: the paths
+ * `apps/api/src/index.ts` serves, the others answering a JSON 404 there.
  */
 export function isApiProxyPath(pathname: string): boolean {
   return pathname.startsWith("/api/") || pathname === "/docs" || pathname === "/openapi.json";

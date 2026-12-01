@@ -54,16 +54,12 @@ What counts as relevant depends on the Worker:
   only (a deny-list): `apps/web/`, `tests/e2e/`, `docs/`, `deploy-web.yml` and
   root Markdown files. Data merges (`data/**`) always deploy it.
 
-After deploying, each workflow runs `tests/operations/site-smoke.ts`. Its
-`--expect` comes from `scripts/ci/production-frontend.ts`: `astro` once
-`apps/web/wrangler.jsonc` carries the route `idro.juherr.dev/*`, `legacy`
-before. Before the cutover, `deploy-web.yml` still checks production, where
-the website already holds `idro.juherr.dev/_astro/*`: `site-smoke.ts
---expect=legacy --astro-assets-dir apps/web/dist/client/_astro` requires one
-hashed script or stylesheet of the build it deployed to answer `200`,
-`immutable`, with a JavaScript or CSS content type, and the pages to stay
-legacy. After the cutover it runs the production smoke test with
-`--expect=astro` instead.
+After deploying, each workflow runs `tests/operations/site-smoke.ts
+--expect=astro`: the pages must come from the Astro website and the API paths
+from the API Worker. `deploy-web.yml` checks the `workers.dev` preview, then
+production with `--astro-assets-dir apps/web/dist/client/_astro`, which
+requires one hashed script or stylesheet of the build it deployed to answer
+`200`, `immutable`, with a JavaScript or CSS content type.
 
 Required secrets:
 
@@ -107,34 +103,31 @@ through `POST /zones/<zone>/workers/routes` and **never deletes a route**
 skips the route call entirely when the configuration has no zone route.
 Removing a route from a `wrangler.jsonc` therefore never detaches it; every
 removal is an explicit deletion, in the dashboard or through
-`GET`/`DELETE /zones/<zone_id>/workers/routes`:
-
-- a rollback of the cutover deletes the website's `idro.juherr.dev/*`, then
-  runs the site smoke test with `--expect=legacy`, then reverts the cutover
-  commit (`docs/operations.md`, "Rollback"); the website's
-  `idro.juherr.dev/_astro/*` stays attached, which is harmless;
-- #144 deletes the API's four legacy-script routes the same way, besides
-  removing them from `apps/api/wrangler.jsonc`.
+`GET`/`DELETE /zones/<zone_id>/workers/routes` (`docs/operations.md`,
+"Deleting a route"). After deploying #144, delete the API's four
+legacy-script routes (`/shared.js`, `/explorer.js`, `/explorer-core.js`,
+`/explorer-copy.js`) that way: `apps/api/wrangler.jsonc` no longer declares
+them. Never delete the website's `idro.juherr.dev/*`: the API's Custom Domain
+would then answer every page with a JSON 404 (`docs/operations.md`,
+"Rollback").
 
 ## Routing
 
 The API Worker keeps its Cloudflare Custom Domain for `idro.juherr.dev`;
 Cloudflare manages the DNS target and certificate for this hostname during
 deployment. It also holds zone routes on the same host for `/api/*`, `/docs`,
-`/openapi.json` and the four legacy scripts (`tests/operations/route-table.ts`).
-A route wins over a Custom Domain on the same hostname, and the most specific
-route wins, so these keep the API on its paths once the website holds
-`idro.juherr.dev/*`. Until that cutover the website serves its pages on
-`workers.dev` and holds a single production route,
-`idro.juherr.dev/_astro/*`, which the legacy pages never request.
+and `/openapi.json` (`tests/operations/route-table.ts`). The website holds
+`idro.juherr.dev/*` and `idro.juherr.dev/_astro/*`. A route wins over a Custom
+Domain on the same hostname, and the most specific route wins, so the API
+keeps its paths and the website serves every other one. A path no route
+claims would reach the API's Custom Domain, which answers a JSON 404
+`ROUTE_NOT_FOUND` outside `/api/*`, `/docs` and `/openapi.json`.
 
 Cloudflare matches a route against the whole URL, query string included, and
 a pattern without a trailing wildcard matches only the URL without a query
 ([Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/)).
-After the cutover, `/docs?...` and `/openapi.json?...` therefore reach the
-website, whose proxy forwards them to the API through its binding, and
-`/shared.js?...` and the other legacy scripts with a query reach the website,
-which does not serve them. `/api/*` ends with a wildcard and stays on the API
+`/docs?...` and `/openapi.json?...` therefore reach the website, whose proxy
+forwards them to the API through its binding. `/api/*` ends with a wildcard and stays on the API
 with any query. `routeOwner` in `tests/operations/route-table.ts` matches the
 same way.
 

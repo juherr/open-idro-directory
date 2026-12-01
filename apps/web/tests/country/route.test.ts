@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { resolveCountryPage } from "../../src/country/route.ts";
 
-// Ported from apps/api/tests/country-route.test.ts: the Astro page keeps the
-// legacy URL semantics.
+// Ported from the legacy country-route tests of apps/api (removed in #144):
+// the Astro page keeps the legacy URL semantics.
 function resolve(pathAndQuery: string) {
   return resolveCountryPage(new URL(`https://example.test${pathAndQuery}`));
 }

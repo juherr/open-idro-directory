@@ -273,6 +273,76 @@ describe("Cloudflare API", () => {
     }
   });
 
+  describe("statistics", () => {
+    const statsFields = [
+      "totalParties",
+      "totalPartyRoles",
+      "totalObservations",
+      "totalConflicts",
+      "countsByCountry",
+      "countsByIdentifierCountry",
+      "countsByPartyCountry",
+      "countsByRole",
+      "countsByStatus",
+      "countsByAuthorityLevel",
+      "countsBySource",
+      "conflictCounts",
+      "datasetTimestamp",
+    ];
+    // Differs from every count the fake D1 aggregates, so it proves the source.
+    const stored = {
+      totalParties: 6400,
+      totalPartyRoles: 8700,
+      totalObservations: 8800,
+      totalConflicts: 0,
+      countsByCountry: { DE: 5000, FR: 3800 },
+      countsByIdentifierCountry: { DE: 5000, FR: 3800 },
+      countsByPartyCountry: { DE: 4000, FR: 2400 },
+      countsByRole: { CPO: 4500, EMSP: 4200 },
+      countsByStatus: { ACTIVE: 6400 },
+      countsByAuthorityLevel: { AUTHORITATIVE: 6400 },
+      countsBySource: { "de-bdew": 5000, "fr-afirev": 3800 },
+      conflictCounts: {},
+    };
+
+    function statsRequest(activeRelease: typeof release, init?: RequestInit) {
+      return createApp().request("/api/v1/stats", init, {
+        REGISTRY_DB: fakeD1({ activeRelease }),
+      } satisfies Env);
+    }
+
+    it("serves the statistics stored with the release", async () => {
+      const response = await statsRequest({ ...release, stats_json: JSON.stringify(stored) });
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { data: Record<string, unknown> };
+      expect(body.data).toEqual({ ...stored, datasetTimestamp: release.generated_at });
+      expect(Object.keys(body.data)).toEqual(statsFields);
+    });
+
+    it("aggregates the release when it carries no stored statistics", async () => {
+      const response = await statsRequest({ ...release, stats_json: null });
+
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { data: Record<string, unknown> };
+      expect(body.data).toMatchObject({ totalParties: 1, countsByPartyCountry: { FR: 1 } });
+      expect(Object.keys(body.data)).toEqual(statsFields);
+    });
+
+    it("keeps the dataset ETag and revalidation on the stored path", async () => {
+      const withStats = { ...release, stats_json: JSON.stringify(stored) };
+      const served = await statsRequest(withStats);
+      const aggregated = await statsRequest(release);
+
+      expect(served.headers.get("etag")).toBe(aggregated.headers.get("etag"));
+      expect(served.headers.get("cache-control")).toBe(aggregated.headers.get("cache-control"));
+      const revalidated = await statsRequest(withStats, {
+        headers: { "If-None-Match": served.headers.get("etag") ?? "" },
+      });
+      expect(revalidated.status).toBe(304);
+    });
+  });
+
   it("routes web pages to static assets without intercepting the API", async () => {
     const root = await workerRequest("/");
     expect(root.status).toBe(200);

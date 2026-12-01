@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
+import { createApp } from "../src/http/app.js";
 import { RegistryRepository } from "../src/infrastructure/d1/repository.js";
+import { migratedDatabase, recordingD1, type Statement } from "./support/sqlite-d1.js";
 
 /**
  * D1 bills every row a query reads, index entries included, and the free tier
@@ -16,44 +17,13 @@ import { RegistryRepository } from "../src/infrastructure/d1/repository.js";
  * which `EXPLAIN QUERY PLAN` on a local D1 loaded with `data/` confirms.
  *
  * Release-wide reads that no index can narrow are left out on purpose and
- * listed in `docs/api-architecture.md`: the `stats()` aggregations of the
- * landing, the `q` text search of `listParties` (`LIKE '%x%'`), and the
- * country conflict count (`party_key LIKE ?`, no conflicts published yet).
+ * listed in `docs/api-architecture.md`: the `q` text search of `listParties`
+ * (`LIKE '%x%'`) and the country conflict count (`party_key LIKE ?`, no
+ * conflicts published yet). The `stats()` aggregations only serve a release
+ * imported without stored statistics; the landing reads the stored copy.
  */
 
 const RELEASE = "release-1";
-const MIGRATIONS = new URL("../migrations/", import.meta.url);
-
-interface Statement {
-  sql: string;
-  params: SQLInputValue[];
-}
-
-function migratedDatabase() {
-  const db = new DatabaseSync(":memory:");
-  for (const file of readdirSync(MIGRATIONS)
-    .filter((name) => name.endsWith(".sql"))
-    .sort()) {
-    db.exec(readFileSync(new URL(file, MIGRATIONS), "utf8"));
-  }
-  return db;
-}
-
-/** A D1 binding over `node:sqlite` that records the statements it runs. */
-function recordingD1(db: DatabaseSync, statements: Statement[]) {
-  const statement = (sql: string, params: SQLInputValue[]) => ({
-    bind: (...args: SQLInputValue[]) => statement(sql, args),
-    async all() {
-      statements.push({ sql, params });
-      return { results: db.prepare(sql).all(...params), success: true, meta: {} };
-    },
-    async first() {
-      statements.push({ sql, params });
-      return db.prepare(sql).get(...params) ?? null;
-    },
-  });
-  return { prepare: (sql: string) => statement(sql, []) } as unknown as D1Database;
-}
 
 function planOf(db: DatabaseSync, { sql, params }: Statement) {
   return db
@@ -163,6 +133,73 @@ describe("request-path query plans (#174)", () => {
     expect((await repo.countryStats(RELEASE, "FR")).roles).toHaveLength(3);
   });
 });
+
+describe("landing statistics (#174)", () => {
+  // The aggregations read about 60k rows on the published dataset; the import
+  // stores their result on the release row instead.
+  const releaseWideTable = /\b(parties|party_roles|observations|conflicts|sources|authorities)\b/;
+
+  it("serves /api/v1/stats from the stored copy without reading the release's rows", async () => {
+    const db = migratedDatabase();
+    seedTwoCountries(db);
+    activateRelease(db, JSON.stringify(storedStats));
+    const statements: Statement[] = [];
+
+    const response = await createApp().request("/api/v1/stats", undefined, {
+      REGISTRY_DB: recordingD1(db, statements),
+    });
+
+    expect(response.status).toBe(200);
+    expect(statements.map(({ sql }) => sql).filter((sql) => releaseWideTable.test(sql))).toEqual(
+      [],
+    );
+    for (const { plan } of statements.map((statement) => ({ plan: planOf(db, statement) }))) {
+      expect(releaseWideSteps(plan)).toEqual([]);
+    }
+  });
+
+  it("aggregates the release's rows for a release imported without stored statistics", async () => {
+    const db = migratedDatabase();
+    seedTwoCountries(db);
+    activateRelease(db, null);
+    const statements: Statement[] = [];
+
+    const response = await createApp().request("/api/v1/stats", undefined, {
+      REGISTRY_DB: recordingD1(db, statements),
+    });
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { data: { totalParties: number } };
+    expect(body.data.totalParties).toBe(4);
+    expect(statements.some(({ sql }) => releaseWideTable.test(sql))).toBe(true);
+  });
+});
+
+const storedStats = {
+  totalParties: 1,
+  totalPartyRoles: 1,
+  totalObservations: 1,
+  totalConflicts: 0,
+  countsByCountry: { FR: 1 },
+  countsByIdentifierCountry: { FR: 1 },
+  countsByPartyCountry: { FR: 1 },
+  countsByRole: { CPO: 1 },
+  countsByStatus: { ACTIVE: 1 },
+  countsByAuthorityLevel: { AUTHORITATIVE: 1 },
+  countsBySource: { "fr-afirev": 1 },
+  conflictCounts: {},
+};
+
+function activateRelease(db: DatabaseSync, statsJson: string | null) {
+  db.prepare(
+    `INSERT INTO dataset_releases (id, git_commit_sha, git_ref, generated_at, imported_at,
+       dataset_checksum, schema_version, record_count, source_count, importer_version, stats_json)
+     VALUES (?, 'sha', 'main', 't', 't', 'checksum', '1', 0, 0, '0.1.0', ?)`,
+  ).run(RELEASE, statsJson);
+  db.prepare("INSERT INTO active_dataset (singleton, dataset_release_id) VALUES (1, ?)").run(
+    RELEASE,
+  );
+}
 
 /** Two countries in two releases, with a party without roles and a role of another release. */
 function seedTwoCountries(db: DatabaseSync) {

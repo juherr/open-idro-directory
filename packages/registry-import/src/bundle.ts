@@ -25,6 +25,7 @@ import {
   type PartyRow,
   type SourceRow,
 } from "./types.js";
+import { computeReleaseStats } from "./stats.js";
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const defaultDataDir = resolve(rootDir, "data");
@@ -469,7 +470,11 @@ export function toImportSql(bundle: ImportBundle) {
     "DELETE FROM sources;",
     "DELETE FROM authorities;",
     "DELETE FROM dataset_releases;",
-    ...insertMany("dataset_releases", [bundle.release]),
+    // The statistics of /api/v1/stats ride on the release row: no extra row
+    // written, and the API reads them with the active release (#174).
+    ...insertMany("dataset_releases", [
+      { ...bundle.release, stats_json: JSON.stringify(computeReleaseStats(bundle)) },
+    ]),
     ...insertMany("authorities", bundle.authorities),
     ...insertMany("sources", bundle.sources),
     ...insertMany("parties", bundle.parties),

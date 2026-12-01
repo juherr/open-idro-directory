@@ -9,6 +9,8 @@ export interface DatasetRelease {
   record_count: number;
   source_count: number;
   importer_version: string;
+  /** The stored `/stats` statistics; NULL for a release imported before migration 0008. */
+  stats_json?: string | null;
 }
 
 export interface SourceRow {

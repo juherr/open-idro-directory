@@ -22,9 +22,9 @@ const UNAVAILABLE_MESSAGE = "The directory API is unavailable.";
 const UNEXPECTED_MESSAGE = "The directory API answered unexpectedly.";
 
 /**
- * Reads `GET /api/v1/countries/{countryCode}`. The API answers the legacy
- * page's own rules (same `activeRelease` and `loadCountrySummary` in
- * `apps/api/src/http/app.ts`): 404 `COUNTRY_NOT_FOUND` when no source, no
+ * Reads `GET /api/v1/countries/{countryCode}`. The API answers with the
+ * rules the legacy page of the API Worker (removed in #144) followed
+ * (`activeRelease` and `loadCountrySummary` in `apps/api/src/http/app.ts`): 404 `COUNTRY_NOT_FOUND` when no source, no
  * authority and no party covers the country, 503 `NO_ACTIVE_DATASET` without a
  * dataset. Both keep their status and message. An API that cannot be reached
  * is unavailable (503); an answer the page cannot use is a bad gateway (502).

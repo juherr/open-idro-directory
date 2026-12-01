@@ -1,7 +1,5 @@
 // Checks the `routes` of both Wrangler configurations against the production
-// route table, so a deploy can only attach routes the table describes. The web
-// configuration may carry `/_astro/*` alone (before the cutover) or with `/*`
-// (after it): both states pass.
+// route table, so a deploy can only attach routes the table describes.
 
 import { PRODUCTION_HOST, PRODUCTION_ROUTES, type RouteOwner } from "./route-table.js";
 

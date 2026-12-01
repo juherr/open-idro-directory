@@ -1,6 +1,6 @@
 /**
- * The URL semantics of the country pages, ported from the legacy
- * `apps/api/src/http/country-route.ts` so both sites answer the same statuses.
+ * The URL semantics of the country pages, ported from the legacy country
+ * route of the API Worker (removed in #144), whose statuses they keep.
  */
 export const COUNTRY_PAGE_PREFIX = "/countries";
 

@@ -5,13 +5,11 @@ import {
   PROXY_MARKER_HEADER,
   PROXY_MARKER_VALUE,
   UsageError,
-  detectFrontend,
   formatReport,
   parseArgs,
   pickAstroAsset,
   runSmoke,
   type Fetch,
-  type Frontend,
   type SmokeOptions,
 } from "./site-smoke.js";
 
@@ -24,7 +22,6 @@ interface Canned {
 }
 
 const astroPage = '<link href="/_astro/index.abc.css"><script src="/_astro/page.js"></script>';
-const legacyPage = '<script src="/shared.js"></script><script src="/explorer.js"></script>';
 const html = { "Content-Type": "text/html; charset=utf-8" };
 const json = { "Content-Type": "application/json; charset=utf-8" };
 
@@ -38,31 +35,20 @@ function countryHeadLinks(origin: string): string {
   ].join("");
 }
 
-/** A healthy site serving the given frontend, as production answers. */
-function healthySite(frontend: Frontend): Record<string, Canned> {
-  const page = frontend === "astro" ? astroPage : legacyPage;
-  // Legacy renders the request origin; only Astro is held to the published one.
-  const countryPage =
-    countryHeadLinks(frontend === "astro" ? "https://idro.juherr.dev" : BASE) + page;
-  const countryCacheControl =
-    frontend === "astro" ? ASTRO_HTML_CACHE_CONTROL : "public, max-age=3600";
-  const script = { headers: { "Content-Type": "text/javascript" }, body: "export {};" };
+/** A healthy site, as production answers. */
+function healthySite(): Record<string, Canned> {
   return {
-    "GET /": { headers: html, body: page },
-    "GET /explore/": { headers: html, body: page },
+    "GET /": { headers: html, body: astroPage },
+    "GET /explore/": { headers: html, body: astroPage },
     "GET /countries/fr/": {
-      headers: { ...html, "Cache-Control": countryCacheControl },
-      body: countryPage,
+      headers: { ...html, "Cache-Control": ASTRO_HTML_CACHE_CONTROL },
+      body: countryHeadLinks("https://idro.juherr.dev") + astroPage,
     },
     "GET /countries/FR": { status: 301, headers: { Location: `${BASE}/countries/fr/` } },
     "GET /countries/zz/": { status: 404, headers: { ...html, "Cache-Control": "no-store" } },
     "GET /styles.css": { headers: { "Content-Type": "text/css" } },
     "GET /assets/logo.png": { headers: { "Content-Type": "image/png" } },
     "GET /robots.txt": { headers: { "Content-Type": "text/plain; charset=utf-8" } },
-    "GET /shared.js": script,
-    "GET /explorer.js": script,
-    "GET /explorer-core.js": script,
-    "GET /explorer-copy.js": script,
     "GET /api/v1/health": { headers: json, body: '{"data":{"status":"ok"},"meta":{}}' },
     "GET /api/v1/sources": { headers: json, body: '{"data":{"items":[{"id":"a"},{"id":"b"}]}}' },
     "GET /api/v1/parties?limit=1": { headers: json, body: '{"data":{"items":[{"key":"AT:000"}]}}' },
@@ -84,8 +70,8 @@ function fetcherFor(site: Record<string, Canned>): Fetch {
   };
 }
 
-function options(expect: Frontend, allowProxy = false): SmokeOptions {
-  return { baseUrl: BASE, expect, allowProxy };
+function options(allowProxy = false): SmokeOptions {
+  return { baseUrl: BASE, allowProxy };
 }
 
 async function failures(site: Record<string, Canned>, opts: SmokeOptions) {
@@ -118,19 +104,20 @@ const apiKeys = [
 ];
 
 describe("parseArgs", () => {
-  it("reads the origin, the expected frontend and the proxy flag", () => {
+  it("reads the origin and the proxy flag, with or without --expect=astro", () => {
     expect(
       parseArgs(["--base-url", "https://idro.juherr.dev/some/path", "--expect=astro"]),
-    ).toEqual({ baseUrl: "https://idro.juherr.dev", expect: "astro", allowProxy: false });
-    expect(
-      parseArgs(["--base-url=https://x.workers.dev", "--expect", "legacy", "--allow-proxy"]),
-    ).toEqual({ baseUrl: "https://x.workers.dev", expect: "legacy", allowProxy: true });
+    ).toEqual({ baseUrl: "https://idro.juherr.dev", allowProxy: false });
+    expect(parseArgs(["--base-url=https://x.workers.dev", "--allow-proxy"])).toEqual({
+      baseUrl: "https://x.workers.dev",
+      allowProxy: true,
+    });
   });
 
   it.each([
     [[]],
     [["--expect=astro"]],
-    [["--base-url", "https://x.test"]],
+    [["--base-url", "https://x.test", "--expect=legacy"]],
     [["--base-url", "https://x.test", "--expect=both"]],
     [["--base-url", "not a url", "--expect=astro"]],
     [["--base-url", "https://x.test", "--expect=astro", "--verbose"]],
@@ -149,12 +136,11 @@ describe("parseArgs", () => {
 
     expect(
       parseArgs(
-        ["--base-url=https://idro.juherr.dev", "--expect=legacy", "--astro-assets-dir", "d/_astro"],
+        ["--base-url=https://idro.juherr.dev", "--expect=astro", "--astro-assets-dir", "d/_astro"],
         listDir,
       ),
     ).toEqual({
       baseUrl: "https://idro.juherr.dev",
-      expect: "legacy",
       allowProxy: false,
       astroAsset: "/_astro/index.A1.css",
     });
@@ -162,7 +148,7 @@ describe("parseArgs", () => {
   });
 
   it("rejects an --astro-assets-dir that cannot be read or holds no asset", () => {
-    const argv = ["--base-url=https://x.test", "--expect=legacy", "--astro-assets-dir=d"];
+    const argv = ["--base-url=https://x.test", "--expect=astro", "--astro-assets-dir=d"];
 
     expect(() => parseArgs(argv, () => ["favicon.svg"])).toThrow(
       "--astro-assets-dir d: no .js or .css file in [favicon.svg]",
@@ -197,8 +183,8 @@ describe("the --astro-asset check", () => {
   const immutable = "public, max-age=31536000, immutable";
 
   async function assetProblems(canned: Canned, path = asset) {
-    const site = { ...healthySite("legacy"), [`GET ${path}`]: canned };
-    const results = await runSmoke({ ...options("legacy"), astroAsset: path }, fetcherFor(site));
+    const site = { ...healthySite(), [`GET ${path}`]: canned };
+    const results = await runSmoke({ ...options(), astroAsset: path }, fetcherFor(site));
     return {
       asset: results.find((result) => result.path === path)?.problems,
       others: results.filter((result) => result.path !== path && result.problems.length > 0),
@@ -219,7 +205,7 @@ describe("the --astro-asset check", () => {
   });
 
   it("is not requested without --astro-asset", async () => {
-    const results = await runSmoke(options("legacy"), fetcherFor(healthySite("legacy")));
+    const results = await runSmoke(options(), fetcherFor(healthySite()));
 
     expect(results.some((result) => result.path.startsWith("/_astro/"))).toBe(false);
   });
@@ -263,27 +249,29 @@ describe("the --astro-asset check", () => {
   });
 });
 
-describe("detectFrontend", () => {
-  it("tells the Astro pages from the legacy ones", () => {
-    expect(detectFrontend(astroPage)).toBe("astro");
-    expect(detectFrontend(legacyPage)).toBe("legacy");
-    expect(detectFrontend("<p>maintenance</p>")).toBeUndefined();
-  });
-});
-
 describe("runSmoke", () => {
-  it.each(["astro", "legacy"] as const)("passes a healthy %s site", async (frontend) => {
-    expect(await failures(healthySite(frontend), options(frontend))).toEqual({});
+  it("passes a healthy site", async () => {
+    expect(await failures(healthySite(), options())).toEqual({});
   });
 
-  it("fails every page a legacy site renders when Astro is expected", async () => {
-    const problems = await failures(healthySite("legacy"), options("astro"));
+  it("fails every page the Astro website did not render", async () => {
+    const other = "<p>maintenance</p>";
+    const site = {
+      ...healthySite(),
+      "GET /": { headers: html, body: other },
+      "GET /explore/": { headers: html, body: other },
+      "GET /countries/fr/": {
+        headers: { ...html, "Cache-Control": "public, max-age=3600" },
+        body: countryHeadLinks(BASE) + other,
+      },
+    };
+    const problems = await failures(site, options());
 
     expect(problems).toEqual({
-      "GET /": ["rendered by legacy, expected astro"],
-      "GET /explore/": ["rendered by legacy, expected astro"],
+      "GET /": ["rendered by an unknown frontend, expected astro"],
+      "GET /explore/": ["rendered by an unknown frontend, expected astro"],
       "GET /countries/fr/": [
-        "rendered by legacy, expected astro",
+        "rendered by an unknown frontend, expected astro",
         `Cache-Control "public, max-age=3600", expected "${ASTRO_HTML_CACHE_CONTROL}"`,
         `canonical "${BASE}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
         `hreflang en "${BASE}/countries/fr/", expected "https://idro.juherr.dev/countries/fr/"`,
@@ -296,13 +284,13 @@ describe("runSmoke", () => {
   describe("the SEO links of an Astro country page", () => {
     const preview = "https://open-idro-directory-web.example.workers.dev";
     const withCountryBody = (body: string) => ({
-      ...healthySite("astro"),
+      ...healthySite(),
       "GET /countries/fr/": {
         headers: { ...html, "Cache-Control": ASTRO_HTML_CACHE_CONTROL },
         body: body + astroPage,
       },
     });
-    const countryProblems = async (body: string, opts = options("astro", true)) =>
+    const countryProblems = async (body: string, opts = options(true)) =>
       (await failures(withCountryBody(body), opts))["GET /countries/fr/"];
 
     it("fails a canonical and alternates published on a preview origin", async () => {
@@ -350,27 +338,10 @@ describe("runSmoke", () => {
         '<link rel="alternate" href="https://idro.juherr.dev/countries/fr/" hreflang="x-default">';
       expect(await countryProblems(body)).toBeUndefined();
     });
-
-    it("is not checked on a legacy site, which renders the request origin", async () => {
-      const site = {
-        ...healthySite("legacy"),
-        "GET /countries/fr/": {
-          headers: { ...html, "Cache-Control": "public, max-age=3600" },
-          body: countryHeadLinks(preview) + legacyPage,
-        },
-      };
-      expect(await failures(site, options("legacy"))).toEqual({});
-    });
-  });
-
-  it("fails the Astro pages when the legacy frontend is expected", async () => {
-    const problems = await failures(healthySite("astro"), options("legacy"));
-
-    expect(Object.keys(problems)).toEqual(["GET /", "GET /explore/", "GET /countries/fr/"]);
   });
 
   it("fails every API path that went through the web Worker", async () => {
-    const problems = await failures(withMarker(healthySite("astro"), apiKeys), options("astro"));
+    const problems = await failures(withMarker(healthySite(), apiKeys), options());
 
     expect(Object.keys(problems)).toEqual(apiKeys);
     expect(problems["GET /docs"]).toEqual([
@@ -378,60 +349,15 @@ describe("runSmoke", () => {
     ]);
   });
 
-  it("skips the legacy scripts on a preview, where no API route exists", async () => {
-    const site = { ...withMarker(healthySite("astro"), apiKeys) };
-    const requested: string[] = [];
-    const fetcher = fetcherFor(site);
-    for (const path of ["/shared.js", "/explorer.js", "/explorer-core.js", "/explorer-copy.js"]) {
-      delete site[`GET ${path}`];
-    }
-
-    const results = await runSmoke(options("astro", true), async (url, init) => {
-      requested.push(new URL(url).pathname);
-      return fetcher(url, init);
-    });
-
-    const skipped = results.filter((result) => result.skipped !== undefined);
-    expect(skipped.map((result) => result.path)).toEqual([
-      "/shared.js",
-      "/explorer.js",
-      "/explorer-core.js",
-      "/explorer-copy.js",
-    ]);
-    expect(skipped[0]!.skipped).toBe(
-      "served by the API's routes on the production host only, absent from a preview",
-    );
-    expect(skipped.every((result) => result.problems.length === 0)).toBe(true);
-    expect(requested).not.toContain("/shared.js");
-  });
-
-  it.each([
-    ["astro", false],
-    ["legacy", false],
-    ["legacy", true],
-  ] as const)(
-    "checks the legacy scripts with --expect=%s and allowProxy=%s",
-    async (frontend, allow) => {
-      const site = { ...healthySite(frontend), "GET /explorer.js": { status: 404 } };
-
-      const results = await runSmoke(options(frontend, allow), fetcherFor(site));
-
-      expect(results.some((result) => result.skipped !== undefined)).toBe(false);
-      expect(results.find((result) => result.path === "/explorer.js")?.problems).toEqual([
-        "status 404, expected 200",
-      ]);
-    },
-  );
-
   it("accepts the proxy marker with --allow-proxy, as on workers.dev", async () => {
-    const site = withMarker(healthySite("astro"), apiKeys);
+    const site = withMarker(healthySite(), apiKeys);
 
-    expect(await failures(site, options("astro", true))).toEqual({});
+    expect(await failures(site, options(true))).toEqual({});
   });
 
   it("checks the redirect, the 404 and the write endpoint", async () => {
     const site = {
-      ...healthySite("astro"),
+      ...healthySite(),
       "GET /countries/FR": { status: 301, headers: { Location: "https://elsewhere.test/x" } },
       "GET /countries/zz/": {
         status: 404,
@@ -440,7 +366,7 @@ describe("runSmoke", () => {
       "POST /api/v1/parties": { status: 201 },
     };
 
-    expect(await failures(site, options("astro"))).toEqual({
+    expect(await failures(site, options())).toEqual({
       "GET /countries/FR": [
         'Location "https://elsewhere.test/x", expected /countries/fr/ on this origin',
       ],
@@ -454,16 +380,16 @@ describe("runSmoke", () => {
 
   it("accepts a relative redirect to the canonical country path", async () => {
     const site = {
-      ...healthySite("astro"),
+      ...healthySite(),
       "GET /countries/FR": { status: 301, headers: { Location: "/countries/fr/" } },
     };
 
-    expect(await failures(site, options("astro"))).toEqual({});
+    expect(await failures(site, options())).toEqual({});
   });
 
   it("checks the shapes of the API answers, not their counts", async () => {
     const site = {
-      ...healthySite("astro"),
+      ...healthySite(),
       "GET /api/v1/health": { headers: json, body: '{"data":{"status":"degraded"}}' },
       "GET /api/v1/sources": { headers: json, body: '{"data":{"items":[]}}' },
       "GET /api/v1/parties?limit=1": {
@@ -472,12 +398,12 @@ describe("runSmoke", () => {
       },
       "GET /openapi.json": { headers: json, body: "not json" },
       "GET /styles.css": { headers: { "Content-Type": "text/html" } },
-      "GET /shared.js": { status: 404 },
+      "GET /robots.txt": { status: 404 },
     };
 
-    expect(await failures(site, options("astro"))).toEqual({
+    expect(await failures(site, options())).toEqual({
       "GET /styles.css": ['Content-Type "text/html", expected text/css'],
-      "GET /shared.js": ["status 404, expected 200"],
+      "GET /robots.txt": ["status 404, expected 200"],
       "GET /api/v1/health": ['body has no data.status "ok"'],
       "GET /api/v1/sources": ["data.items is empty"],
       "GET /api/v1/parties?limit=1": ["data.items has 2 entries, expected at most 1"],
@@ -486,7 +412,7 @@ describe("runSmoke", () => {
   });
 
   it("reports a network error as a failed check", async () => {
-    const results = await runSmoke(options("astro"), async () => {
+    const results = await runSmoke(options(), async () => {
       throw new Error("connection refused");
     });
 
@@ -496,8 +422,8 @@ describe("runSmoke", () => {
 
   it("never follows redirects", async () => {
     const inits: RequestInit[] = [];
-    const fetcher = fetcherFor(healthySite("astro"));
-    await runSmoke(options("astro"), async (url, init) => {
+    const fetcher = fetcherFor(healthySite());
+    await runSmoke(options(), async (url, init) => {
       inits.push(init);
       return fetcher(url, init);
     });
@@ -508,7 +434,7 @@ describe("runSmoke", () => {
 
 describe("formatReport", () => {
   it("lists each check, the reasons of a failure and a summary", () => {
-    const report = formatReport(options("astro"), [
+    const report = formatReport(options(), [
       { method: "GET", path: "/", status: 200, problems: [] },
       { method: "GET", path: "/docs", status: 200, problems: ["went through the web Worker"] },
       { method: "GET", path: "/x", status: undefined, problems: ["request failed: boom"] },
@@ -527,30 +453,14 @@ describe("formatReport", () => {
     );
   });
 
-  it("shows a skipped check with its reason, outside the failures", () => {
-    const report = formatReport(options("astro", true), [
+  it("ends with a pass line when nothing failed", () => {
+    const report = formatReport(options(true), [
       { method: "GET", path: "/", status: 200, problems: [] },
-      { method: "GET", path: "/shared.js", status: undefined, problems: [], skipped: "why" },
     ]);
 
     expect(report).toBe(
       [
         `Site smoke on ${BASE}, expecting astro (API proxy allowed)`,
-        "PASS GET / -> 200",
-        "SKIP GET /shared.js: why",
-        "All 1 checks passed, 1 skipped.",
-      ].join("\n"),
-    );
-  });
-
-  it("ends with a pass line when nothing failed", () => {
-    const report = formatReport(options("legacy", true), [
-      { method: "GET", path: "/", status: 200, problems: [] },
-    ]);
-
-    expect(report).toBe(
-      [
-        `Site smoke on ${BASE}, expecting legacy (API proxy allowed)`,
         "PASS GET / -> 200",
         "All 1 checks passed.",
       ].join("\n"),

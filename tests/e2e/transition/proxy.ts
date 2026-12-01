@@ -1,6 +1,6 @@
 // The single origin of the transition harness: every request goes to the
 // server `upstreamFor` names under the current state, which a scenario flips
-// between two navigations, as a route change or a deploy would in production.
+// between two navigations, as a deploy would in production.
 // It logs what each request sent and got, so a scenario can tell a revalidated
 // page from a reused one.
 import { createServer, request, type IncomingHttpHeaders, type Server } from "node:http";
@@ -28,7 +28,7 @@ function header(headers: IncomingHttpHeaders, name: string): string | undefined 
 }
 
 export class TransitionProxy {
-  state: TransitionState = { phase: "legacy", build: "a" };
+  state: TransitionState = { build: "a" };
   readonly log: ProxyRecord[] = [];
   #server: Server | undefined;
 

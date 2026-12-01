@@ -27,7 +27,7 @@ const apiRoutes = [
   ),
 ];
 const assetsWebRoute = zoneRoute(`${PRODUCTION_HOST}/_astro/*`);
-const cutoverWebRoute = zoneRoute(`${PRODUCTION_HOST}/*`);
+const siteWebRoute = zoneRoute(`${PRODUCTION_HOST}/*`);
 
 describe("the committed Wrangler configurations", () => {
   it("agree with the production route table", () => {
@@ -53,26 +53,36 @@ describe("the committed Wrangler configurations", () => {
     expect(web.version_metadata).toEqual({ binding: "CF_VERSION_METADATA" });
   });
 
-  it("attach every route the table attaches before the cutover, /_astro/* on the website", () => {
+  it("attach every route of the table to its Worker", () => {
     const routes = { api: readConfig("api").routes ?? [], web: readConfig("web").routes ?? [] };
 
-    expect(routes.web).toContainEqual(assetsWebRoute);
-    for (const route of PRODUCTION_ROUTES.filter(({ attached }) => attached === "before-cutover")) {
+    for (const route of PRODUCTION_ROUTES) {
       expect(routes[route.owner]).toContainEqual(zoneRoute(route.pattern));
     }
   });
 });
 
 describe("wranglerRouteProblems", () => {
-  it("accepts the configuration before the cutover", () => {
+  it("accepts the API and website routes of the table", () => {
+    expect(wranglerRouteProblems({ api: apiRoutes, web: [assetsWebRoute, siteWebRoute] })).toEqual(
+      [],
+    );
+  });
+
+  it("does not require routes on the website", () => {
     expect(wranglerRouteProblems({ api: apiRoutes, web: [assetsWebRoute] })).toEqual([]);
     expect(wranglerRouteProblems({ api: apiRoutes, web: undefined })).toEqual([]);
   });
 
-  it("accepts the cutover, which adds the web route to the web configuration", () => {
+  // The legacy frontend left the API Worker (#144); a deploy never removes a
+  // route, so the four script routes are deleted in Cloudflare by hand.
+  it("reports a legacy script route left on the API", () => {
     expect(
-      wranglerRouteProblems({ api: apiRoutes, web: [assetsWebRoute, cutoverWebRoute] }),
-    ).toEqual([]);
+      wranglerRouteProblems({
+        api: [...apiRoutes, zoneRoute(`${PRODUCTION_HOST}/shared.js`)],
+        web: [],
+      }),
+    ).toEqual([`api: route ${PRODUCTION_HOST}/shared.js is not in the route table`]);
   });
 
   it("reports a missing API Custom Domain", () => {

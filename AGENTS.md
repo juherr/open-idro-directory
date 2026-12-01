@@ -12,8 +12,8 @@ This repository is a TypeScript pipeline for aggregating e-mobility IDRO registr
 - `tests/unit/` and `tests/integration/`: Vitest suites.
 - `tests/fixtures/`: deterministic source fixtures.
 - `docs/`: architecture, data model, source policy, and source onboarding notes.
-- `apps/api/`: read-only Cloudflare Worker (Hono + D1) serving `/api/v1`, the landing page in `public/`, and server-rendered country pages in `src/http/pages/`; tests in `apps/api/tests/`. See `docs/api-architecture.md`. It keeps serving the website until the cutover to `apps/web` (#143).
-- `apps/web/`: the Astro website on its own Worker (`open-idro-directory-web`, `@astrojs/cloudflare`), replacing the frontend of `apps/api` (epic #137). It reads the public API only, through the `API` service binding in SSR and same-origin `/api/v1` in the browser, never D1; on `workers.dev` and in `web:dev` it proxies `/api/*`, `/docs` and `/openapi.json` to that binding. Tests in `apps/web/tests/`. See `docs/decisions/0001-astro-web-frontend.md` and `docs/web-migration-inventory.md`.
+- `apps/api/`: read-only Cloudflare Worker (Hono + D1) serving `/api/v1`, `/docs` and `/openapi.json`; any other path answers a JSON 404 `ROUTE_NOT_FOUND`. Tests in `apps/api/tests/`. See `docs/api-architecture.md`.
+- `apps/web/`: the Astro website on its own Worker (`open-idro-directory-web`, `@astrojs/cloudflare`), which serves `idro.juherr.dev`: the landing page, the explorer and the country pages (epic #137). It reads the public API only, through the `API` service binding in SSR and same-origin `/api/v1` in the browser, never D1; on `workers.dev` and in `web:dev` it proxies `/api/*`, `/docs` and `/openapi.json` to that binding. Tests in `apps/web/tests/`. See `docs/decisions/0001-astro-web-frontend.md`.
 - `docs/decisions/`: architecture decision records.
 - `packages/registry-import/`: builds the D1 import bundle from `data/`; `packages/registry-model/`: the registry types it shares.
 
@@ -33,8 +33,8 @@ Use Bun as the package manager.
 - `bun run api:migrate:local`, `bun run api:import:local`, then `bun run api:dev`: run the Worker locally on a D1 database loaded from `data/`; `bun run api:smoke:local` checks it.
 - `bun run web:dev`: run the website with `astro dev`, with this checkout's API as an auxiliary Worker in the same process, on the local D1 state of `api:dev` (load it with `api:migrate:local` and `api:import:local` first). Do not start `api:dev` or another `wrangler dev` next to it to serve the `API` binding: the machine-wide dev registry can bind it to another checkout's API.
 - `bun run web:build` / `bun run web:test` / `bun run web:typecheck`: build the website, run its tests, and type-check it (`astro sync && tsc`).
-- `bun run web:e2e`: run the Playwright browser suite (`tests/e2e/`, Chromium, under Node) on two targets served on one fixture D1: the projects `legacy` (apps/api, port `E2E_LEGACY_PORT`, 8788) and `astro` (apps/web built, port `E2E_ASTRO_PORT`, 8789). `E2E_TARGETS=legacy` or `astro` starts one target only (`--project` alone still starts both servers); see `docs/operations.md`.
-- `bun run web:e2e:transition`: run the deployment-transition scenarios (`tests/e2e/transition/`: cutover, rollback, website deploy) through one proxy origin on ports 8790-8793 (`E2E_TRANSITION_PORT`); it rebuilds `apps/web/dist`, so never beside `web:e2e` in one checkout.
+- `bun run web:e2e`: run the Playwright browser suite (`tests/e2e/`, Chromium, under Node) against the website of apps/web, built and served on a fixture D1 on port `E2E_ASTRO_PORT` (8789); see `docs/operations.md`.
+- `bun run web:e2e:transition`: run the website-deploy scenario (`tests/e2e/transition/`) through one proxy origin on ports 8790-8793 (`E2E_TRANSITION_PORT`); it rebuilds `apps/web/dist`, so never beside `web:e2e` in one checkout.
 - `bun run ops:deploy-transition -- --base-url <origin> --record <file>` before a website deploy, then `--verify <file>` after it: check that returning browsers get revalidated HTML and every referenced `/_astro/*` asset.
 
 The Irish `ie-tii` connector parses a PDF register and requires `pdftotext`
@@ -47,7 +47,7 @@ The project uses TypeScript ESM and VitePlus for formatting, linting, and type c
 
 Run `bunx vp check --fix` or `bun run format` before committing when formatting fails.
 
-Before changing caching in `apps/api`, read the caching part of `docs/api-architecture.md`: handlers run before any cache header so an error is never cached or answered `304`, errors carry `Cache-Control: no-store` and no ETag, ETags cover the release id and the dataset checksum (`datasetValidator`), and a country-page markup change bumps `COUNTRY_PAGE_VERSION` in `apps/api/src/http/app.ts`.
+Before changing caching in `apps/api`, read the caching part of `docs/api-architecture.md`: handlers run before any cache header so an error is never cached or answered `304`, errors carry `Cache-Control: no-store` and no ETag, and ETags cover the release id and the dataset checksum (`datasetValidator`).
 
 In `apps/web`, logic lives in `.ts` modules, typed and unit-tested; `.astro` files hold markup and thin wiring only. `web:typecheck` does not type-check `.astro` files: `astro check` refuses TypeScript 7 (follow-up #146). Do not import Astro's virtual modules (`astro:middleware`, `astro:*`) from type-checked `.ts` files: CI runs `vp check` on a fresh checkout, before `astro sync` generates `.astro/`, so their types are missing there; import types from the `astro` package instead (for example `MiddlewareHandler`).
 
@@ -57,7 +57,7 @@ Tests use Vitest. Add focused unit tests for every parser and normalizer, with f
 
 API tests live in `apps/api/tests/`. Run one file with `bun run api:test -- tests/<file>` and pair it with `bun run api:typecheck`: Vitest does not type-check, so a type error otherwise surfaces only in `bun run check`.
 
-Browser scenarios live in `tests/e2e/*.spec.ts` and run with `bun run web:e2e` (once per machine: `npx playwright install chromium`), not in `bun run check`; CI runs them in the `e2e` (legacy) and `e2e-astro` jobs. They read the fixture of `tests/e2e/fixtures/dataset.ts`, never `data/`, and assert visible text and roles rather than CSS classes. A scenario of a page Astro does not serve yet is tagged `@legacy-pending-astro`, one of Astro-only behaviour `@astro-only` (`tests/e2e/support/tags.ts`). Run one file with `E2E_TARGETS=<legacy|astro> bun run web:e2e -- tests/e2e/<file>`; when another suite may be running, set other `E2E_LEGACY_PORT` / `E2E_ASTRO_PORT` values. `E2E_BASE_URL` points one target at a site you started yourself, which must serve that fixture: `E2E_TARGETS=astro E2E_BASE_URL=<origin> bun run web:e2e` (the config refuses it with more than one target).
+Browser scenarios live in `tests/e2e/*.spec.ts` and run with `bun run web:e2e` (once per machine: `npx playwright install chromium`), not in `bun run check`; CI runs them in the `e2e` job. They read the fixture of `tests/e2e/fixtures/dataset.ts`, never `data/`, and assert visible text and roles rather than CSS classes. Run one file with `bun run web:e2e -- tests/e2e/<file>`; when another suite may be running, set another `E2E_ASTRO_PORT` value. `E2E_BASE_URL` points the suite at a site you started yourself, which must serve that fixture: `E2E_BASE_URL=<origin> bun run web:e2e`.
 
 A fixture captured verbatim from an upstream response must be listed in `fmt.ignorePatterns` in `vite.config.ts`. Formatting rewrites escaping and quoting, so a formatted capture stops matching what the source actually serves and the parser is then tested against something that does not exist.
 

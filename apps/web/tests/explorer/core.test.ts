@@ -1,6 +1,6 @@
-// Port of apps/api/tests/explorer-core.test.ts: same cases and assertions,
-// adapted to the TypeScript signatures, plus the cases the types make
-// explicit (the explorer scope, the typed party query).
+// Port of the legacy explorer-core tests of apps/api (removed in #144): same
+// cases and assertions, adapted to the TypeScript signatures, plus the cases
+// the types make explicit (the explorer scope, the typed party query).
 import {
   createApiClient,
   createDirectoryApi,

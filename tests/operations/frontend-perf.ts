@@ -1,7 +1,7 @@
 // Frontend performance comparison of the public site (#143): the same pages,
 // measured in headless Chromium on each target, printed as a Markdown table.
 //
-//   bun tests/operations/frontend-perf.ts --legacy <origin> --astro <origin> [--runs N]
+//   bun tests/operations/frontend-perf.ts --astro <origin> [--runs N]
 //   bun tests/operations/frontend-perf.ts --base-url <origin> [--base-url <origin>...]
 //
 // Every run opens a new browser context, so the cache is cold. Requests to
@@ -226,7 +226,6 @@ export function parsePerfArgs(args: readonly string[]): PerfOptions {
       return next;
     };
     switch (flag) {
-      case "--legacy":
       case "--astro":
         targets.push({ name: flag.slice(2), origin: origin(value()) });
         break;
@@ -248,7 +247,7 @@ export function parsePerfArgs(args: readonly string[]): PerfOptions {
     }
   }
   if (targets.length === 0) {
-    throw new Error("name a target: --legacy <origin> --astro <origin>, or --base-url <origin>");
+    throw new Error("name a target: --astro <origin>, or --base-url <origin>");
   }
   return { targets, runs, query };
 }

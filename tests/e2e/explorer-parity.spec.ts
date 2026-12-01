@@ -3,7 +3,8 @@ import { E2E_FIXTURE } from "./fixtures/dataset.js";
 import { tabTo } from "./support/keyboard.js";
 import { resultRow, resultRows, search } from "./support/results.js";
 
-// Explorer behaviour both targets share: URL state, identifier resolution,
+// Explorer behaviour first pinned on both the legacy and the Astro site
+// before the cutover: URL state, identifier resolution,
 // the loading, empty and failed states, the browser-language default and
 // the keyboard path through a search.
 

@@ -105,7 +105,7 @@ describe("renderPerfTable", () => {
   it("prints one row per target and page, with bytes in KiB and times in ms", () => {
     const table = renderPerfTable([
       {
-        target: "legacy",
+        target: "preview",
         path: "/explore/",
         summary: summarizeSamples([sample({ jsBytes: 2048, cssBytes: 1024 })]),
       },
@@ -123,7 +123,7 @@ describe("renderPerfTable", () => {
     );
     expect(lines[1]).toMatch(/^\|(?: ?-+:? ?\|)+$/);
     expect(lines[2]).toBe(
-      "| legacy | `/explore/` | 1 | 0 | 10 / 10 | 12 / 12 | 2.0 / 2.0 | 1.0 / 1.0 | 8 / 8 | 0 / 0 | 0 / 0 | 2 / 2 | 300 / 300 |",
+      "| preview | `/explore/` | 1 | 0 | 10 / 10 | 12 / 12 | 2.0 / 2.0 | 1.0 / 1.0 | 8 / 8 | 0 / 0 | 0 / 0 | 2 / 2 | 300 / 300 |",
     );
     expect(lines[3]).toBe(
       "| astro | `/` | 1 | **1** | 10 / 10 | 12 / 12 | 1.0 / 1.0 | 0.5 / 0.5 | 8 / 8 | 1 / 1 | 3 / 3 | 2 / 2 | n/a |",
@@ -133,9 +133,9 @@ describe("renderPerfTable", () => {
 
 describe("failedRows", () => {
   it("names the rows with a failed run, and only them", () => {
-    const ok = { target: "legacy", path: "/", summary: summarizeSamples([sample()]) };
+    const ok = { target: "preview", path: "/", summary: summarizeSamples([sample()]) };
     const blockedOnly = {
-      target: "legacy",
+      target: "preview",
       path: "/explore/",
       summary: summarizeSamples([sample({ blockedRequests: 9 })]),
     };
@@ -153,16 +153,16 @@ describe("parsePerfArgs", () => {
   it("reads named targets, repeated base URLs and the run count", () => {
     expect(
       parsePerfArgs([
-        "--legacy",
-        "http://127.0.0.1:1",
         "--astro=http://127.0.0.1:2",
+        "--base-url",
+        "http://127.0.0.1:1",
         "--runs",
         "7",
       ]),
     ).toEqual({
       targets: [
-        { name: "legacy", origin: "http://127.0.0.1:1" },
         { name: "astro", origin: "http://127.0.0.1:2" },
+        { name: "http://127.0.0.1:1", origin: "http://127.0.0.1:1" },
       ],
       runs: 7,
       query: "Revoked",
@@ -180,8 +180,12 @@ describe("parsePerfArgs", () => {
   });
 
   it("refuses no target, a bad run count and an unknown option", () => {
-    expect(() => parsePerfArgs([])).toThrow(/--base-url/);
-    expect(() => parsePerfArgs(["--legacy", "http://x", "--runs", "0"])).toThrow(/--runs/);
-    expect(() => parsePerfArgs(["--legacy", "http://x", "--fast"])).toThrow(/--fast/);
+    expect(() => parsePerfArgs([])).toThrow(/--astro <origin>, or --base-url/);
+    expect(() => parsePerfArgs(["--astro", "http://x", "--runs", "0"])).toThrow(/--runs/);
+    expect(() => parsePerfArgs(["--astro", "http://x", "--fast"])).toThrow(/--fast/);
+  });
+
+  it("refuses the removed --legacy target", () => {
+    expect(() => parsePerfArgs(["--legacy", "http://x"])).toThrow(/unknown option --legacy/);
   });
 });

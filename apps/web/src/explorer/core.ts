@@ -1,5 +1,5 @@
 // Pure search state of the explorer, ported from the legacy
-// apps/api/public/explorer-core.js with the same behaviour. No DOM, no
+// explorer-core.js of apps/api (removed in #144) with the same behaviour. No DOM, no
 // network: callers read `location.search`, write `history` and fetch what
 // is returned here, through the typed client or the shown API paths.
 import type {

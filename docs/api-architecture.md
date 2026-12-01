@@ -14,55 +14,24 @@ The implementation lives under `apps/api`. Shared schemas are exposed through `p
 
 Every response includes dataset metadata and the disclaimer that this project is not an issuing authority.
 
-## Country Pages
+## Routes and caching
 
-The same Worker serves static assets from `apps/api/public` and, ahead of them,
-a few routes of its own. `wrangler.jsonc` sets `run_worker_first`, and
-`src/index.ts` hands `/api/*`, `/docs`, `/openapi.json` and `/countries/*` to
-the Hono app. Every other path, the landing page and the generic explorer
-`/explore/` included, goes to the asset server unchanged.
+The Worker serves the Hono app alone: `/api/*`, `/docs` and `/openapi.json`.
+Any other path answers a JSON 404 `ROUTE_NOT_FOUND`. The website, its landing
+page, explorer and country pages included, is the Astro Worker of `apps/web`
+(see [ADR 0001](decisions/0001-astro-web-frontend.md)); the legacy frontend
+this Worker served before was removed in #144.
 
-This frontend moves to the Astro website in `apps/web` (epic #137). The API
-Worker keeps serving it until the route cutover (#143), and again after a
-rollback; see [ADR 0001](decisions/0001-astro-web-frontend.md).
+A dataset response gets its headers only once its handler has succeeded
+(`withDataset` in `src/http/app.ts`), so an error is never cached or answered
+`304`. A success carries `Cache-Control`, `X-Dataset-Release`, and an ETag
+derived from the request URL, the dataset release id and its checksum
+(`datasetValidator`): a new release is never answered with a stale `304`. Every
+error carries `Cache-Control: no-store` and no ETag, so it is neither cached
+nor revalidated into a `304`.
 
-`/countries/{code}/` is a server-rendered HTML page built from the country
-summary read model, so it is useful without JavaScript. It lists the country's
-authorities, coverage, and sources, and explains the empty state of a country
-with a known IDRO but no published identifiers.
-
-The page is rendered in English by default and in French with `?lang=fr`;
-`?lang=en` is English too, and any other value falls back to English rather
-than failing. Error pages stay in English. Each language has its own canonical
-URL, built from the path country alone and never carrying the search
-parameters (`q`, `role`, `status`) or an unknown `lang`: `/countries/fr/` for
-English and `/countries/fr/?lang=fr` for French. The head lists both as
-`hreflang` alternates, with the English URL as `x-default`, and carries a
-localized description, Open Graph tags whose `og:url` is the canonical URL,
-and JSON-LD breadcrumbs. A link on the page switches to the other language.
-The ETag covers the query string, `lang` included, so a page in one language
-is never answered with a `304` validated by the other.
-
-The path country is the source of truth:
-
-- The canonical URL is lowercase with a trailing slash. `/countries/FR/` and
-  `/countries/fr` answer `301` to `/countries/fr/`.
-- A `country` query parameter naming the same country is redundant and is
-  dropped by a `301`. Other query parameters are kept.
-- A `country` query parameter naming another country answers `400`, before any
-  redirect.
-- A path that is not `/countries/{two letters}/`, or a country the directory
-  does not know, answers `404`.
-
-Errors under `/countries/` are HTML pages; the API keeps its JSON error body.
-A rendered page carries `Cache-Control`, `X-Dataset-Release`, and an ETag
-derived from the dataset release, its checksum and a page version, so neither a
-new release nor a markup-only deploy is answered with a stale `304`. Every error, an HTML page or a JSON body,
-carries `Cache-Control: no-store` and no ETag, so it is neither cached nor
-revalidated into a `304`.
-
-The website in `apps/web` caches its HTML differently: every page it renders,
-the country pages included, carries `Cache-Control: public, max-age=0,
+The website in `apps/web` caches its HTML on its own terms: every page it
+renders, the country pages included, carries `Cache-Control: public, max-age=0,
 must-revalidate` (`HTML_CACHE_CONTROL` in `apps/web/src/country/cache.ts`), the
 Workers static assets default its prerendered pages already get. A browser
 therefore revalidates the page on every use and never keeps HTML that points at

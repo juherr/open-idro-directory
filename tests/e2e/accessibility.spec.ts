@@ -1,13 +1,12 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resultRows } from "./support/results.js";
-import { ASTRO_ONLY } from "./support/tags.js";
 
 // A light structural audit of every page, read through roles as assistive
 // technology reads them: one language, one h1, the page landmarks, images
 // with a text alternative and named form controls. No axe: it is not a
 // dependency of the project.
 //
-// Gaps both targets share are left out rather than pinned: the top bar is a
+// Known gaps are left out rather than pinned: the top bar is a
 // `nav` with no `banner` landmark outside the landing, the explorer's footer
 // sits inside its `main` and so is no `contentinfo` landmark, and the search
 // box of the explorer and of a country page has a placeholder but no label.
@@ -67,8 +66,7 @@ test("the explorer names its buttons", async ({ page }) => {
   await expectNamed(page.getByRole("button"));
 });
 
-// Astro only: the frozen legacy explorer leaves its three filters unnamed.
-test("the explorer names its filters", { tag: ASTRO_ONLY }, async ({ page }) => {
+test("the explorer names its filters", async ({ page }) => {
   await openSettled(page, "/explore/");
   await expect(page.getByRole("combobox")).toHaveCount(3);
   await expectNamed(page.getByRole("combobox"));

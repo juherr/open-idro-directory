@@ -120,12 +120,8 @@ jobs:
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: bun run --cwd apps/api smoke:local
-      # Before the cutover the API serves the pages (legacy); once the web
-      # configuration carries idro.juherr.dev/*, the website does (astro).
       - name: Site smoke test
         if: steps.scope.outputs.deploy == 'true'
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
-        run: |
-          frontend=$(bun scripts/ci/production-frontend.ts)
-          bun tests/operations/site-smoke.ts --base-url "$API_BASE_URL" --expect="$frontend"
+        run: bun tests/operations/site-smoke.ts --base-url "$API_BASE_URL" --expect=astro

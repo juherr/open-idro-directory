@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_FIXTURE } from "./fixtures/dataset.js";
 import { resultRow, resultRows, search } from "./support/results.js";
-import { ASTRO_ONLY } from "./support/tags.js";
 
 // The language link is absolute, on the canonical production origin: follow
 // its path on the site under test instead of leaving it.
@@ -77,7 +76,7 @@ test("a country without published identifiers shows the empty state", async ({ p
   );
 });
 
-// The raw markup of a country page, read as the legacy unit tests read it.
+// The raw markup of a country page.
 test("a country page carries its SEO head and loads no script but its JSON-LD", async ({
   page,
   request,
@@ -146,7 +145,7 @@ test("a country page search offers no country filter", async ({ page }) => {
   await expect(page.locator("#country")).toHaveCount(0);
 });
 
-// The legacy country pages load no web font, unlike the landing page.
+// The country pages load no web font, unlike the landing page.
 test("country pages and their error page load no web font", async ({ request }) => {
   for (const path of ["/countries/fr/", "/countries/cy/?lang=fr", "/countries/zz/"]) {
     const html = await (await request.get(path)).text();
@@ -155,18 +154,15 @@ test("country pages and their error page load no web font", async ({ request }) 
   }
 });
 
-// The legacy page has its own hidden search section instead.
-test(
-  "only a country with published identifiers mounts the explorer, scoped to it",
-  { tag: ASTRO_ONLY },
-  async ({ request }) => {
-    const published = await (await request.get("/countries/fr/?lang=fr")).text();
-    expect(published).toMatch(
-      /<section\b(?=[^>]*\bdata-explorer\b)(?=[^>]*data-explorer-scope="country")(?=[^>]*data-explorer-country="FR")(?=[^>]*data-explorer-lang="fr")[^>]*>/,
-    );
-    expect(await (await request.get("/countries/cy/")).text()).not.toContain("data-explorer");
-  },
-);
+test("only a country with published identifiers mounts the explorer, scoped to it", async ({
+  request,
+}) => {
+  const published = await (await request.get("/countries/fr/?lang=fr")).text();
+  expect(published).toMatch(
+    /<section\b(?=[^>]*\bdata-explorer\b)(?=[^>]*data-explorer-scope="country")(?=[^>]*data-explorer-country="FR")(?=[^>]*data-explorer-lang="fr")[^>]*>/,
+  );
+  expect(await (await request.get("/countries/cy/")).text()).not.toContain("data-explorer");
+});
 
 /** The `attribute` of the first `tag` element whose markup contains `marker`. */
 function attributeOf(html: string, tag: string, marker: string, attribute: string) {

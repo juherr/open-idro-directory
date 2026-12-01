@@ -14,8 +14,9 @@ const paths = openApiDocument().paths as OpenApiPaths;
 
 /**
  * Query parameters the API accepts (`partyListQuerySchema`) and the client sends, but the
- * OpenAPI document does not declare. Listed in `docs/web-migration-inventory.md`; the API
- * contract is not changed here.
+ * OpenAPI document does not declare. Listed in the web migration inventory (#137, removed in
+ * #144: https://github.com/juherr/open-idro-directory/blob/77275a919aeba3111aa7bdace7728215fba926f5/docs/web-migration-inventory.md);
+ * the API contract is not changed here.
  */
 const KNOWN_QUERY_GAPS: Partial<Record<keyof typeof ENDPOINTS, readonly string[]>> = {
   parties: ["country", "role", "status", "q", "emobilityId", "limit", "cursor"],

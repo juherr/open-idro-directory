@@ -7,7 +7,7 @@ import { COUNTRY_COPY, type CountryCopy, type EmptyState, type Plural } from "./
 import { countryHead, type LanguageLink } from "./head.ts";
 
 // The country page as data, ported from the legacy renderCountryPage of
-// apps/api/src/http/pages/country-page.ts. Every string is plain text,
+// the API Worker (removed in #144). Every string is plain text,
 // upstream text included: the markup escapes it.
 
 /** A link to follow; built only for http(s) URLs and the site's own paths. */

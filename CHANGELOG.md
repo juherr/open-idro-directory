@@ -134,6 +134,10 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Changed
 
+- The website at `idro.juherr.dev` (landing page, explorer and country
+  pages) is now served by its own Astro Worker (`apps/web`), with the same
+  URLs, languages and search behaviour. The API keeps `/api/*`, `/docs` and
+  `/openapi.json` on the same host.
 - **Breaking:** `data/registry.json` and `data/registry.csv` gain the
   cross-register listings connectors used to refuse, so a consumer filtering by
   `countryCode` now also sees what other registers list for that country. Keep
@@ -245,6 +249,15 @@ confirmation, confirmedBy }` block saying what the registers of the
 - Commitlint Conventional Commits validation.
 - Local VitePlus Git hooks for pre-commit, commit-message, and pre-push checks.
 - Bun, mise, and VitePlus project configuration.
+
+### Removed
+
+- **Breaking:** the API Worker no longer serves the website: its landing
+  page, explorer, country pages and browser scripts (`/shared.js`,
+  `/explorer.js` and the others) are gone. The pages of `idro.juherr.dev`
+  come from the Astro website. On the API Worker's own host, any path
+  outside `/api/*`, `/docs` and `/openapi.json` now answers a JSON 404
+  `ROUTE_NOT_FOUND`.
 
 ### Fixed
 

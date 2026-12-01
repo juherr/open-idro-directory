@@ -1,10 +1,9 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
-// The HTTP contract of the whole site, read without a browser and asserted
-// identically on both targets: content types, redirects, the dataset
-// release header and the 404 of an unknown path. The one exception is the
-// origin of the canonical URL, exact on Astro only (see its test). Cache headers are left to
-// country-http.spec.ts and to the caching decision of #143 (D1).
+// The HTTP contract of the whole site, read without a browser: content
+// types, redirects, the dataset release header and the 404 of an unknown
+// path. Cache headers are left to country-http.spec.ts and to the caching
+// decision of #143 (D1).
 
 /** `/api/v1/*` and the country pages name the dataset they answer from. */
 const DATASET_RELEASE = /^\d{14}-[0-9a-f]+$/;
@@ -93,23 +92,17 @@ async function headLinkUrl(page: Page, selector: string) {
   return new URL(href!);
 }
 
-// The canonical URL and its alternates name the production host on both
-// targets, never the origin the test reaches. Astro builds them on the fixed
-// published origin. Legacy builds them on the request origin, which wrangler
-// dev rewrites to the route host over plain http (`http://idro.juherr.dev`):
-// only the hostname is asserted there.
+// The canonical URL and its alternates name the fixed published origin,
+// never the origin the test reaches.
 test("an English country page carries its canonical URL, alternates and Open Graph", async ({
   page,
-}, testInfo) => {
+}) => {
   await page.goto("/countries/fr/");
   await expect(page).toHaveTitle("France (FR) - Open IDRO Directory");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   const canonicalUrl = await headLinkUrl(page, 'link[rel="canonical"]');
   const canonical = canonicalUrl.href;
-  expect(canonicalUrl.hostname).toBe("idro.juherr.dev");
-  if (testInfo.project.name === "astro") {
-    expect(canonicalUrl.origin).toBe("https://idro.juherr.dev");
-  }
+  expect(canonicalUrl.origin).toBe("https://idro.juherr.dev");
   expect(canonicalUrl.pathname + canonicalUrl.search).toBe("/countries/fr/");
 
   for (const [hreflang, lang] of [

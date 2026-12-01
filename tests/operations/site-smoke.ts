@@ -1,31 +1,28 @@
-// Read-only smoke test of a deployed site: which frontend answers the pages,
-// and that the API paths are served by the API Worker. It runs on production
-// data, so it checks shapes and headers, never record counts.
+// Read-only smoke test of a deployed site: that the Astro website (apps/web)
+// answers the pages, and that the API paths are served by the API Worker. It
+// runs on production data, so it checks shapes and headers, never record
+// counts.
 //
-//   bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy]
+//   bun tests/operations/site-smoke.ts --base-url <origin> [--expect=astro] [--allow-proxy]
 //     [--astro-assets-dir <dir>]
 //
-// `--expect=legacy`: the pages come from apps/api (before the cutover, or
-// after a rollback). `--expect=astro`: they come from apps/web, and the
-// `/countries/fr/` canonical and `hreflang` links are on https://idro.juherr.dev
-// whatever the base URL, a workers.dev preview included.
+// The `/countries/fr/` canonical and `hreflang` links must be on
+// https://idro.juherr.dev whatever the base URL, a workers.dev preview
+// included. `--expect=astro`, the only value, is accepted for the callers
+// that still pass it.
 // `--allow-proxy`: the API paths may go through the web Worker's proxy, as on
-// workers.dev; without it, a response carrying the proxy marker fails. With
-// --expect=astro it also skips the legacy scripts, which only the production
-// host serves (through the API).
+// workers.dev; without it, a response carrying the proxy marker fails. It
+// also skips the legacy scripts, which only the production host serves
+// (through the API).
 // `--astro-assets-dir`: the `_astro` directory of the build just deployed
 // (apps/web/dist/client/_astro); one of its hashed scripts or stylesheets must
-// answer 200, immutable, with its own content type. Before the cutover it is
-// the only path of production the website serves.
+// answer 200, immutable, with its own content type.
 // Exits 0 when every check passes, 1 when one fails, 2 on a usage error.
 
 import { readdirSync } from "node:fs";
 
-export type Frontend = "astro" | "legacy";
-
 export interface SmokeOptions {
   readonly baseUrl: string;
-  readonly expect: Frontend;
   readonly allowProxy: boolean;
   /** A `/_astro/*` path of the deployed build, checked when set. */
   readonly astroAsset?: string;
@@ -92,7 +89,7 @@ export const LEGACY_SCRIPTS = [
 ] as const;
 
 const USAGE =
-  "usage: bun tests/operations/site-smoke.ts --base-url <origin> --expect=astro|legacy [--allow-proxy] [--astro-assets-dir <dir>]";
+  "usage: bun tests/operations/site-smoke.ts --base-url <origin> [--expect=astro] [--allow-proxy] [--astro-assets-dir <dir>]";
 
 export class UsageError extends Error {}
 
@@ -133,8 +130,8 @@ export function parseArgs(
     else throw new UsageError(`unknown argument ${arg}\n${USAGE}`);
   }
   if (baseUrl === undefined) throw new UsageError(`--base-url is required\n${USAGE}`);
-  if (expect !== "astro" && expect !== "legacy") {
-    throw new UsageError(`--expect must be astro or legacy\n${USAGE}`);
+  if (expect !== undefined && expect !== "astro") {
+    throw new UsageError(`--expect must be astro\n${USAGE}`);
   }
   let origin: string;
   try {
@@ -142,7 +139,7 @@ export function parseArgs(
   } catch {
     throw new UsageError(`--base-url is not a URL: ${baseUrl}\n${USAGE}`);
   }
-  if (assetsDir === undefined) return { baseUrl: origin, expect, allowProxy };
+  if (assetsDir === undefined) return { baseUrl: origin, allowProxy };
   let astroAsset: string;
   try {
     astroAsset = pickAstroAsset(listDir(assetsDir));
@@ -150,7 +147,7 @@ export function parseArgs(
     const message = error instanceof Error ? error.message : String(error);
     throw new UsageError(`--astro-assets-dir ${assetsDir}: ${message}\n${USAGE}`);
   }
-  return { baseUrl: origin, expect, allowProxy, astroAsset };
+  return { baseUrl: origin, allowProxy, astroAsset };
 }
 
 function expectStatus(response: Snapshot, status: number): string[] {
@@ -162,20 +159,14 @@ function expectContentType(response: Snapshot, fragment: string): string[] {
   return type.includes(fragment) ? [] : [`Content-Type "${type}", expected ${fragment}`];
 }
 
-/** Which frontend rendered an HTML page: Astro links `/_astro/`, the legacy pages `/shared.js`. */
-export function detectFrontend(html: string): Frontend | undefined {
-  if (html.includes("/_astro/")) return "astro";
-  if (html.includes("/shared.js")) return "legacy";
-  return undefined;
+/** An HTML page of the Astro website links its `/_astro/` assets. */
+function expectAstro(response: Snapshot): string[] {
+  return response.body.includes("/_astro/")
+    ? []
+    : ["rendered by an unknown frontend, expected astro"];
 }
 
-function expectFrontend(response: Snapshot, expected: Frontend): string[] {
-  const found = detectFrontend(response.body);
-  if (found === expected) return [];
-  return [`rendered by ${found ?? "an unknown frontend"}, expected ${expected}`];
-}
-
-function htmlPage(options: SmokeOptions, path: string, extra?: (r: Snapshot) => string[]) {
+function htmlPage(path: string, extra?: (r: Snapshot) => string[]) {
   return {
     method: "GET",
     path,
@@ -184,7 +175,7 @@ function htmlPage(options: SmokeOptions, path: string, extra?: (r: Snapshot) => 
       if (problems.length > 0) return problems;
       return [
         ...expectContentType(response, "text/html"),
-        ...expectFrontend(response, options.expect),
+        ...expectAstro(response),
         ...(extra?.(response) ?? []),
       ];
     },
@@ -312,24 +303,23 @@ function items(body: string, { atMost }: { atMost?: number } = {}): string[] {
   return [];
 }
 
-/** Every check, in report order, for the frontend the run expects. */
-export function smokeChecks(options: SmokeOptions): SmokeCheck[] {
-  // Only the Astro page is held to these: the legacy one revalidates hourly
-  // and builds its URLs on the request origin.
-  const astroCountryPage = (response: Snapshot): string[] => {
-    if (options.expect !== "astro") return [];
-    const value = response.headers.get("Cache-Control");
-    return [
-      ...(value === ASTRO_HTML_CACHE_CONTROL
-        ? []
-        : [`Cache-Control "${value ?? ""}", expected "${ASTRO_HTML_CACHE_CONTROL}"`]),
-      ...countrySeoLinks(response),
-    ];
-  };
+/** The cache policy and the SEO links of the English `/countries/fr/` page. */
+function astroCountryPage(response: Snapshot): string[] {
+  const value = response.headers.get("Cache-Control");
   return [
-    htmlPage(options, "/"),
-    htmlPage(options, "/explore/"),
-    htmlPage(options, "/countries/fr/", astroCountryPage),
+    ...(value === ASTRO_HTML_CACHE_CONTROL
+      ? []
+      : [`Cache-Control "${value ?? ""}", expected "${ASTRO_HTML_CACHE_CONTROL}"`]),
+    ...countrySeoLinks(response),
+  ];
+}
+
+/** Every check, in report order. */
+export function smokeChecks(options: SmokeOptions): SmokeCheck[] {
+  return [
+    htmlPage("/"),
+    htmlPage("/explore/"),
+    htmlPage("/countries/fr/", astroCountryPage),
     {
       method: "GET",
       path: "/countries/FR",
@@ -361,9 +351,7 @@ export function smokeChecks(options: SmokeOptions): SmokeCheck[] {
     staticFile("/robots.txt", "text/plain"),
     ...LEGACY_SCRIPTS.map((path) => ({
       ...staticFile(path, "javascript"),
-      ...(options.allowProxy && options.expect === "astro"
-        ? { skipped: LEGACY_SCRIPTS_SKIPPED_ON_PREVIEW }
-        : {}),
+      ...(options.allowProxy ? { skipped: LEGACY_SCRIPTS_SKIPPED_ON_PREVIEW } : {}),
     })),
     apiPath(options, "/api/v1/health", "application/json", (body) =>
       dataOf(body)?.status === "ok" ? [] : ['body has no data.status "ok"'],
@@ -428,7 +416,7 @@ export function formatReport(options: SmokeOptions, results: readonly SmokeResul
   const skipped = results.filter((result) => result.skipped !== undefined).length;
   const run = results.length - skipped;
   const lines = [
-    `Site smoke on ${options.baseUrl}, expecting ${options.expect}` +
+    `Site smoke on ${options.baseUrl}, expecting astro` +
       (options.allowProxy ? " (API proxy allowed)" : ""),
   ];
   for (const result of results) {

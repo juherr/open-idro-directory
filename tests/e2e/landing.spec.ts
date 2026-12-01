@@ -60,8 +60,8 @@ test("landing replaces the built-in statistics with the live ones", async ({ pag
   await expect(page.getByText(FALLBACK_PARTIES, { exact: true })).toHaveCount(0);
 });
 
-// The legacy markup separates these inline elements with a line break,
-// which renders as a space: the visible text keeps it.
+// A line break between these inline elements renders as a space: the
+// visible text keeps it.
 test("landing keeps the spaces between inline elements", async ({ page }) => {
   await page.goto("/");
 

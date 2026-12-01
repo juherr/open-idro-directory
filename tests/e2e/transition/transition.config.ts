@@ -1,6 +1,6 @@
 // The deployment-transition harness (#143), apart from the browser suite:
 // `bun run web:e2e:transition`. One origin, the proxy the scenarios start on
-// `E2E_TRANSITION_PORT` (8790), dispatches each request to the legacy server
+// `E2E_TRANSITION_PORT` (8790), dispatches each request to the API Worker
 // (apps/api) or to one of two builds of the website, following the production
 // route table. The servers read a fixture D1 of their own.
 import { defineConfig } from "@playwright/test";
@@ -35,7 +35,7 @@ function astroServer(build: "a" | "b") {
 // Playwright starts the webServers one after another, so the first one's
 // `prepare` has built both websites before the others start.
 const servers: { name: Upstream; command: string }[] = [
-  { name: "legacy", command: `${prepare} && ${wranglerDev([], ports.legacy)}` },
+  { name: "api", command: `${prepare} && ${wranglerDev([], ports.api)}` },
   { name: "astro-a", command: astroServer("a") },
   { name: "astro-b", command: astroServer("b") },
 ];

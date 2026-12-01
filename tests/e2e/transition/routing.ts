@@ -1,22 +1,19 @@
 // What the transition harness's single origin dispatches where: the production
-// routing of `routeOwner`, with the website's Worker split into two builds,
-// so a scenario can flip the cutover, roll it back, or deploy build B. In both
-// phases `/_astro/*` goes to the current build, as the web Worker holds that
-// route before the cutover too.
-import { routeOwner, type RoutingPhase } from "../../operations/route-table.js";
+// routing of `routeOwner`, with the website's Worker split into two builds, so
+// a scenario can deploy build B over build A.
+import { routeOwner } from "../../operations/route-table.js";
 
 export type AstroBuild = "a" | "b";
-export type Upstream = "legacy" | `astro-${AstroBuild}`;
+export type Upstream = "api" | `astro-${AstroBuild}`;
 
 export interface TransitionState {
-  phase: RoutingPhase;
-  /** The website build the web routes serve (`/_astro/*` always, `/*` once `astro`). */
+  /** The website build the web routes serve. */
   build: AstroBuild;
 }
 
-/** The local server that answers `path`: the API Worker is the legacy server. */
-export function upstreamFor(path: string, { phase, build }: TransitionState): Upstream {
-  return routeOwner(path, phase) === "api" ? "legacy" : `astro-${build}`;
+/** The local server that answers `path`. */
+export function upstreamFor(path: string, { build }: TransitionState): Upstream {
+  return routeOwner(path, "astro") === "api" ? "api" : `astro-${build}`;
 }
 
 export type TransitionPorts = Record<"proxy" | Upstream, number>;
@@ -38,5 +35,5 @@ export function transitionPorts(env: Record<string, string | undefined>): Transi
       );
     }
   }
-  return { proxy: base, legacy: base + 1, "astro-a": base + 2, "astro-b": base + 3 };
+  return { proxy: base, api: base + 1, "astro-a": base + 2, "astro-b": base + 3 };
 }

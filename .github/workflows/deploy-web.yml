@@ -83,6 +83,16 @@ jobs:
       - name: Build the website
         if: steps.scope.outputs.deploy == 'true'
         run: bun run web:build
+      # Keeps the scripts of the release production serves in this deploy, so
+      # HTML of that release still finds them while the deploy propagates
+      # (#168, ADR 0001 Cache). Never fails the job: production unreachable
+      # carries nothing, with a warning. The snapshot keeps this build's own
+      # assets for the production smoke test.
+      - name: Carry the served release's assets
+        if: steps.scope.outputs.deploy == 'true'
+        run: |
+          cp -R apps/web/dist/client/_astro "$RUNNER_TEMP/web-build-assets"
+          bun scripts/ci/carry-web-assets.ts --origin https://idro.juherr.dev --client-dir apps/web/dist/client
       - name: Deploy Worker
         if: steps.scope.outputs.deploy == 'true'
         working-directory: apps/web
@@ -106,4 +116,4 @@ jobs:
         if: steps.scope.outputs.deploy == 'true'
         run: >-
           bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=astro
-          --astro-assets-dir apps/web/dist/client/_astro
+          --astro-assets-dir "$RUNNER_TEMP/web-build-assets"

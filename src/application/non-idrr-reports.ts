@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { IdentifierObservation, SourceAssessment } from "../domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { sourceJurisdictions, type SourceDefinition } from "../domain/source-definition.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { validateObservations } from "../validation/observation-validator.js";
 import {
@@ -83,17 +83,12 @@ export async function createNonIdrrReportPayloads(
   if (errors.length > 0) throw new Error(errors.map((issue) => issue.message).join("; "));
 
   const records = officialRecords ?? (await readOfficialRegistry());
-  const officialByIdentifier = new Map(
-    records.map((record) => [`${record.countryCode}:${record.partyId}:${record.role}`, record]),
-  );
-  const officialByParty = new Set(
-    records.map((record) => `${record.countryCode}:${record.partyId}`),
-  );
+  const officialFor = officialIndexes(sources, records);
 
   const additions = observations
-    .filter((observation) => !isOfficialOverlap(observation, officialByIdentifier))
+    .filter((observation) => !isOfficialOverlap(observation, officialFor(observation).byIdentifier))
     .map((observation) => ({
-      category: categorizeAddition(observation, officialByParty),
+      category: categorizeAddition(observation, officialFor(observation).byParty),
       observationKey: observation.key,
       sourceId: observation.source.sourceId,
       scheme: observation.scheme,
@@ -104,10 +99,11 @@ export async function createNonIdrrReportPayloads(
     }));
 
   const overlap = observations
-    .filter((observation) => isOfficialOverlap(observation, officialByIdentifier))
+    .filter((observation) => isOfficialOverlap(observation, officialFor(observation).byIdentifier))
     .map((observation) => ({
       observationKey: observation.key,
-      officialKey: officialByIdentifier.get(observationIdentity(observation))?.key ?? null,
+      officialKey:
+        officialFor(observation).byIdentifier.get(observationIdentity(observation))?.key ?? null,
       sourceId: observation.source.sourceId,
       scheme: observation.scheme,
       countryCode: observation.countryCode,
@@ -116,7 +112,7 @@ export async function createNonIdrrReportPayloads(
     }));
 
   const conflicts = observations
-    .flatMap((observation) => detectConflicts(observation, officialByIdentifier))
+    .flatMap((observation) => detectConflicts(observation, officialFor(observation).byIdentifier))
     .sort((a, b) => a.observationKey.localeCompare(b.observationKey));
 
   const sourceHealth = buildSourceHealth(sources, observations, collection.failures);
@@ -126,6 +122,55 @@ export async function createNonIdrrReportPayloads(
     overlapReport: { generatedAt, overlap },
     sourceHealthReport: { generatedAt, sources: sourceHealth },
     rejectedSourcesReport: { generatedAt, sources: defaultRejectedSources },
+  };
+}
+
+interface OfficialIndex {
+  byIdentifier: Map<string, NormalizedRegistryRecord>;
+  byParty: Set<string>;
+}
+
+/**
+ * The official records an observation is compared with: those whose register
+ * shares a jurisdiction with the observing source. A register's records
+ * outside its own jurisdiction, and other jurisdictions' registers, are
+ * other holders' (gb-evroam:GB:WNI is not the Weev the TII DXP shows under
+ * GB-WNI). An observation from a source not in `sources`, or a record whose
+ * register is not, falls back to the unscoped comparison.
+ */
+function officialIndexes(
+  sources: readonly SourceDefinition[],
+  records: readonly NormalizedRegistryRecord[],
+): (observation: IdentifierObservation) => OfficialIndex {
+  const jurisdictionsOf = new Map(
+    sources.map((source) => [source.id, sourceJurisdictions(source)]),
+  );
+  const cache = new Map<string, OfficialIndex>();
+  return (observation) => {
+    const scope = jurisdictionsOf.get(observation.source.sourceId);
+    const cacheKey = scope ? observation.source.sourceId : "";
+    let index = cache.get(cacheKey);
+    if (!index) {
+      const scoped = records.filter((record) => {
+        if (!scope) return true;
+        const registerScope = jurisdictionsOf.get(record.source.registryId);
+        return registerScope
+          ? registerScope.some((jurisdiction) => scope.includes(jurisdiction)) &&
+              scope.includes(record.countryCode)
+          : scope.includes(record.countryCode);
+      });
+      index = {
+        byIdentifier: new Map(
+          scoped.map((record) => [
+            `${record.countryCode}:${record.partyId}:${record.role}`,
+            record,
+          ]),
+        ),
+        byParty: new Set(scoped.map((record) => `${record.countryCode}:${record.partyId}`)),
+      };
+      cache.set(cacheKey, index);
+    }
+    return index;
   };
 }
 

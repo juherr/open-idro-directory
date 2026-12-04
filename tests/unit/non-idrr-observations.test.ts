@@ -116,6 +116,63 @@ describe("non-IDRR observations", () => {
   });
 });
 
+// #183: the TII DXP (jurisdiction IE) shows Weev's locations under GB-WNI.
+// gb-evroam:GB:WNI is another holder's INACTIVE tombstone; an observation is
+// only compared with the official records of its own source's jurisdiction.
+describe("non-IDRR reports scoped to the observing source's jurisdiction", () => {
+  const dxp = { ...observationSource("ie-tii-dxp"), authority: jurisdictionAuthority("IE") };
+  const ieTii = { ...sampleSource(), id: "ie-tii", authority: jurisdictionAuthority("IE") };
+  const gbEvroam = { ...sampleSource(), id: "gb-evroam", authority: jurisdictionAuthority("GB") };
+  const sources = [dxp, ieTii, gbEvroam];
+  const tombstone = officialRecord("gb-evroam", "GB", "WNI", "Weev.ie Ltd", "INACTIVE");
+
+  it("raises no conflict against another jurisdiction's register", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "GB", "WNI", "Weev");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [tombstone, officialRecord("ie-tii", "IE", "WNI", "Weev", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toEqual([]);
+    expect(reports.overlapReport.overlap).toEqual([]);
+    expect(reports.additionsReport.additions).toMatchObject([
+      { category: "INFRASTRUCTURE_USAGE", countryCode: "GB", partyId: "WNI" },
+    ]);
+  });
+
+  it("still compares with the register of its own jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "IE", "EPO", "ePower");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("ie-tii", "IE", "EPO", "ePower", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toMatchObject([
+      { category: "OCPI_VS_EMI3_CONFUSION", officialKey: "ie-tii:IE:EPO:CPO" },
+    ]);
+  });
+
+  it("ignores a record its register holds outside the observing jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "IE", "EPO", "ePower");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("gb-evroam", "IE", "EPO", "Someone else", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toEqual([]);
+    expect(reports.additionsReport.additions).toMatchObject([{ category: "INFRASTRUCTURE_USAGE" }]);
+  });
+});
+
 // #183: an observation source that cannot be read this run (HTTP 429 or 5xx,
 // invalid JSON, an unexpected envelope, invalid observations) must not cost
 // the run its other reports, nor fail `directory:non-idrr`.
@@ -273,6 +330,62 @@ function sampleObservation(
     },
     confidence: { score: 0.5, reasons: ["test fixture"] },
     metadata: {},
+  };
+}
+
+function jurisdictionAuthority(jurisdiction: string): SourceDefinition["authority"] {
+  return { ...sampleSource().authority, id: jurisdiction, jurisdictions: [jurisdiction] };
+}
+
+function locatedObservation(
+  sourceId: string,
+  countryCode: string,
+  partyId: string,
+  name: string,
+): IdentifierObservation {
+  const base = sampleObservation({
+    sourceId,
+    scheme: "OCPI_PARTY_ID",
+    observationType: "INFRASTRUCTURE_OBSERVATION",
+    authorityLevel: "SECONDARY",
+  });
+  const sourceValue = `${countryCode}-${partyId}`;
+  return {
+    ...base,
+    key: makeObservationKey({
+      sourceId,
+      scheme: "OCPI_PARTY_ID",
+      countryCode,
+      partyId,
+      role: "CPO",
+      sourceRecordId: null,
+      sourceValue,
+    }),
+    countryCode,
+    partyId,
+    normalizedValue: `${countryCode}${partyId}`,
+    organization: { name, legalName: null, website: null },
+    source: { ...base.source, sourceValue },
+  };
+}
+
+function officialRecord(
+  registryId: string,
+  countryCode: string,
+  partyId: string,
+  name: string,
+  status: NormalizedRegistryRecord["status"],
+): NormalizedRegistryRecord {
+  const base = sampleOfficialRecord();
+  return {
+    ...base,
+    key: `${registryId}:${countryCode}:${partyId}:CPO`,
+    countryCode,
+    partyId,
+    eMobilityId: `${countryCode}${partyId}`,
+    status,
+    organization: { name, legalName: null, website: null },
+    source: { ...base.source, registryId },
   };
 }
 

@@ -29,7 +29,7 @@ Use Bun as the package manager.
 - `bun run directory build`: normalize enabled sources and write `data/`.
 - `bun run directory update --source <id>`: fetch, build, validate, and write a change report. The sources the run did not rebuild keep their published records and health.
 - `bun run directory validate`: validate generated registry data.
-- `bun run directory:non-idrr`: read the enabled observation sources (live fetch, e.g. the TII DXP) and rewrite `data/reports/` (non-IDRR reports, `ie-dxp-reconciliation.json`, `source-health.json`); a failing source turns `stale` and the command still exits 0. After a local run, restore `data/` and do not commit it.
+- `bun run directory:non-idrr`: read the enabled observation sources (live fetch, e.g. the TII DXP) and rewrite `data/reports/` (non-IDRR reports, `ie-dxp-reconciliation.json`, `source-health.json`); a failing source turns `stale` and the command still exits 0. Run it locally only with `git status --short data` empty (commit or set aside your own changes first, never discard them), then undo only what it wrote: restore the files it rewrote (`git restore --source=HEAD -- <those paths>`), delete the files it created, and do not commit them.
 - `bun run api:test` / `bun run api:typecheck`: API tests and type check.
 - `bun run api:build-import` only writes the bundle (`build/cloudflare/`); it exits 0 even when `import.sql` would fail on D1. To prove an import change, apply `apps/api/migrations/*.sql` then `import.sql` to a scratch SQLite database under `.context/`.
 - `bun run api:migrate:local`, `bun run api:import:local`, then `bun run api:dev`: run the Worker locally on a D1 database loaded from `data/`; `bun run api:smoke:local` checks it.
@@ -38,7 +38,7 @@ Use Bun as the package manager.
 - `bun run web:e2e`: run the Playwright browser suite (`tests/e2e/`, Chromium, under Node) against the website of apps/web, built and served on a fixture D1 on port `E2E_ASTRO_PORT` (8789); see `docs/operations.md`.
 - `bun run web:e2e:transition`: run the website-deploy scenario (`tests/e2e/transition/`) through one proxy origin on ports 8790-8793 (`E2E_TRANSITION_PORT`); it rebuilds `apps/web/dist`, so never beside `web:e2e` in one checkout.
 - `bun run ops:deploy-transition -- --base-url <origin> --record <file>` before a website deploy, then `--verify <file>` after it: check that returning browsers get revalidated HTML and every referenced `/_astro/*` asset.
-- A local `bun run directory update` (to preview a change report) rewrites tracked files in `data/` and `build/change-summary.md` and creates `build/change-summary-pr.md`: restore them to `HEAD` and delete that file before committing.
+- A local `bun run directory update` (to preview a change report) rewrites tracked files in `data/` and `build/change-summary.md` and creates `build/change-summary-pr.md`. Run it only with `git status --short data build` empty (commit or set aside your own changes first, never discard them), then undo only what it wrote before committing: restore the files it rewrote (`git restore --source=HEAD -- <those paths>`) and delete `build/change-summary-pr.md`.
 - `bunx vp fmt --check <file>`: check the formatting of a docs-only change; `vp check` on Markdown files alone fails with "No files found to lint".
 
 The Irish `ie-tii` connector parses a PDF register and requires `pdftotext`

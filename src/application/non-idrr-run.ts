@@ -21,7 +21,13 @@ import {
 const IE_DXP_RECONCILIATION_FILE = "ie-dxp-reconciliation.json";
 
 export interface NonIdrrRunOptions {
-  sources: SourceDefinition[];
+  /**
+   * The registers: they scope each observation to the official records of
+   * its jurisdiction and are listed in source-health.json. Never read.
+   */
+  registrySources: SourceDefinition[];
+  /** The observation sources read this run. */
+  observationSources: SourceDefinition[];
   loaderFor: ObservationLoaderFactory;
   dataDir?: string;
   generatedAt?: string;
@@ -39,14 +45,15 @@ export interface NonIdrrRunOptions {
 export async function runNonIdrrReports(options: NonIdrrRunOptions) {
   const dataDir = options.dataDir ?? fromRoot("data");
   const generatedAt = options.generatedAt ?? new Date().toISOString();
-  const collection = await collectObservations(options.sources, options.loaderFor);
+  const collection = await collectObservations(options.observationSources, options.loaderFor);
   const officialRecords = await readOfficialRegistry(dataDir);
-  const reports = await buildNonIdrrReports(options.sources, collection, generatedAt, {
+  const catalog = [...options.registrySources, ...options.observationSources];
+  const reports = await buildNonIdrrReports(catalog, collection, generatedAt, {
     dataDir,
     officialRecords,
   });
   const reconciliation = await writeIeDxpReconciliation({
-    sources: options.sources,
+    observationSources: options.observationSources,
     collection,
     officialRecords,
     dataDir,
@@ -56,7 +63,7 @@ export async function runNonIdrrReports(options: NonIdrrRunOptions) {
 }
 
 async function writeIeDxpReconciliation(context: {
-  sources: readonly SourceDefinition[];
+  observationSources: readonly SourceDefinition[];
   collection: ObservationCollection;
   officialRecords: readonly NormalizedRegistryRecord[];
   dataDir: string;
@@ -66,7 +73,7 @@ async function writeIeDxpReconciliation(context: {
   reconciliationSkipped: string | null;
 }> {
   const { collection, officialRecords, generatedAt } = context;
-  const dxp = context.sources.find((source) => source.id === IE_DXP_SOURCE_ID);
+  const dxp = context.observationSources.find((source) => source.id === IE_DXP_SOURCE_ID);
   if (!dxp || !collection.succeededSourceIds.includes(dxp.id)) {
     return { reconciliation: null, reconciliationSkipped: null };
   }

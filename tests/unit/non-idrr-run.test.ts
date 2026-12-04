@@ -7,6 +7,7 @@ import type { ObservationLoaderFactory } from "../../src/application/observation
 import type { IdentifierObservation } from "../../src/domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../../src/domain/registry-record.js";
 import type { SourceDefinition } from "../../src/domain/source-definition.js";
+import { loadSourceDefinition } from "../../src/infrastructure/filesystem/source-loader.js";
 import { DXP_RETRIEVED_AT as RETRIEVED_AT, loadDxpFixture } from "./support/ie-tii-dxp.js";
 
 const GENERATED_AT = "2026-12-04T11:00:00.000Z";
@@ -34,7 +35,13 @@ afterEach(async () => {
 const readRawReport = (name: string) => readFile(path.join(dataDir, "reports", name), "utf8");
 const readReport = async (name: string) => JSON.parse(await readRawReport(name));
 const run = (loaderFor: ObservationLoaderFactory) =>
-  runNonIdrrReports({ sources: [dxp], loaderFor, dataDir, generatedAt: GENERATED_AT });
+  runNonIdrrReports({
+    registrySources: [],
+    observationSources: [dxp],
+    loaderFor,
+    dataDir,
+    generatedAt: GENERATED_AT,
+  });
 
 describe("non-IDRR reports run", () => {
   it("writes the IE DXP reconciliation when the DXP was read", async () => {
@@ -58,6 +65,30 @@ describe("non-IDRR reports run", () => {
     expect(additions.attributions).toEqual([
       expect.objectContaining({ sourceId: "ie-tii-dxp", notice: dxp.reuse.attributionNotice }),
     ]);
+  });
+
+  it("reads only the observation sources and lists the registers in source-health", async () => {
+    const register = await loadSourceDefinition("ie-tii");
+    const loaded: string[] = [];
+    const loaderFor: ObservationLoaderFactory = (source) => async () => {
+      loaded.push(source.id);
+      return { observations: dxpObservations, issues: [] };
+    };
+
+    await runNonIdrrReports({
+      registrySources: [register],
+      observationSources: [dxp],
+      loaderFor,
+      dataDir,
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(loaded).toEqual(["ie-tii-dxp"]);
+    expect(
+      (await readReport("source-health.json")).sources.map(
+        (health: { sourceId: string }) => health.sourceId,
+      ),
+    ).toEqual(["ie-tii", "ie-tii-dxp"]);
   });
 
   it("leaves the previous reconciliation untouched when the DXP cannot be read", async () => {

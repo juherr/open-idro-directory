@@ -134,6 +134,14 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Changed
 
+- The source loader now keeps registers and observation sources apart:
+  `loadSourceDefinitions()` returns the registers only and
+  `loadObservationSourceDefinitions()` the observation sources, such as the
+  TII DXP. The registry build, `directory fetch`, `sources.json` and the
+  README table no longer filter the catalog themselves: they fail on an
+  observation source, and the non-IDRR reports fail on a register, so a
+  caller that mixes the two kinds stops instead of publishing them. Source
+  ids stay unique across both kinds. Generated data is unchanged.
 - The website at `idro.juherr.dev` (landing page, explorer and country
   pages) is now served by its own Astro Worker (`apps/web`), with the same
   URLs, languages and search behaviour. The API keeps `/api/*`, `/docs` and

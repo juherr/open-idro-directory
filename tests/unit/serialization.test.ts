@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { buildRegistry } from "../../src/application/build-registry.js";
 import { refreshSourceMetadata } from "../../src/application/refresh-source-metadata.js";
-import { loadSourceDefinitions } from "../../src/infrastructure/filesystem/source-loader.js";
+import {
+  loadSourceDefinition,
+  loadSourceDefinitions,
+} from "../../src/infrastructure/filesystem/source-loader.js";
 
 describe("deterministic generation", () => {
   it("generates byte-identical registry data from the same raw fixture", async () => {
@@ -76,25 +79,30 @@ describe("deterministic generation", () => {
 
   it("leaves observation sources out of the refreshed source metadata", async () => {
     const outputDir = await mkdtemp(join(tmpdir(), "open-idro-source-metadata-"));
-    const [source] = await loadSourceDefinitions();
-    if (!source) throw new Error("Expected at least one source definition.");
-    // Listed, it would be a second `official: true` source for the country
-    // with 0 records, read by the D1 import, the API and the country pages.
-    const observed = {
-      ...source,
-      id: `${source.id}-observed`,
-      registry: { ...source.registry, observationType: "INFRASTRUCTURE_OBSERVATION" as const },
-    };
+    // Listed, an observation source would be a second `official: true` source
+    // for its country with 0 records, read by the D1 import, the API and the
+    // country pages. The loader leaves it out of the registry sources.
     try {
       await writeFile(join(outputDir, "sources.json"), "[]\n");
 
-      const summaries = await refreshSourceMetadata([source, observed], outputDir);
+      const summaries = await refreshSourceMetadata(await loadSourceDefinitions(), outputDir);
 
-      expect(summaries.map((summary) => summary.id)).toEqual([source.id]);
-      const written = JSON.parse(await readFile(join(outputDir, "sources.json"), "utf8")) as {
-        id: string;
-      }[];
-      expect(written.map((summary) => summary.id)).toEqual([source.id]);
+      expect(summaries.map((summary) => summary.id)).toContain("ie-tii");
+      expect(summaries.map((summary) => summary.id)).not.toContain("ie-tii-dxp");
+    } finally {
+      await rm(outputDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects an observation source in the refreshed source metadata", async () => {
+    const outputDir = await mkdtemp(join(tmpdir(), "open-idro-source-metadata-"));
+    try {
+      await writeFile(join(outputDir, "sources.json"), "[]\n");
+
+      await expect(
+        refreshSourceMetadata([await loadSourceDefinition("ie-tii-dxp")], outputDir),
+      ).rejects.toThrow(/refreshSourceMetadata takes registry sources only.*ie-tii-dxp/);
+      expect(await readFile(join(outputDir, "sources.json"), "utf8")).toBe("[]\n");
     } finally {
       await rm(outputDir, { recursive: true, force: true });
     }

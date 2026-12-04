@@ -15,7 +15,10 @@ import { createObservationLoaderFactory } from "./application/observation-loadin
 import { updateCountryRoleHistory } from "./application/stats-history.js";
 import { refreshSourceMetadata } from "./application/refresh-source-metadata.js";
 import type { SourceBuildResult } from "./domain/source-result.js";
-import { loadSourceDefinitions } from "./infrastructure/filesystem/source-loader.js";
+import {
+  loadSourceCatalog,
+  loadSourceDefinitions,
+} from "./infrastructure/filesystem/source-loader.js";
 import { fromRoot } from "./infrastructure/filesystem/paths.js";
 
 const program = new Command();
@@ -158,9 +161,10 @@ program
   .option("--owner <owner>", "GitHub repository owner for User-Agent")
   .action(async (options) =>
     run(async () => {
-      const sources = await loadSourceDefinitions();
+      const { registrySources, observationSources } = await loadSourceCatalog();
       const reports = await runNonIdrrReports({
-        sources,
+        registrySources,
+        observationSources,
         loaderFor: createObservationLoaderFactory(compactOptions({ owner: options.owner })),
       });
       console.log(formatNonIdrrSummary(reports));

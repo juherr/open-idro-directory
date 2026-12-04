@@ -1,5 +1,5 @@
 import type { IdentifierObservation } from "../domain/identifier-observation.js";
-import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
+import { assertObservationSources, type SourceDefinition } from "../domain/source-definition.js";
 import { validateObservations } from "../validation/observation-validator.js";
 
 /** What one observation source yielded when it could be read. */
@@ -48,18 +48,19 @@ export const emptyObservationCollection: ObservationCollection = {
  * A source whose loader throws, or returns observations that fail
  * validation, is recorded in `failures` and contributes nothing; the others
  * are still read. Never throws for a source's sake, so one upstream outage
- * cannot fail the run.
+ * cannot fail the run; it throws only when handed a registry source.
  */
 export async function collectObservations(
   sources: readonly SourceDefinition[],
   loaderFor: ObservationLoaderFactory,
 ): Promise<ObservationCollection> {
+  assertObservationSources(sources, "collectObservations");
   const observations: IdentifierObservation[] = [];
   const succeededSourceIds: string[] = [];
   const failures: Record<string, string> = {};
   const rowIssues: Record<string, string[]> = {};
   for (const source of sources) {
-    if (isRegistrySource(source) || !source.publication.enabled) continue;
+    if (!source.publication.enabled) continue;
     const load = loaderFor(source);
     if (!load) continue;
     try {

@@ -452,10 +452,15 @@ They must not be merged unless an explicit equivalence source provides evidence.
 A descriptor whose `registry.observationType` is `OFFICIAL_ASSIGNMENT` or
 `OFFICIAL_DIRECTORY_ENTRY` is a registry source (`isRegistrySource`). Any other
 type (`INFRASTRUCTURE_OBSERVATION` for the TII DXP, `ie-tii-dxp`) makes it an
-observation source. Observation sources are not fetched by `directory fetch`,
-not built into `data/registry.*`, and not listed in `data/sources.json`.
-`non-idrr:reports` reads each enabled one through its observation connector
-and feeds its observations to the reports below. The `ie-tii-dxp` source is
+observation source. The source loader keeps the two kinds apart:
+`loadSourceDefinitions()` returns the registry sources only, and
+`loadObservationSourceDefinitions()` the observation sources. Observation
+sources are therefore not fetched by `directory fetch`, not built into
+`data/registry.*`, and not listed in `data/sources.json`.
+`non-idrr:reports` loads both lists: it reads each enabled observation source
+through its observation connector and feeds its observations to the reports
+below, and uses the registry sources to scope each observation to its
+jurisdiction's official records and to list them in `source-health.json`. The `ie-tii-dxp` source is
 the first one enabled.
 
 ### Generic Reports

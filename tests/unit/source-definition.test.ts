@@ -11,6 +11,7 @@ import {
 import { liftLegacyDescriptor } from "../../src/infrastructure/filesystem/legacy-source-descriptor.js";
 import {
   loadAuthorityDefinitions,
+  loadObservationSourceDefinitions,
   loadSourceDefinitions,
 } from "../../src/infrastructure/filesystem/source-loader.js";
 
@@ -295,7 +296,10 @@ describe("the published source catalog", () => {
   });
 
   it("exposes structured publications consumed by connectors", async () => {
-    const sources = await loadSourceDefinitions();
+    const sources = [
+      ...(await loadSourceDefinitions()),
+      ...(await loadObservationSourceDefinitions()),
+    ];
     const machineReadableUrls = Object.fromEntries(
       sources
         .filter((source) => source.publication.machineReadableUrl)
@@ -322,11 +326,8 @@ describe("the published source catalog", () => {
   });
 
   it("keeps every published register authoritative for its registry", async () => {
-    const sources = await loadSourceDefinitions();
-    expect(
-      sources.filter((source) => !isRegistrySource(source)).map((source) => source.id),
-    ).toEqual(["ie-tii-dxp"]);
-    const registers = sources.filter(isRegistrySource);
+    const registers = await loadSourceDefinitions();
+    expect(registers.every((source) => isRegistrySource(source))).toBe(true);
     expect(registers.every((source) => isAuthoritative(source))).toBe(true);
     expect(
       registers.every((source) => source.registry.observationType === "OFFICIAL_ASSIGNMENT"),

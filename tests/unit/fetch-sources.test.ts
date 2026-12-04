@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { fetchSources } from "../../src/application/fetch-sources.js";
 import type { FetchContext, RegistryConnector } from "../../src/connectors/connector.js";
-import { loadSourceDefinition } from "../../src/infrastructure/filesystem/source-loader.js";
+import {
+  loadSourceDefinition,
+  loadSourceDefinitions,
+} from "../../src/infrastructure/filesystem/source-loader.js";
 
 describe("fetchSources", () => {
   it("keeps fetching the remaining sources after one of them fails", async () => {
@@ -41,21 +44,37 @@ describe("fetchSources", () => {
     }
   });
 
+  // `directory fetch` reads the registry sources only: an observation source
+  // is fetched by the non-IDRR reports, not as a registry.
   it("does not fetch an observation source as a registry", async () => {
     const dataDir = await mkdtemp(join(tmpdir(), "open-idro-fetch-"));
     try {
-      const register = await loadSourceDefinition("ie-tii");
-      const observed = {
-        ...register,
-        id: "ie-tii-dxp",
-        registry: { ...register.registry, observationType: "INFRASTRUCTURE_OBSERVATION" as const },
-      };
-      const outcomes = await fetchSources([register, observed], {
+      const outcomes = await fetchSources(await loadSourceDefinitions(), {
         dataDir,
+        sourceId: "ie-tii-dxp",
         createConnector: (source) => stubConnector(source.id, '{"records":[]}'),
       });
 
-      expect(outcomes.map((outcome) => outcome.sourceId)).toEqual(["ie-tii"]);
+      expect(outcomes).toEqual([]);
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects an observation source", async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), "open-idro-fetch-"));
+    const fetched: string[] = [];
+    try {
+      await expect(
+        fetchSources([await loadSourceDefinition("ie-tii-dxp")], {
+          dataDir,
+          createConnector: (source) => {
+            fetched.push(source.id);
+            return stubConnector(source.id, '{"records":[]}');
+          },
+        }),
+      ).rejects.toThrow(/fetchSources takes registry sources only.*ie-tii-dxp/);
+      expect(fetched).toEqual([]);
     } finally {
       await rm(dataDir, { recursive: true, force: true });
     }

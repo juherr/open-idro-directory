@@ -24,6 +24,8 @@ network directories) is an observation source. Give its descriptor a
 `OFFICIAL_DIRECTORY_ENTRY`, for example `INFRASTRUCTURE_OBSERVATION`. Implement
 the `ObservationSourceConnector` contract (`fetch`, `parse`, `normalize` into
 `IdentifierObservation` values, `assess`) and register it in
-`createObservationConnector` (`src/connectors/index.ts`). The registry build
-and `data/sources.json` ignore it; `non-idrr:reports` reads it. The
+`createObservationConnector` (`src/connectors/index.ts`). The source loader
+returns it from `loadObservationSourceDefinitions()`, not from
+`loadSourceDefinitions()`, so the registry build and `data/sources.json` never
+see it; `non-idrr:reports` reads it. The
 `ie-tii-dxp` connector is the reference.

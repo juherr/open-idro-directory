@@ -62,13 +62,11 @@ export async function buildNonIdrrReports(
     generatedAt,
     options.officialRecords ?? (await readOfficialRegistry(dataDir)),
   );
-  const reportsDir = path.join(dataDir, "reports");
-  await mkdir(reportsDir, { recursive: true });
-  await writeReport(reportsDir, "non-idrr-additions.json", payloads.additionsReport);
-  await writeReport(reportsDir, "non-idrr-conflicts.json", payloads.conflictsReport);
-  await writeReport(reportsDir, "non-idrr-overlap.json", payloads.overlapReport);
-  await writeReport(reportsDir, "source-health.json", payloads.sourceHealthReport);
-  await writeReport(reportsDir, "rejected-sources.json", payloads.rejectedSourcesReport);
+  await writeReport(dataDir, "non-idrr-additions.json", payloads.additionsReport);
+  await writeReport(dataDir, "non-idrr-conflicts.json", payloads.conflictsReport);
+  await writeReport(dataDir, "non-idrr-overlap.json", payloads.overlapReport);
+  await writeReport(dataDir, "source-health.json", payloads.sourceHealthReport);
+  await writeReport(dataDir, "rejected-sources.json", payloads.rejectedSourcesReport);
 
   return {
     additions: payloads.additionsReport.additions,
@@ -289,20 +287,19 @@ function buildSourceHealth(
     counts.set(observation.source.sourceId, (counts.get(observation.source.sourceId) ?? 0) + 1);
   }
   return sources
-    .map((source) => ({
-      sourceId: source.id,
-      enabled: source.publication.enabled,
-      authorityLevel: source.authority.level,
-      observationType: source.registry.observationType,
-      assessment: null,
-      observationCount: counts.get(source.id) ?? 0,
-      status: !source.publication.enabled
-        ? ("disabled" as const)
-        : Object.hasOwn(failures, source.id)
-          ? ("stale" as const)
-          : ("current" as const),
-      latestError: Object.hasOwn(failures, source.id) ? (failures[source.id] ?? null) : null,
-    }))
+    .map((source): SourceHealth => {
+      const failed = Object.hasOwn(failures, source.id);
+      return {
+        sourceId: source.id,
+        enabled: source.publication.enabled,
+        authorityLevel: source.authority.level,
+        observationType: source.registry.observationType,
+        assessment: null,
+        observationCount: counts.get(source.id) ?? 0,
+        status: !source.publication.enabled ? "disabled" : failed ? "stale" : "current",
+        latestError: failed ? (failures[source.id] ?? null) : null,
+      };
+    })
     .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
 }
 
@@ -338,7 +335,10 @@ export async function readOfficialRegistry(
   }
 }
 
-export async function writeReport(reportsDir: string, fileName: string, body: unknown) {
+/** Writes `<dataDir>/reports/<fileName>`, creating the directory if needed. */
+export async function writeReport(dataDir: string, fileName: string, body: unknown) {
+  const reportsDir = path.join(dataDir, "reports");
+  await mkdir(reportsDir, { recursive: true });
   await writeFile(path.join(reportsDir, fileName), `${JSON.stringify(body, null, 2)}\n`);
 }
 

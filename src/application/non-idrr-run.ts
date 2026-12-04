@@ -1,15 +1,24 @@
-import { mkdir } from "node:fs/promises";
-import path from "node:path";
-import { registerAlternativePartyIdObservations } from "../connectors/ie-tii/index.js";
+import {
+  IE_TII_SOURCE_ID,
+  isIeTiiCpoRecord,
+  registerAlternativePartyIdObservations,
+} from "../connectors/ie-tii/index.js";
+import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
-import { reconcileIeDxp, type IeDxpReconciliationReport } from "./ie-dxp-reconciliation.js";
+import {
+  IE_DXP_SOURCE_ID,
+  reconcileIeDxp,
+  type IeDxpReconciliationReport,
+} from "./ie-dxp-reconciliation.js";
 import { buildNonIdrrReports, readOfficialRegistry, writeReport } from "./non-idrr-reports.js";
-import { collectObservations, type ObservationLoaderFactory } from "./observation-collection.js";
+import {
+  collectObservations,
+  type ObservationCollection,
+  type ObservationLoaderFactory,
+} from "./observation-collection.js";
 
-const IE_DXP_SOURCE_ID = "ie-tii-dxp";
-const IE_REGISTER_SOURCE_ID = "ie-tii";
-export const IE_DXP_RECONCILIATION_FILE = "ie-dxp-reconciliation.json";
+const IE_DXP_RECONCILIATION_FILE = "ie-dxp-reconciliation.json";
 
 export interface NonIdrrRunOptions {
   sources: SourceDefinition[];
@@ -36,34 +45,50 @@ export async function runNonIdrrReports(options: NonIdrrRunOptions) {
     dataDir,
     officialRecords,
   });
+  const reconciliation = await writeIeDxpReconciliation({
+    sources: options.sources,
+    collection,
+    officialRecords,
+    dataDir,
+    generatedAt,
+  });
+  return { ...reports, ...reconciliation, staleSources: collection.failures };
+}
 
-  let reconciliation: IeDxpReconciliationReport | null = null;
-  let reconciliationSkipped: string | null = null;
-  const dxp = options.sources.find((source) => source.id === IE_DXP_SOURCE_ID);
-  const dxpRead = dxp !== undefined && collection.succeededSourceIds.includes(dxp.id);
-  const hasRegister = officialRecords.some(
-    (record) => record.source.registryId === IE_REGISTER_SOURCE_ID && record.role === "CPO",
-  );
-  if (dxpRead && !hasRegister) {
-    reconciliationSkipped = `no ${IE_REGISTER_SOURCE_ID} CPO record in registry.json`;
-  } else if (dxp && dxpRead) {
-    const dxpObservations = collection.observations.filter(
-      (observation) => observation.source.sourceId === dxp.id,
-    );
-    reconciliation = reconcileIeDxp({
-      source: dxp,
-      dxpObservations,
-      officialRecords,
-      registerAlternatives: registerAlternativePartyIdObservations(officialRecords),
-      generatedAt,
-      retrievedAt: dxpObservations[0]?.source.retrievedAt ?? generatedAt,
-    });
-    const reportsDir = path.join(dataDir, "reports");
-    await mkdir(reportsDir, { recursive: true });
-    await writeReport(reportsDir, IE_DXP_RECONCILIATION_FILE, reconciliation);
+async function writeIeDxpReconciliation(context: {
+  sources: readonly SourceDefinition[];
+  collection: ObservationCollection;
+  officialRecords: readonly NormalizedRegistryRecord[];
+  dataDir: string;
+  generatedAt: string;
+}): Promise<{
+  reconciliation: IeDxpReconciliationReport | null;
+  reconciliationSkipped: string | null;
+}> {
+  const { collection, officialRecords, generatedAt } = context;
+  const dxp = context.sources.find((source) => source.id === IE_DXP_SOURCE_ID);
+  if (!dxp || !collection.succeededSourceIds.includes(dxp.id)) {
+    return { reconciliation: null, reconciliationSkipped: null };
   }
-
-  return { ...reports, reconciliation, reconciliationSkipped, staleSources: collection.failures };
+  if (!officialRecords.some(isIeTiiCpoRecord)) {
+    return {
+      reconciliation: null,
+      reconciliationSkipped: `no ${IE_TII_SOURCE_ID} CPO record in registry.json`,
+    };
+  }
+  const dxpObservations = collection.observations.filter(
+    (observation) => observation.source.sourceId === dxp.id,
+  );
+  const reconciliation = reconcileIeDxp({
+    source: dxp,
+    dxpObservations,
+    officialRecords,
+    registerAlternatives: registerAlternativePartyIdObservations(officialRecords),
+    generatedAt,
+    retrievedAt: dxpObservations[0]?.source.retrievedAt ?? generatedAt,
+  });
+  await writeReport(context.dataDir, IE_DXP_RECONCILIATION_FILE, reconciliation);
+  return { reconciliation, reconciliationSkipped: null };
 }
 
 export type NonIdrrRunResult = Awaited<ReturnType<typeof runNonIdrrReports>>;

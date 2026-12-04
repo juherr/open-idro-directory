@@ -1,12 +1,12 @@
+import { IE_TII_SOURCE_ID, isIeTiiCpoRecord } from "../connectors/ie-tii/index.js";
 import type { IdentifierObservation } from "../domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import { compareStrings } from "../domain/string-order.js";
 
-const DXP_SOURCE_ID = "ie-tii-dxp";
-const REGISTER_SOURCE_ID = "ie-tii";
+export const IE_DXP_SOURCE_ID = "ie-tii-dxp";
 
-export const IE_DXP_RECONCILIATION_CATEGORIES = [
+const IE_DXP_RECONCILIATION_CATEGORIES = [
   "IDRO_ID_CONFIRMED",
   "IDRO_ID_NOT_IN_REGISTER",
   "ALTERNATIVE_ID_CORROBORATED",
@@ -65,13 +65,13 @@ const NAME_NOTE =
 export function reconcileIeDxp(input: IeDxpReconciliationInput) {
   const registerByIdroId = new Map(
     input.officialRecords
-      .filter((record) => record.source.registryId === REGISTER_SOURCE_ID && record.role === "CPO")
+      .filter(isIeTiiCpoRecord)
       .map((record) => [`${record.countryCode}-${record.partyId}`, record]),
   );
   const alternativesByHolder = new Map<string, Map<string, IdentifierObservation>>();
   for (const observation of input.registerAlternatives) {
     const holder = observation.metadata.idroIssuedEmobilityId;
-    if (observation.source.sourceId !== REGISTER_SOURCE_ID || typeof holder !== "string") continue;
+    if (observation.source.sourceId !== IE_TII_SOURCE_ID || typeof holder !== "string") continue;
     const declared = alternativesByHolder.get(holder) ?? new Map<string, IdentifierObservation>();
     declared.set(`${observation.countryCode}-${observation.partyId}`, observation);
     alternativesByHolder.set(holder, declared);
@@ -85,8 +85,10 @@ export function reconcileIeDxp(input: IeDxpReconciliationInput) {
   const dxpByIdroId = new Map<string, IdentifierObservation[]>();
   for (const observation of input.dxpObservations) {
     const idroId = observation.metadata.dxpIdroId;
-    if (observation.source.sourceId !== DXP_SOURCE_ID || typeof idroId !== "string") continue;
-    dxpByIdroId.set(idroId, [...(dxpByIdroId.get(idroId) ?? []), observation]);
+    if (observation.source.sourceId !== IE_DXP_SOURCE_ID || typeof idroId !== "string") continue;
+    const group = dxpByIdroId.get(idroId) ?? [];
+    group.push(observation);
+    dxpByIdroId.set(idroId, group);
   }
 
   const items: IeDxpReconciliationItem[] = [];
@@ -169,7 +171,7 @@ export function reconcileIeDxp(input: IeDxpReconciliationInput) {
     retrievedAt: input.retrievedAt,
     sourceId: input.source.id,
     sourceUrl: input.source.registry.url,
-    registerSourceId: REGISTER_SOURCE_ID,
+    registerSourceId: IE_TII_SOURCE_ID,
     attribution: {
       notice: input.source.reuse.attributionNotice,
       licence: input.source.reuse.licence?.name ?? null,

@@ -5,7 +5,12 @@ import {
 import type { NormalizedRegistryRecord } from "../../domain/registry-record.js";
 import { compareStrings } from "../../domain/string-order.js";
 
-const SOURCE_ID = "ie-tii";
+export const IE_TII_SOURCE_ID = "ie-tii";
+
+/** A CPO record of the Irish IDRO register, as opposed to a homonym elsewhere. */
+export function isIeTiiCpoRecord(record: NormalizedRegistryRecord): boolean {
+  return record.source.registryId === IE_TII_SOURCE_ID && record.role === "CPO";
+}
 
 /**
  * The "other known OCPI party IDs" the Irish IDRO register lists for a CPO
@@ -20,7 +25,7 @@ export function registerAlternativePartyIdObservations(
 ): IdentifierObservation[] {
   const observations: IdentifierObservation[] = [];
   for (const record of records) {
-    if (record.source.registryId !== SOURCE_ID || record.role !== "CPO") continue;
+    if (!isIeTiiCpoRecord(record)) continue;
     const listed = record.metadata.tiiOcpiPartyIds;
     if (typeof listed !== "string") continue;
     for (const value of listed.split(";").map((part) => part.trim().toUpperCase())) {
@@ -29,7 +34,7 @@ export function registerAlternativePartyIdObservations(
       const [, countryCode = "", partyId = ""] = match;
       observations.push({
         key: makeObservationKey({
-          sourceId: SOURCE_ID,
+          sourceId: IE_TII_SOURCE_ID,
           scheme: "OCPI_PARTY_ID",
           countryCode,
           partyId,
@@ -45,7 +50,7 @@ export function registerAlternativePartyIdObservations(
         status: record.status,
         organization: { ...record.organization },
         source: {
-          sourceId: SOURCE_ID,
+          sourceId: IE_TII_SOURCE_ID,
           authorityLevel: record.source.official ? "AUTHORITATIVE" : "SECONDARY",
           observationType: "OFFICIAL_DIRECTORY_ENTRY",
           sourceRecordId: record.source.sourceRecordId,

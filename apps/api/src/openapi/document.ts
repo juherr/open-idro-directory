@@ -45,6 +45,7 @@ const NULL_UNTIL_0006 = "Null until the first import after migration 0006.";
 
 const nullableString = { type: ["string", "null"] };
 const dateTime = { type: "string", format: "date-time" };
+const countMap = { type: "object", additionalProperties: { type: "integer" } };
 
 function errorResponse(description: string) {
   return {
@@ -66,14 +67,128 @@ const ERROR_RESPONSES: Record<string, Record<string, ReturnType<typeof errorResp
 const NON_IDRR_OBSERVATIONS =
   "Complementary observations of non-IDRR observation sources (such as a national charge point data platform), never merged into registry records: they do not change a party's status, roles or conflicts. `carriedOver` marks a source that was unreadable on the last run, whose rows were kept from an earlier one. The absence of an observation never implies a deregistration.";
 
-function queryParameter(name: string, schema: Record<string, unknown>, description: string) {
-  return { name, in: "query", required: false, schema, description };
+/**
+ * One optional query parameter. `schema` restates what the route's zod schema
+ * (`apps/api/src/http/validation.ts`) accepts as input; `tests/openapi.test.ts`
+ * compares the two.
+ */
+type QueryField = { schema: Record<string, unknown>; description: string };
+
+function field(schema: Record<string, unknown>, description: string): QueryField {
+  return { schema, description };
 }
+
+/** Declares the query parameters of a route, in the order given. */
+function queryParameters(fields: Record<string, QueryField>) {
+  return Object.entries(fields).map(([name, { schema, description }]) => ({
+    name,
+    in: "query",
+    required: false,
+    schema,
+    description,
+  }));
+}
+
+const PARTY_ROLES = ["CPO", "CSO", "EMSP", "NSP", "HUB", "OTHER"];
+const PARTY_STATUSES = ["ACTIVE", "INACTIVE", "RESERVED", "REVOKED", "UNKNOWN"];
+const shortText = { type: "string", minLength: 1, maxLength: 80 };
+
+const PAGINATION = {
+  limit: field({ type: "integer", minimum: 1, maximum: 200, default: 50 }, "Page size."),
+  cursor: field(
+    { type: "string", maxLength: 500 },
+    "Cursor of the next page, from `pagination.nextCursor`.",
+  ),
+};
+
+const FILTERS = {
+  country: field(
+    { type: "string", minLength: 2, maxLength: 2 },
+    "ISO 3166-1 alpha-2 country code of the identifier, case-insensitive.",
+  ),
+  role: field({ type: "string", enum: PARTY_ROLES }, "Party role."),
+  status: field({ type: "string", enum: PARTY_STATUSES }, "Consolidated status."),
+};
+
+const PARTY_LIST_QUERY = {
+  country: FILTERS.country,
+  partyId: field(
+    { type: "string", minLength: 1, maxLength: 10 },
+    "Party id within its country, case-insensitive.",
+  ),
+  emobilityId: field(
+    { type: "string", minLength: 3, maxLength: 20 },
+    "Full e-mobility party identifier, such as `FRABC` or `FR*ABC`; an unsupported format answers 400.",
+  ),
+  role: FILTERS.role,
+  status: FILTERS.status,
+  authority: field(
+    { type: "string", enum: AUTHORITY_LEVELS },
+    "Highest authority level among the party's observations.",
+  ),
+  source: field(shortText, "Id of a source that observes the party."),
+  hasConflict: field(
+    { type: "string", enum: ["true", "false"] },
+    "Whether the party has a conflict.",
+  ),
+  q: field(
+    { type: "string", minLength: 2, maxLength: 80 },
+    "Search: a name or legal name containing the text (case- and accent-insensitive), or an identifier or party id starting with it. Surrounding spaces are trimmed before the length limits apply, so the text needs at least 2 characters after trimming.",
+  ),
+  sort: field(
+    { type: "string", enum: ["countryCode", "partyId"], default: "countryCode" },
+    "Accepted for compatibility: parties are always ordered by country code, then party id.",
+  ),
+  ...PAGINATION,
+};
+
+/** The path names the source, which replaces any `source` query value. */
+const SOURCE_PARTY_QUERY = Object.fromEntries(
+  Object.entries(PARTY_LIST_QUERY).filter(([name]) => name !== "source"),
+);
+
+const OBSERVATION_QUERY = {
+  role: FILTERS.role,
+  status: field({ type: "string", enum: PARTY_STATUSES }, "Status of the observation."),
+  source: field(shortText, "Id of the observing source."),
+  authority: field(
+    { type: "string", enum: AUTHORITY_LEVELS },
+    "Authority level of the observation.",
+  ),
+  observationType: field(shortText, "Observation type of the source."),
+  ...PAGINATION,
+};
+
+const CONFLICT_FILTERS = {
+  role: FILTERS.role,
+  type: field(shortText, "Conflict type."),
+  severity: field({ type: "string", enum: ["LOW", "MEDIUM", "HIGH"] }, "Conflict severity."),
+};
+
+/** The path names the party: no country or source filter. */
+const PARTY_CONFLICT_QUERY = { ...CONFLICT_FILTERS, ...PAGINATION };
+
+const CONFLICT_QUERY = {
+  country: field(FILTERS.country.schema, "ISO 3166-1 alpha-2 country code of the party."),
+  ...CONFLICT_FILTERS,
+  source: field(shortText, "Id of a source involved in the conflict."),
+  ...PAGINATION,
+};
+
+const NON_IDRR_OBSERVATION_QUERY = {
+  source: field(shortText, "Observation source id."),
+  scheme: field(shortText, "Identifier scheme."),
+  observationType: field(
+    { type: "string", enum: [...OBSERVATION_TYPES] },
+    "Observation type of the source.",
+  ),
+  ...PAGINATION,
+};
 
 /** Operation description and query parameters documented beyond the summary. */
 type OperationDetails = {
-  description: string;
-  parameters: Array<ReturnType<typeof queryParameter>>;
+  description?: string;
+  query?: Record<string, QueryField>;
 };
 
 type Operation = [path: string, summary: string, dataSchema?: string, details?: OperationDetails];
@@ -101,57 +216,63 @@ export function openApiDocument(origin = "http://localhost:8787") {
     paths: Object.fromEntries(
       (
         [
-          [API_PREFIX, "API root and dataset links"],
-          [`${API_PREFIX}/health`, "Service health"],
-          [`${API_PREFIX}/dataset`, "Active dataset metadata"],
-          [`${API_PREFIX}/parties`, "List parties with filters and cursor pagination", "Party[]"],
+          [API_PREFIX, "API root and dataset links", "ApiIndex"],
+          [`${API_PREFIX}/health`, "Service health", "Health"],
+          [`${API_PREFIX}/dataset`, "Active dataset metadata", "DatasetInfo"],
+          [
+            `${API_PREFIX}/parties`,
+            "List parties with filters and cursor pagination",
+            "Party[]",
+            { query: PARTY_LIST_QUERY },
+          ],
           [`${API_PREFIX}/parties/{countryCode}/{partyId}`, "Get a consolidated party", "Party"],
           [
             `${API_PREFIX}/parties/{countryCode}/{partyId}/observations`,
             "List party observations",
             "Observation[]",
+            { query: OBSERVATION_QUERY },
           ],
-          [`${API_PREFIX}/parties/{countryCode}/{partyId}/conflicts`, "List party conflicts"],
+          [
+            `${API_PREFIX}/parties/{countryCode}/{partyId}/conflicts`,
+            "List party conflicts",
+            "Conflict[]",
+            { query: PARTY_CONFLICT_QUERY },
+          ],
           [
             `${API_PREFIX}/parties/{countryCode}/{partyId}/non-idrr-observations`,
             "List the non-IDRR observations of a party",
             "NonIdrrObservation[]",
             {
               description: `${NON_IDRR_OBSERVATIONS} A well-formed party the registry does not hold answers its observations, or an empty list, rather than a 404.`,
-              parameters: [
-                queryParameter("source", { type: "string" }, "Observation source id."),
-                queryParameter("scheme", { type: "string" }, "Identifier scheme."),
-                queryParameter(
-                  "observationType",
-                  { type: "string", enum: [...OBSERVATION_TYPES] },
-                  "Observation type of the source.",
-                ),
-                queryParameter(
-                  "limit",
-                  { type: "integer", minimum: 1, maximum: 200, default: 50 },
-                  "Page size.",
-                ),
-                queryParameter("cursor", { type: "string" }, "Cursor of the next page."),
-              ],
+              query: NON_IDRR_OBSERVATION_QUERY,
             },
           ],
-          [`${API_PREFIX}/sources`, "List sources", "Source"],
+          [`${API_PREFIX}/sources`, "List sources", "SourceList"],
           [`${API_PREFIX}/sources/{sourceId}`, "Get a source", "Source"],
-          [`${API_PREFIX}/sources/{sourceId}/parties`, "List parties from a source", "Party[]"],
-          [`${API_PREFIX}/sources/{sourceId}/health`, "Get source health"],
-          [`${API_PREFIX}/conflicts`, "List conflicts"],
-          [`${API_PREFIX}/stats`, "Dataset statistics"],
+          [
+            `${API_PREFIX}/sources/{sourceId}/parties`,
+            "List parties from a source",
+            "Party[]",
+            { query: SOURCE_PARTY_QUERY },
+          ],
+          [`${API_PREFIX}/sources/{sourceId}/health`, "Get source health", "SourceHealth"],
+          [`${API_PREFIX}/conflicts`, "List conflicts", "Conflict[]", { query: CONFLICT_QUERY }],
+          [`${API_PREFIX}/stats`, "Dataset statistics", "Stats"],
           [`${API_PREFIX}/countries/{countryCode}`, "Get a country summary", "CountrySummary"],
-          [`${API_PREFIX}/resolve/{emobilityId}`, "Resolve an e-mobility party identifier"],
+          [
+            `${API_PREFIX}/resolve/{emobilityId}`,
+            "Resolve an e-mobility party identifier",
+            "Resolution",
+          ],
         ] satisfies Operation[]
-      ).map(([path, summary, dataSchema, details]) => [
+      ).map(([path, summary, dataSchema, details]: Operation) => [
         path,
         {
           get: {
             summary,
-            ...(details && { description: details.description }),
-            ...((path.includes("{") || details) && {
-              parameters: [...pathParameters(path), ...(details?.parameters ?? [])],
+            ...(details?.description && { description: details.description }),
+            ...((path.includes("{") || details?.query) && {
+              parameters: [...pathParameters(path), ...queryParameters(details?.query ?? {})],
             }),
             responses: {
               "200": successResponse(dataSchema),
@@ -217,7 +338,219 @@ export function openApiDocument(origin = "http://localhost:8787") {
               description:
                 'Derived from authority.level === "AUTHORITATIVE". Kept for schema 1.1.x consumers; prefer authority.level.',
             },
+            health: { $ref: "#/components/schemas/SourceHealth" },
             disclaimer: { type: "string" },
+          },
+        },
+        SourceList: {
+          type: "object",
+          description: "Every source of the active dataset, in one unpaginated list.",
+          required: ["items"],
+          properties: { items: { type: "array", items: { $ref: "#/components/schemas/Source" } } },
+        },
+        SourceHealth: {
+          type: "object",
+          description: "The source's state on the run that produced the active dataset.",
+          required: [
+            "status",
+            "freshness",
+            "recordCount",
+            "lastAttemptedAt",
+            "lastSuccessfulAt",
+            "lastChangedAt",
+            "latestErrorSummary",
+            "checksum",
+          ],
+          properties: {
+            status: { type: "string" },
+            freshness: { type: "string" },
+            recordCount: { type: "integer" },
+            lastAttemptedAt: { type: ["string", "null"], format: "date-time" },
+            lastSuccessfulAt: { type: ["string", "null"], format: "date-time" },
+            lastChangedAt: { type: ["string", "null"], format: "date-time" },
+            latestErrorSummary: nullableString,
+            checksum: nullableString,
+          },
+        },
+        Health: {
+          type: "object",
+          description: "Answered while an active dataset is available; 503 otherwise.",
+          required: ["status"],
+          properties: { status: { const: "ok" } },
+        },
+        DatasetInfo: {
+          type: "object",
+          description: "The active dataset release and the published files it was imported from.",
+          required: [
+            "releaseId",
+            "gitCommitSha",
+            "gitRef",
+            "schemaVersion",
+            "checksum",
+            "recordCount",
+            "sourceCount",
+            "generatedAt",
+            "importedAt",
+            "importerVersion",
+            "downloads",
+          ],
+          properties: {
+            releaseId: { type: "string" },
+            gitCommitSha: { type: "string" },
+            gitRef: { type: "string" },
+            schemaVersion: { type: "string" },
+            checksum: { type: "string" },
+            recordCount: { type: "integer" },
+            sourceCount: { type: "integer" },
+            generatedAt: dateTime,
+            importedAt: dateTime,
+            importerVersion: { type: "string" },
+            downloads: {
+              type: "object",
+              description: "Repository paths of the published dataset files.",
+              required: [
+                "registryJson",
+                "registryNdjson",
+                "registryCsv",
+                "sourcesJson",
+                "statsJson",
+              ],
+              properties: {
+                registryJson: { type: "string" },
+                registryNdjson: { type: "string" },
+                registryCsv: { type: "string" },
+                sourcesJson: { type: "string" },
+                statsJson: { type: "string" },
+              },
+            },
+          },
+        },
+        ApiIndex: {
+          type: "object",
+          required: ["name", "version", "disclaimer", "dataset", "links"],
+          properties: {
+            name: { type: "string" },
+            version: { type: "string" },
+            disclaimer: { type: "string" },
+            dataset: { $ref: "#/components/schemas/DatasetInfo" },
+            links: {
+              type: "object",
+              description: "Entry points; `countries` is a path template.",
+              required: [
+                "openapi",
+                "docs",
+                "health",
+                "dataset",
+                "sources",
+                "parties",
+                "stats",
+                "countries",
+                "github",
+              ],
+              properties: Object.fromEntries(
+                [
+                  "openapi",
+                  "docs",
+                  "health",
+                  "dataset",
+                  "sources",
+                  "parties",
+                  "stats",
+                  "countries",
+                  "github",
+                ].map((name) => [name, { type: "string" }]),
+              ),
+            },
+          },
+        },
+        Stats: {
+          type: "object",
+          description:
+            "Release-wide statistics. Each `countsBy*` member and `conflictCounts` map a key to a count.",
+          required: [
+            "totalParties",
+            "totalPartyRoles",
+            "totalObservations",
+            "totalConflicts",
+            "countsByCountry",
+            "countsByIdentifierCountry",
+            "countsByPartyCountry",
+            "countsByRole",
+            "countsByStatus",
+            "countsByAuthorityLevel",
+            "countsBySource",
+            "conflictCounts",
+            "datasetTimestamp",
+          ],
+          properties: {
+            totalParties: { type: "integer" },
+            totalPartyRoles: { type: "integer" },
+            totalObservations: { type: "integer" },
+            totalConflicts: { type: "integer" },
+            countsByCountry: {
+              ...countMap,
+              description:
+                "Observations by identifier country; repeats `countsByIdentifierCountry`.",
+            },
+            countsByIdentifierCountry: {
+              ...countMap,
+              description: "Observations by identifier country.",
+            },
+            countsByPartyCountry: { ...countMap, description: "Parties by country." },
+            countsByRole: { ...countMap, description: "Party roles by role." },
+            countsByStatus: { ...countMap, description: "Parties by consolidated status." },
+            countsByAuthorityLevel: {
+              ...countMap,
+              description: "Parties by highest authority level.",
+            },
+            countsBySource: {
+              ...countMap,
+              description: "The record count each source's health reports, not its observations.",
+            },
+            conflictCounts: { ...countMap, description: "Conflicts by severity." },
+            datasetTimestamp: dateTime,
+          },
+        },
+        Resolution: {
+          type: "object",
+          required: ["input", "warnings", "ambiguous", "party"],
+          properties: {
+            input: {
+              type: "string",
+              description: "The identifier as normalized, such as `FRABC` for `FR*ABC`.",
+            },
+            warnings: { type: "array", items: { type: "string" } },
+            ambiguous: { type: "boolean" },
+            party: {
+              anyOf: [{ $ref: "#/components/schemas/Party" }, { type: "null" }],
+              description: "Null when the active dataset holds no such party.",
+            },
+          },
+        },
+        Conflict: {
+          type: "object",
+          description: "A diagnostic raised when the observations of a party disagree.",
+          required: [
+            "key",
+            "partyKey",
+            "role",
+            "type",
+            "severity",
+            "summary",
+            "details",
+            "sourceIds",
+            "detectedAt",
+          ],
+          properties: {
+            key: { type: "string" },
+            partyKey: { type: "string" },
+            role: nullableString,
+            type: { type: "string" },
+            severity: { type: "string", enum: ["LOW", "MEDIUM", "HIGH"] },
+            summary: { type: "string" },
+            details: {},
+            sourceIds: { type: "array", items: { type: "string" } },
+            detectedAt: dateTime,
           },
         },
         SourceReuse: {

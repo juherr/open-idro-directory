@@ -162,6 +162,12 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Changed
 
+- The OpenAPI document (`/openapi.json`) now declares every query parameter
+  the list routes accept, with the enums and limits the API enforces, and the
+  response shapes it left out: the `/sources` list (`{ items }`), source
+  health, conflicts, statistics, dataset metadata, service health, identifier
+  resolution and the API root. `Source` now describes its `health` member.
+  Responses are unchanged; API schema version stays 1.5.0 (#150).
 - Country summaries (`/api/v1/countries/{countryCode}`) now read statistics
   the import precomputes per country (migration `0011_country_stats.sql`)
   instead of aggregating the country's rows on each request: about 43 D1 rows

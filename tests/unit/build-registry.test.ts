@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { buildRegistry, type BuildOptions } from "../../src/application/build-registry.js";
 import { EvroamConnector } from "../../src/connectors/gb-evroam/evroam.connector.js";
 import type { RegistryConnector } from "../../src/connectors/connector.js";
+import { TiiConnector } from "../../src/connectors/ie-tii/tii.connector.js";
 import { EnergimyndighetenConnector } from "../../src/connectors/se-energimyndigheten/energimyndigheten.connector.js";
 import type {
   InvalidRegistryHistory,
@@ -107,6 +108,62 @@ describe("buildRegistry", () => {
         lastSuccessfulRetrieval: PREVIOUS_RETRIEVAL,
       });
     });
+  });
+
+  // #185: the descriptor fallback can point at a superseded edition, which
+  // must never replace the published one.
+  it("keeps the published Irish register when the fetched edition is older", async () => {
+    const published = {
+      ...sampleRecord("ie-tii", "IE", "BLK"),
+      metadata: { tiiRegisterDate: "2026-11-30" },
+    };
+    await withWorkspace(
+      async ({ build, outputDir }) => {
+        const tii = new TiiConnector();
+        const result = await build({
+          createConnector: (source) =>
+            source.id !== "ie-tii"
+              ? connectorReturning([
+                  withObservationBlock(sampleRecord("fr-afirev", "FR", "AAA"), {
+                    kind: "ASSIGNMENT",
+                    observingJurisdiction: "FR",
+                  }),
+                ])()
+              : {
+                  sourceId: tii.sourceId,
+                  fetch: async () => {
+                    throw new Error("not used by the build");
+                  },
+                  parse: async () => ({
+                    records: [
+                      {
+                        legalEntityName: "Example",
+                        tradingName: null,
+                        idroIssuedPartyId: "IENEW",
+                        ocpiPartyIds: [],
+                        isCpo: true,
+                        isEmsp: false,
+                        registerDate: "2026-11-09",
+                        registerUrl: "https://www.zevi.ie/older.pdf",
+                      },
+                    ],
+                    warnings: [],
+                    errors: [],
+                  }),
+                  normalize: (input) => tii.normalize(input as Parameters<typeof tii.normalize>[0]),
+                },
+        });
+
+        const irish = result.results.find((entry) => entry.sourceId === "ie-tii");
+        expect(irish?.errors.map((issue) => issue.code)).toEqual(["TII_OLDER_EDITION"]);
+        expect(irish?.records.map((record) => record.key)).toEqual(["ie-tii:IE:BLK:CPO"]);
+        expect(await readHealth(outputDir, "ie-tii")).toMatchObject({ stale: true });
+      },
+      {
+        sourceIds: ["ie-tii", "fr-afirev"],
+        published: [published, sampleRecord("fr-afirev", "FR", "AAA")],
+      },
+    );
   });
 
   // #91 reference scenario 6: the issuing register being unreachable says

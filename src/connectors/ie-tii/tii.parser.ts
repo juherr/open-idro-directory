@@ -5,16 +5,25 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { ParseOutput } from "../connector.js";
 import type { ValidationIssue } from "../../domain/validation-issue.js";
-import { tiiRowSchema, type TiiRow } from "./tii.types.js";
+import { tiiRowSchema, type TiiRegisterDiscovery, type TiiRow } from "./tii.types.js";
 
 const execFileAsync = promisify(execFile);
 
 export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow>> {
   const warnings: ValidationIssue[] = [];
   const errors: ValidationIssue[] = [];
-  const text = await snapshotText(body);
+  const snapshot = JSON.parse(body) as TiiSnapshot;
+  const text = await snapshotText(snapshot);
   const records: TiiRow[] = [];
   const registerDate = parseRegisterDate(text);
+  const registerUrl = typeof snapshot.url === "string" ? snapshot.url : null;
+  if (snapshot.discovery?.status === "fallback") {
+    warnings.push({
+      severity: "warning",
+      code: "TII_REGISTER_DISCOVERY_FAILED",
+      message: `The Irish IDRO register could not be discovered from ${snapshot.discovery.pageUrl} (${snapshot.discovery.reason}); the descriptor URL ${registerUrl ?? "(unknown)"} was fetched instead.`,
+    });
+  }
   if (!registerDate) {
     warnings.push({
       severity: "warning",
@@ -32,6 +41,7 @@ export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow
       isCpo: /^yes$/i.test(row.cpo),
       isEmsp: /^yes$/i.test(row.emsp),
       registerDate,
+      registerUrl,
     });
     if (!record.success) {
       errors.push({
@@ -55,8 +65,18 @@ export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow
   return { records, warnings, errors };
 }
 
-async function snapshotText(body: string) {
-  const parsed = JSON.parse(body) as { text?: string; pdfBase64?: string };
+/**
+ * A fetched snapshot holds the PDF, the URL it came from and how that URL was
+ * chosen; a test fixture holds the extracted text instead.
+ */
+interface TiiSnapshot {
+  text?: string;
+  pdfBase64?: string;
+  url?: string;
+  discovery?: TiiRegisterDiscovery;
+}
+
+async function snapshotText(parsed: TiiSnapshot) {
   if (typeof parsed.text === "string") return parsed.text;
   if (typeof parsed.pdfBase64 !== "string") throw new Error("TII snapshot is missing pdfBase64.");
   return pdfToText(Buffer.from(parsed.pdfBase64, "base64"));

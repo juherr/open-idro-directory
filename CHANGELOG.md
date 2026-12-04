@@ -342,6 +342,11 @@ confirmation, confirmedBy }` block saying what the registers of the
   failed "Load more" keeps the rows already shown and offers to retry that
   page. When only the exact identifier lookup fails, the search results stay
   and a notice says so (#167).
+- Website: a page served by the previous release while a website deploy
+  propagates no longer loses its scripts (an explorer that did not start until
+  a reload). Each deploy now also ships the `/_astro/*` files of the release it
+  replaces; new HTML reaching a location still on the previous release in the
+  first seconds remains a known limitation (#168).
 - TII DXP: a CPO whose `locations` are missing, not an array, or hold an entry
   that is not an object now raises a parse warning (`DXP_MISSING_LOCATIONS`,
   `DXP_INVALID_LOCATIONS`, `DXP_INVALID_LOCATION`) listed in the `rowIssues`

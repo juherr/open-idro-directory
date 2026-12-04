@@ -62,9 +62,11 @@ What counts as relevant depends on the Worker:
 After deploying, each workflow runs `tests/operations/site-smoke.ts
 --expect=astro`: the pages must come from the Astro website and the API paths
 from the API Worker. `deploy-web.yml` checks the `workers.dev` preview, then
-production with `--astro-assets-dir apps/web/dist/client/_astro`, which
-requires one hashed script or stylesheet of the build it deployed to answer
-`200`, `immutable`, with a JavaScript or CSS content type.
+production with `--astro-assets-dir` on a copy of the build's own `_astro`,
+taken before the step that carries the served release's assets into it
+(#168, `docs/operations.md`), which requires one hashed script or stylesheet
+of the build it deployed to answer `200`, `immutable`, with a JavaScript or
+CSS content type.
 
 Required secrets:
 

@@ -16,7 +16,7 @@ import { updateCountryRoleHistory } from "./application/stats-history.js";
 import { refreshSourceMetadata } from "./application/refresh-source-metadata.js";
 import type { SourceBuildResult } from "./domain/source-result.js";
 import {
-  loadObservationSourceDefinitions,
+  loadSourceCatalog,
   loadSourceDefinitions,
 } from "./infrastructure/filesystem/source-loader.js";
 import { fromRoot } from "./infrastructure/filesystem/paths.js";
@@ -161,10 +161,7 @@ program
   .option("--owner <owner>", "GitHub repository owner for User-Agent")
   .action(async (options) =>
     run(async () => {
-      const [registrySources, observationSources] = await Promise.all([
-        loadSourceDefinitions(),
-        loadObservationSourceDefinitions(),
-      ]);
+      const { registrySources, observationSources } = await loadSourceCatalog();
       const reports = await runNonIdrrReports({
         registrySources,
         observationSources,

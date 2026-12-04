@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, type Mock } from "vitest";
 import {
   loadObservationSourceDefinitions,
   loadSourceDefinition,
@@ -45,6 +45,7 @@ async function withConfig(
   files: Record<string, string>,
   run: (
     loader: typeof import("../../src/infrastructure/filesystem/source-loader.js"),
+    fromRoot: Mock<(...segments: string[]) => string>,
   ) => Promise<void>,
 ) {
   const root = await mkdtemp(join(tmpdir(), "open-idro-loader-"));
@@ -56,11 +57,10 @@ async function withConfig(
       await writeFile(join(root, "config", "sources", file), content);
     }
 
+    const fromRoot = vi.fn((...segments: string[]) => join(root, ...segments));
     vi.resetModules();
-    vi.doMock("../../src/infrastructure/filesystem/paths.js", () => ({
-      fromRoot: (...segments: string[]) => join(root, ...segments),
-    }));
-    await run(await import("../../src/infrastructure/filesystem/source-loader.js"));
+    vi.doMock("../../src/infrastructure/filesystem/paths.js", () => ({ fromRoot }));
+    await run(await import("../../src/infrastructure/filesystem/source-loader.js"), fromRoot);
   } finally {
     vi.doUnmock("../../src/infrastructure/filesystem/paths.js");
     vi.resetModules();
@@ -98,6 +98,25 @@ describe("loadSourceDescriptors", () => {
 });
 
 describe("the split source catalog", () => {
+  it("partitions the catalog from one scan of config/sources", async () => {
+    await withConfig(
+      {
+        "a-register.yaml": descriptor("xx-register"),
+        "b-observation.yaml": descriptor("xx-observation", "INFRASTRUCTURE_OBSERVATION"),
+      },
+      async ({ loadSourceCatalog }, fromRoot) => {
+        const catalog = await loadSourceCatalog();
+
+        expect(catalog.registrySources.map((source) => source.id)).toEqual(["xx-register"]);
+        expect(catalog.observationSources.map((source) => source.id)).toEqual(["xx-observation"]);
+        const sourceScans = fromRoot.mock.calls.filter(
+          (segments) => segments.join("/") === "config/sources",
+        );
+        expect(sourceScans).toHaveLength(1);
+      },
+    );
+  });
+
   it("returns registry sources only from loadSourceDefinitions", async () => {
     const sources = await loadSourceDefinitions();
 

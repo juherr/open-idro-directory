@@ -88,6 +88,24 @@ export async function loadObservationSourceDefinitions(): Promise<SourceDefiniti
   return (await loadAllSourceDefinitions()).filter((source) => !isRegistrySource(source));
 }
 
+/** Both kinds of sources, split from a single catalog scan. */
+export interface SourceCatalog {
+  registrySources: SourceDefinition[];
+  observationSources: SourceDefinition[];
+}
+
+/**
+ * The registry and observation sources from one scan of `config/sources/`,
+ * for a command that needs both kinds.
+ */
+export async function loadSourceCatalog(): Promise<SourceCatalog> {
+  const sources = await loadAllSourceDefinitions();
+  return {
+    registrySources: sources.filter(isRegistrySource),
+    observationSources: sources.filter((source) => !isRegistrySource(source)),
+  };
+}
+
 /** One source of either kind, by id. */
 export async function loadSourceDefinition(sourceId: string): Promise<SourceDefinition> {
   const source = (await loadAllSourceDefinitions()).find((candidate) => candidate.id === sourceId);

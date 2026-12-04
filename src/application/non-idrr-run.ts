@@ -11,7 +11,14 @@ import {
   reconcileIeDxp,
   type IeDxpReconciliationReport,
 } from "./ie-dxp-reconciliation.js";
-import { buildNonIdrrReports, readOfficialRegistry, writeReport } from "./non-idrr-reports.js";
+import { buildNonIdrrObservationSnapshot } from "./non-idrr-observation-snapshot.js";
+import {
+  buildNonIdrrReports,
+  readNonIdrrObservationSnapshot,
+  readOfficialRegistry,
+  writeNonIdrrObservationSnapshot,
+  writeReport,
+} from "./non-idrr-reports.js";
 import {
   collectObservations,
   type ObservationCollection,
@@ -34,24 +41,35 @@ export interface NonIdrrRunOptions {
 }
 
 /**
- * `non-idrr:reports`: reads the observation sources, writes the generic
- * non-IDRR reports, then the IE DXP reconciliation. That report derives from
- * the DXP alone and no snapshot survives a failed retrieval, so it is
- * rewritten only when the DXP was read this run; otherwise the file on disk
- * is left as it is and the DXP is reported stale in source-health.json.
+ * `non-idrr:reports`: reads the observation sources, carries a failed
+ * source's observations over from the previous snapshot, writes the generic
+ * non-IDRR reports built from fresh and carried observations, the new
+ * snapshot (non-idrr-observations.json), then the IE DXP reconciliation.
+ * That report derives from fresh DXP observations alone, so it is rewritten
+ * only when the DXP was read this run; otherwise the file on disk is left
+ * as it is and the DXP is reported stale in source-health.json.
  * It is not rewritten either when registry.json holds no ie-tii CPO record
  * (missing or unreadable file): every DXP CPO would read as unregistered.
  */
 export async function runNonIdrrReports(options: NonIdrrRunOptions) {
   const dataDir = options.dataDir ?? fromRoot("data");
   const generatedAt = options.generatedAt ?? new Date().toISOString();
+  const previous = await readNonIdrrObservationSnapshot(dataDir);
   const collection = await collectObservations(options.observationSources, options.loaderFor);
   const officialRecords = await readOfficialRegistry(dataDir);
+  const snapshot = buildNonIdrrObservationSnapshot({
+    observationSources: options.observationSources,
+    collection,
+    previous,
+    generatedAt,
+  });
   const catalog = [...options.registrySources, ...options.observationSources];
   const reports = await buildNonIdrrReports(catalog, collection, generatedAt, {
     dataDir,
     officialRecords,
+    carriedObservations: snapshot.observations.filter((observation) => observation.carriedOver),
   });
+  await writeNonIdrrObservationSnapshot(dataDir, snapshot);
   const reconciliation = await writeIeDxpReconciliation({
     observationSources: options.observationSources,
     collection,

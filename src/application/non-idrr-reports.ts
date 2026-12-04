@@ -6,6 +6,12 @@ import { sourceJurisdictions, type SourceDefinition } from "../domain/source-def
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { validateObservations } from "../validation/observation-validator.js";
 import {
+  latestRetrievedAt,
+  NON_IDRR_OBSERVATIONS_FILE,
+  parseNonIdrrObservationSnapshot,
+  type NonIdrrObservationSnapshot,
+} from "./non-idrr-observation-snapshot.js";
+import {
   emptyObservationCollection,
   type ObservationCollection,
 } from "./observation-collection.js";
@@ -58,7 +64,11 @@ export async function buildNonIdrrReports(
   sources: SourceDefinition[],
   collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
-  options: { dataDir?: string; officialRecords?: NormalizedRegistryRecord[] } = {},
+  options: {
+    dataDir?: string;
+    officialRecords?: NormalizedRegistryRecord[];
+    carriedObservations?: readonly IdentifierObservation[];
+  } = {},
 ) {
   const dataDir = options.dataDir ?? fromRoot("data");
   const payloads = await createNonIdrrReportPayloads(
@@ -66,6 +76,7 @@ export async function buildNonIdrrReports(
     collection,
     generatedAt,
     options.officialRecords ?? (await readOfficialRegistry(dataDir)),
+    options.carriedObservations,
   );
   await writeReport(dataDir, "non-idrr-additions.json", payloads.additionsReport);
   await writeReport(dataDir, "non-idrr-conflicts.json", payloads.conflictsReport);
@@ -82,13 +93,28 @@ export async function buildNonIdrrReports(
   };
 }
 
+/**
+ * Builds the reports from the observations read this run and those carried
+ * over from the previous snapshot for the sources that failed
+ * (`carriedObservations`). Each entry says whether its observation was
+ * carried over and when it was last retrieved; each report lists the stale
+ * sources, so an entry missing under one of them is not a resolution.
+ * Carried observations are compared with the current register like fresh
+ * ones. source-health.json counts the fresh observations only.
+ */
 export async function createNonIdrrReportPayloads(
   sources: SourceDefinition[],
   collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
   officialRecords?: NormalizedRegistryRecord[],
+  carriedObservations: readonly IdentifierObservation[] = [],
 ) {
-  const { observations } = collection;
+  const carried = new Set(carriedObservations);
+  const observations = [...collection.observations, ...carriedObservations];
+  const freshness = (observation: IdentifierObservation) => ({
+    carriedOver: carried.has(observation),
+    lastObservedAt: observation.source.retrievedAt,
+  });
   const issues = validateObservations(observations);
   const errors = issues.filter((issue) => issue.severity === "error");
   if (errors.length > 0) throw new Error(errors.map((issue) => issue.message).join("; "));
@@ -107,6 +133,7 @@ export async function createNonIdrrReportPayloads(
       partyId: observation.partyId,
       role: observation.role,
       confidence: observation.confidence.score,
+      ...freshness(observation),
     }));
 
   const overlap = observations
@@ -120,18 +147,33 @@ export async function createNonIdrrReportPayloads(
       countryCode: observation.countryCode,
       partyId: observation.partyId,
       role: observation.role,
+      ...freshness(observation),
     }));
 
   const conflicts = observations
-    .flatMap((observation) => detectConflicts(observation, officialFor(observation).byIdentifier))
+    .flatMap((observation) =>
+      detectConflicts(observation, officialFor(observation).byIdentifier).map((conflict) => ({
+        ...conflict,
+        ...freshness(observation),
+      })),
+    )
     .sort((a, b) => a.observationKey.localeCompare(b.observationKey));
 
-  const sourceHealth = buildSourceHealth(sources, observations, collection);
+  const sourceHealth = buildSourceHealth(sources, collection.observations, collection);
   const attributions = sourceAttributions(sources, observations);
+  const staleSources = Object.entries(collection.failures)
+    .map(([sourceId, error]) => ({
+      sourceId,
+      error,
+      lastObservedAt: latestRetrievedAt(
+        carriedObservations.filter((observation) => observation.source.sourceId === sourceId),
+      ),
+    }))
+    .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
   return {
-    additionsReport: { generatedAt, attributions, additions },
-    conflictsReport: { generatedAt, attributions, conflicts },
-    overlapReport: { generatedAt, attributions, overlap },
+    additionsReport: { generatedAt, attributions, staleSources, additions },
+    conflictsReport: { generatedAt, attributions, staleSources, conflicts },
+    overlapReport: { generatedAt, attributions, staleSources, overlap },
     sourceHealthReport: { generatedAt, sources: sourceHealth },
     rejectedSourcesReport: { generatedAt, sources: defaultRejectedSources },
   };
@@ -329,6 +371,41 @@ function sourceAttributions(
       licenceUrl: source.reuse.licence?.url ?? null,
     }))
     .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
+}
+
+/**
+ * The snapshot the previous run wrote, or null when there is none. Throws
+ * when the file exists but cannot be parsed or validated: it is written by
+ * this pipeline, so a malformed one is a bug, not a missing snapshot.
+ */
+export async function readNonIdrrObservationSnapshot(
+  dataDir = fromRoot("data"),
+): Promise<NonIdrrObservationSnapshot | null> {
+  const file = path.join(dataDir, "reports", NON_IDRR_OBSERVATIONS_FILE);
+  let raw: string;
+  try {
+    raw = await readFile(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(
+      `Malformed non-IDRR observation snapshot ${file}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  return parseNonIdrrObservationSnapshot(json);
+}
+
+/** Writes the snapshot to `<dataDir>/reports/non-idrr-observations.json`. */
+export async function writeNonIdrrObservationSnapshot(
+  dataDir: string,
+  snapshot: NonIdrrObservationSnapshot,
+) {
+  await writeReport(dataDir, NON_IDRR_OBSERVATIONS_FILE, snapshot);
 }
 
 export async function readOfficialRegistry(

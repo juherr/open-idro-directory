@@ -71,8 +71,12 @@ registry.
   confidence and timestamped evidence. Rules are in
   `docs/data-consolidation.md`; the shape is in
   `schemas/discrepancies.schema.json`.
+- `data/reports/non-idrr-observations.json`: snapshot of the complementary
+  observations behind the three reports below; a source that could not be
+  read keeps its previous observations, marked `carriedOver`.
 - `data/reports/non-idrr-additions.json`: complementary observations absent from the
-  official dataset.
+  official dataset. This report and the next two flag carried-over entries
+  and list the stale sources in `staleSources`.
 - `data/reports/non-idrr-conflicts.json`: conflicts between complementary
   observations and official records.
 - `data/reports/non-idrr-overlap.json`: complementary observations already present

@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import type { IdentifierObservation, SourceAssessment } from "../domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import { sourceJurisdictions, type SourceDefinition } from "../domain/source-definition.js";
@@ -52,15 +53,22 @@ export async function buildNonIdrrReports(
   sources: SourceDefinition[],
   collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
+  options: { dataDir?: string; officialRecords?: NormalizedRegistryRecord[] } = {},
 ) {
-  const payloads = await createNonIdrrReportPayloads(sources, collection, generatedAt);
-  const reportsDir = fromRoot("data", "reports");
+  const dataDir = options.dataDir ?? fromRoot("data");
+  const payloads = await createNonIdrrReportPayloads(
+    sources,
+    collection,
+    generatedAt,
+    options.officialRecords ?? (await readOfficialRegistry(dataDir)),
+  );
+  const reportsDir = path.join(dataDir, "reports");
   await mkdir(reportsDir, { recursive: true });
-  await writeJson("non-idrr-additions.json", payloads.additionsReport);
-  await writeJson("non-idrr-conflicts.json", payloads.conflictsReport);
-  await writeJson("non-idrr-overlap.json", payloads.overlapReport);
-  await writeJson("source-health.json", payloads.sourceHealthReport);
-  await writeJson("rejected-sources.json", payloads.rejectedSourcesReport);
+  await writeReport(reportsDir, "non-idrr-additions.json", payloads.additionsReport);
+  await writeReport(reportsDir, "non-idrr-conflicts.json", payloads.conflictsReport);
+  await writeReport(reportsDir, "non-idrr-overlap.json", payloads.overlapReport);
+  await writeReport(reportsDir, "source-health.json", payloads.sourceHealthReport);
+  await writeReport(reportsDir, "rejected-sources.json", payloads.rejectedSourcesReport);
 
   return {
     additions: payloads.additionsReport.additions,
@@ -116,10 +124,11 @@ export async function createNonIdrrReportPayloads(
     .sort((a, b) => a.observationKey.localeCompare(b.observationKey));
 
   const sourceHealth = buildSourceHealth(sources, observations, collection.failures);
+  const attributions = sourceAttributions(sources, observations);
   return {
-    additionsReport: { generatedAt, additions },
-    conflictsReport: { generatedAt, conflicts },
-    overlapReport: { generatedAt, overlap },
+    additionsReport: { generatedAt, attributions, additions },
+    conflictsReport: { generatedAt, attributions, conflicts },
+    overlapReport: { generatedAt, attributions, overlap },
     sourceHealthReport: { generatedAt, sources: sourceHealth },
     rejectedSourcesReport: { generatedAt, sources: defaultRejectedSources },
   };
@@ -297,18 +306,40 @@ function buildSourceHealth(
     .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
 }
 
-async function readOfficialRegistry(): Promise<NormalizedRegistryRecord[]> {
+/**
+ * The reuse terms of every source whose observations feed the reports, so a
+ * report carrying CC BY data (the TII DXP) carries its attribution too.
+ */
+function sourceAttributions(
+  sources: readonly SourceDefinition[],
+  observations: readonly IdentifierObservation[],
+) {
+  const observed = new Set(observations.map((observation) => observation.source.sourceId));
+  return sources
+    .filter((source) => observed.has(source.id) && source.reuse.attributionNotice)
+    .map((source) => ({
+      sourceId: source.id,
+      notice: source.reuse.attributionNotice,
+      licence: source.reuse.licence?.name ?? null,
+      licenceUrl: source.reuse.licence?.url ?? null,
+    }))
+    .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
+}
+
+export async function readOfficialRegistry(
+  dataDir = fromRoot("data"),
+): Promise<NormalizedRegistryRecord[]> {
   try {
     return JSON.parse(
-      await readFile(fromRoot("data", "registry.json"), "utf8"),
+      await readFile(path.join(dataDir, "registry.json"), "utf8"),
     ) as NormalizedRegistryRecord[];
   } catch {
     return [];
   }
 }
 
-async function writeJson(fileName: string, body: unknown) {
-  await writeFile(fromRoot("data", "reports", fileName), `${JSON.stringify(body, null, 2)}\n`);
+export async function writeReport(reportsDir: string, fileName: string, body: unknown) {
+  await writeFile(path.join(reportsDir, fileName), `${JSON.stringify(body, null, 2)}\n`);
 }
 
 const defaultRejectedSources: RejectedSource[] = [

@@ -153,7 +153,7 @@ describe("parseCarryArgs", () => {
     [[], /--origin/],
     [["--origin", "https://a.test"], /--client-dir/],
     [["--origin", "nope", "--client-dir", "d"], /not a URL/],
-    [["--origin", "https://a.test", "--client-dir", "d", "--force"], /unknown/],
+    [["--origin", "https://a.test", "--client-dir", "d", "--force"], /Unknown option '--force'/],
   ])("refuses %j", (argv, message) => {
     const command = parseCarryArgs(argv);
     expect(command.kind).toBe("error");

@@ -61,6 +61,9 @@ export function parseNonIdrrObservationSnapshot(raw: unknown): NonIdrrObservatio
  * for each source that failed (`collection.failures`), its observations from
  * the previous snapshot, verbatim and marked `carriedOver`. Carrying keeps
  * `source.retrievedAt`, so a source carried over twice is not rejuvenated.
+ * A stale source keeps the name and reuse terms of its previous entry, those
+ * its carried observations were published under; it takes them from its
+ * descriptor only when the previous snapshot has no entry for it.
  * Only enabled observation sources appear: a disabled or removed source's
  * previous observations are dropped, and so is a failed source with no
  * previous snapshot.
@@ -84,19 +87,34 @@ export function buildNonIdrrObservationSnapshot(input: {
       .filter((observation) => observation.source.sourceId === source.id)
       .map((observation) => ({ ...observation, carriedOver: stale }));
     observations.push(...own);
+    const kept = stale
+      ? previous?.sources.find((entry) => entry.sourceId === source.id)
+      : undefined;
     sources.push({
       sourceId: source.id,
-      name: source.name,
       authorityLevel: source.authority.level,
       observationType: source.registry.observationType,
-      licence: source.reuse.licence?.name ?? null,
-      licenceUrl: source.reuse.licence?.url ?? null,
-      attributionNotice: source.reuse.attributionNotice,
+      ...(kept ? reuseTerms(kept) : descriptorTerms(source)),
       status: stale ? "stale" : "current",
       lastObservedAt: latestRetrievedAt(own),
     });
   }
   return { generatedAt, sources, observations };
+}
+
+type ReuseTerms = Pick<SnapshotSource, "name" | "licence" | "licenceUrl" | "attributionNotice">;
+
+function reuseTerms({ name, licence, licenceUrl, attributionNotice }: SnapshotSource): ReuseTerms {
+  return { name, licence, licenceUrl, attributionNotice };
+}
+
+function descriptorTerms(source: SourceDefinition): ReuseTerms {
+  return {
+    name: source.name,
+    licence: source.reuse.licence?.name ?? null,
+    licenceUrl: source.reuse.licence?.url ?? null,
+    attributionNotice: source.reuse.attributionNotice,
+  };
 }
 
 /** The latest `source.retrievedAt` of the observations, null if there are none. */

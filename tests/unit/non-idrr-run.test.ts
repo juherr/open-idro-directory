@@ -189,6 +189,41 @@ describe("non-IDRR reports run", () => {
     ]);
   });
 
+  it("attributes carried observations under the reuse terms they were read with", async () => {
+    await run(dxpLoader);
+    const relicensed: SourceDefinition = {
+      ...dxp,
+      reuse: {
+        ...dxp.reuse,
+        licence: { ...dxp.reuse.licence!, name: "New licence", url: "https://example.test/new" },
+        attributionNotice: "New notice",
+      },
+    };
+
+    await runNonIdrrReports({
+      registrySources: [],
+      observationSources: [relicensed],
+      loaderFor: failingLoader,
+      dataDir,
+      generatedAt: LATER_RUN_AT,
+    });
+
+    expect((await readReport("non-idrr-additions.json")).attributions).toEqual([
+      {
+        sourceId: "ie-tii-dxp",
+        notice: dxp.reuse.attributionNotice,
+        licence: dxp.reuse.licence?.name,
+        licenceUrl: dxp.reuse.licence?.url,
+      },
+    ]);
+    expect((await readReport("non-idrr-observations.json")).sources).toEqual([
+      expect.objectContaining({
+        licence: dxp.reuse.licence?.name,
+        attributionNotice: dxp.reuse.attributionNotice,
+      }),
+    ]);
+  });
+
   it("carries the previous observations of a source with no connector", async () => {
     await run(dxpLoader);
 

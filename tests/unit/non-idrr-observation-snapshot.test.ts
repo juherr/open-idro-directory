@@ -90,6 +90,65 @@ describe("non-IDRR observation snapshot", () => {
     });
   });
 
+  // Carried observations were published under the terms of the run that read
+  // them, not under whatever the descriptor says today.
+  it("keeps the previous name and reuse terms of a stale source", () => {
+    const previous = {
+      ...previousSnapshot(dxpObservations),
+      sources: [
+        {
+          sourceId: dxp.id,
+          name: "Previous DXP name",
+          authorityLevel: "SECONDARY" as const,
+          observationType: "INFRASTRUCTURE_OBSERVATION" as const,
+          licence: "Previous licence",
+          licenceUrl: "https://example.test/previous-licence",
+          attributionNotice: "Previous notice",
+          status: "current" as const,
+          lastObservedAt: DXP_RETRIEVED_AT,
+        },
+      ],
+    };
+
+    const snapshot = buildNonIdrrObservationSnapshot({
+      observationSources: [dxp],
+      collection: collected([], { [dxp.id]: "HTTP 503" }),
+      previous,
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(snapshot.sources).toEqual([
+      expect.objectContaining({
+        sourceId: dxp.id,
+        name: "Previous DXP name",
+        licence: "Previous licence",
+        licenceUrl: "https://example.test/previous-licence",
+        attributionNotice: "Previous notice",
+        status: "stale",
+      }),
+    ]);
+  });
+
+  it("takes a stale source's reuse terms from its descriptor when the previous snapshot lacks it", () => {
+    const snapshot = buildNonIdrrObservationSnapshot({
+      observationSources: [dxp],
+      collection: collected([], { [dxp.id]: "HTTP 503" }),
+      previous: previousSnapshot(dxpObservations),
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(snapshot.sources).toEqual([
+      expect.objectContaining({
+        sourceId: dxp.id,
+        name: dxp.name,
+        licence: dxp.reuse.licence?.name,
+        licenceUrl: dxp.reuse.licence?.url,
+        attributionNotice: dxp.reuse.attributionNotice,
+        status: "stale",
+      }),
+    ]);
+  });
+
   it("contributes nothing for a stale source when there is no previous snapshot", () => {
     const snapshot = buildNonIdrrObservationSnapshot({
       observationSources: [dxp],

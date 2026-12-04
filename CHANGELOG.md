@@ -13,7 +13,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   `non-idrr:reports` writes every observation it used to
   `data/reports/non-idrr-observations.json`, and a source that cannot be read,
   or has no observation connector, keeps its observations of the previous run, marked `carriedOver: true` with
-  their original retrieval date. Additions, conflicts and overlap are rebuilt
+  their original retrieval date and the licence and attribution they were
+  read under. Additions, conflicts and overlap are rebuilt
   from fresh and carried observations against the current register; each
   entry gains `carriedOver` and `lastObservedAt`, and each report lists
   `staleSources { sourceId, error, lastObservedAt }`, so a conflict no longer

@@ -498,7 +498,10 @@ with no observation connector (`No observation connector for <id>`), its
 observations are taken
 verbatim from the previous snapshot and marked `carriedOver: true`. Their
 `source.retrievedAt` stays the date of the run that last read them, so a
-source carried over twice is not rejuvenated. A stale source with no previous
+source carried over twice is not rejuvenated. Its `sources` entry keeps the
+`name`, `licence`, `licenceUrl` and `attributionNotice` of its previous entry,
+the terms its carried observations were read under, and takes them from the
+current descriptor only when the previous snapshot has none. A stale source with no previous
 snapshot contributes no observation, and a source that is disabled or removed
 is dropped. Carried observations have no maximum age yet (#194). A previous
 snapshot that cannot be parsed fails the run before any report is written.
@@ -511,7 +514,8 @@ of the snapshot. Each carries `generatedAt`, its entries, `attributions` and
 `staleSources`. `attributions` holds the reuse terms of every source whose
 observations fed the run, carried ones included, as
 `{ sourceId, notice, licence, licenceUrl }`: a report fed by the DXP thus
-carries TII's CC BY 4.0 notice even when the DXP is stale.
+carries TII's CC BY 4.0 notice even when the DXP is stale. A stale source's
+terms come from its snapshot entry, not from its current descriptor.
 
 Every entry carries `carriedOver` and `lastObservedAt`, the
 `source.retrievedAt` of its observation. A carried observation is compared

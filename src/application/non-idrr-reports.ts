@@ -162,7 +162,7 @@ export async function createNonIdrrReportPayloads(
     .sort((a, b) => a.observationKey.localeCompare(b.observationKey));
 
   const sourceHealth = buildSourceHealth(sources, collection.observations, collection);
-  const attributions = sourceAttributions(sources, observations);
+  const attributions = sourceAttributions(sources, observations, snapshot);
   const staleSources = (
     snapshot
       ? snapshot.sources
@@ -363,21 +363,40 @@ function buildSourceHealth(
 
 /**
  * The reuse terms of every source whose observations feed the reports, so a
- * report carrying CC BY data (the TII DXP) carries its attribution too.
+ * report carrying CC BY data (the TII DXP) carries its attribution too. A
+ * stale source's terms are those of its `snapshot` entry, under which its
+ * carried observations were read; a fresh source's come from its descriptor.
  */
 function sourceAttributions(
   sources: readonly SourceDefinition[],
   observations: readonly IdentifierObservation[],
+  snapshot?: NonIdrrObservationSnapshot,
 ) {
   const observed = new Set(observations.map((observation) => observation.source.sourceId));
+  const staleEntries = new Map(
+    (snapshot?.sources ?? [])
+      .filter((entry) => entry.status === "stale")
+      .map((entry) => [entry.sourceId, entry]),
+  );
   return sources
-    .filter((source) => observed.has(source.id) && source.reuse.attributionNotice)
-    .map((source) => ({
-      sourceId: source.id,
-      notice: source.reuse.attributionNotice,
-      licence: source.reuse.licence?.name ?? null,
-      licenceUrl: source.reuse.licence?.url ?? null,
-    }))
+    .filter((source) => observed.has(source.id))
+    .map((source) => {
+      const stale = staleEntries.get(source.id);
+      return stale
+        ? {
+            sourceId: source.id,
+            notice: stale.attributionNotice,
+            licence: stale.licence,
+            licenceUrl: stale.licenceUrl,
+          }
+        : {
+            sourceId: source.id,
+            notice: source.reuse.attributionNotice,
+            licence: source.reuse.licence?.name ?? null,
+            licenceUrl: source.reuse.licence?.url ?? null,
+          };
+    })
+    .filter((attribution) => attribution.notice)
     .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
 }
 

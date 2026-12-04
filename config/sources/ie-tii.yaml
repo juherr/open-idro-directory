@@ -2,7 +2,7 @@ id: ie-tii
 name: TII IDRO Public Register
 authorityId: ie-tii
 registry:
-  url: https://www.zevi.ie/sites/default/files/2026-11/Identification-Registration-Organisation-Public-Register-09.11.2026_print.pdf
+  url: https://www.zevi.ie/sites/default/files/2026-11/20261130-IDRO-Public-Register.pdf
   observationType: OFFICIAL_ASSIGNMENT
   supportedRoles:
     - CPO
@@ -38,7 +38,9 @@ notes: >
   appointed as Ireland's IDRO under S.I. No. 52 of 2026
   (https://www.irishstatutebook.ie/2026/en/si/0052.html). TII publishes the official
   Irish IDRO public register as a PDF, hosted on zevi.ie since the 9 November 2026
-  edition. Each edition has a dated URL and no stable listing page links to the
-  latest one, so the URL is updated by hand (follow-up #185). The connector extracts
+  edition. Each edition has a dated URL; the latest one is linked from
+  https://www.zevi.ie/alternative-fuels-data-office/what-is-the-identification-registration-organisation,
+  which TII's IDRO page links to. The descriptor URL is updated by hand until the
+  connector discovers it from that page (follow-up #185). The connector extracts
   text from the PDF and normalizes the IDRO-issued party ID for CPO and eMSP rows. Open
   IDRO Directory is an independent aggregation and is not an official TII service.

@@ -13,6 +13,7 @@ import type { SourceDefinition } from "../../src/domain/source-definition.js";
 
 const MARCH_FIXTURE = "tests/fixtures/ie-tii/idro-public-register.json";
 const NOVEMBER_FIXTURE = "tests/fixtures/ie-tii/idro-public-register-2026-11-09.json";
+const LATEST_FIXTURE = "tests/fixtures/ie-tii/idro-public-register-2026-11-30.json";
 
 describe("TII parser", () => {
   it("parses the captured public register fixture", async () => {
@@ -91,6 +92,32 @@ describe("TII parser", () => {
       isCpo: true,
       isEmsp: false,
     });
+    expect(byId.get("IEEZO")?.ocpiPartyIds).toEqual(["IEEGO"]);
+    expect(byId.get("IEWNI")?.ocpiPartyIds).toEqual(["GBWNI"]);
+  });
+
+  it("parses the 30 November 2026 register, the edition the descriptor points at", async () => {
+    const source = await loadSourceDefinition("ie-tii");
+    const result = await parseTiiSnapshot(await readFile(LATEST_FIXTURE, "utf8"));
+
+    expect(source.registry.url).toBe(
+      "https://www.zevi.ie/sites/default/files/2026-11/20261130-IDRO-Public-Register.pdf",
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.records).toHaveLength(24);
+    const byId = new Map(result.records.map((record) => [record.idroIssuedPartyId, record]));
+    expect(byId.get("IESIE")).toMatchObject({
+      legalEntityName: "Source EV Ireland Ltd",
+      tradingName: "Source EV Ireland Ltd",
+    });
+    expect(byId.get("IETSL")).toMatchObject({
+      legalEntityName: "Tesla Motors Ireland Ltd",
+      tradingName: "Tesla Motors Ireland Ltd",
+      isCpo: true,
+      isEmsp: false,
+    });
+    expect(byId.get("IEASP")).toMatchObject({ isCpo: false, isEmsp: true });
     expect(byId.get("IEEZO")?.ocpiPartyIds).toEqual(["IEEGO"]);
     expect(byId.get("IEWNI")?.ocpiPartyIds).toEqual(["GBWNI"]);
   });
@@ -181,6 +208,7 @@ describe("TII register date", () => {
   it.each([
     [MARCH_FIXTURE, "2026-03-19"],
     [NOVEMBER_FIXTURE, "2026-11-09"],
+    [LATEST_FIXTURE, "2026-11-30"],
   ])("reads the Last Updated date of %s", async (fixture, expected) => {
     const parsed = await parseTiiSnapshot(await readFile(fixture, "utf8"));
     const result = await new TiiConnector().normalize({

@@ -384,7 +384,7 @@ describe("the published source catalog", () => {
           "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/",
       },
       registry: {
-        url: "https://www.zevi.ie/sites/default/files/2026-11/Identification-Registration-Organisation-Public-Register-09.11.2026_print.pdf",
+        url: "https://www.zevi.ie/sites/default/files/2026-11/20261130-IDRO-Public-Register.pdf",
       },
       publication: {
         machineReadableUrl: null,

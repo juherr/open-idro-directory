@@ -79,23 +79,28 @@ different sources retain separate source records and provenance.
 
 ## Irish Register
 
-The `ie-tii` connector reads the PDF edition dated 9 November 2026. Each record
+The `ie-tii` connector reads the PDF edition dated 30 November 2026. Each record
 carries that date in `metadata.tiiRegisterDate`, read from the register's
 "Last Updated" line; an edition without it still parses, with a
 `TII_REGISTER_DATE_MISSING` warning.
 
-- **Hosting.** From that edition the register is published on zevi.ie instead
-  of tii.ie, and reused under the zevi.ie terms: Government copyright,
-  reproduction allowed with acknowledgement of the source, third-party material
-  excluded. TII's CC BY 4.0 policy covers the information TII publishes itself.
-- **No stable URL.** Each edition has its own dated file name and no listing
-  page links to the latest one, so the descriptor URL is updated by hand
-  (follow-up [#185](https://github.com/juherr/open-idro-directory/issues/185)).
-- **Clipped trading name.** The register prints Source EV's trading name as
-  `Limited`, the last word of a clipped cell. A trading name that is only a
-  company form (`Limited`, `Ltd`, `Ltd.`) is not used as the organization name:
-  the record falls back to the legal entity name, keeps the raw value in
-  `metadata.tiiTradingName`, and the build warns with
+- **Hosting.** Since the 9 November 2026 edition the register is published on
+  zevi.ie instead of tii.ie, and reused under the zevi.ie terms: Government
+  copyright, reproduction allowed with acknowledgement of the source,
+  third-party material excluded. TII's CC BY 4.0 policy covers the information
+  TII publishes itself.
+- **Dated URLs.** Each edition has its own dated file name. The latest one is
+  linked from the ZEVI page
+  [What is the IDRO?](https://www.zevi.ie/alternative-fuels-data-office/what-is-the-identification-registration-organisation),
+  itself linked from TII's IDRO page. Until the connector discovers it there,
+  the descriptor URL is updated by hand
+  ([#185](https://github.com/juherr/open-idro-directory/issues/185)): the
+  9 November edition was superseded three weeks later.
+- **Clipped trading name.** The 9 November edition prints Source EV's trading
+  name as `Limited`, the last word of a clipped cell. A trading name that is
+  only a company form (`Limited`, `Ltd`, `Ltd.`) is not used as the
+  organization name: the record falls back to the legal entity name, keeps the
+  raw value in `metadata.tiiTradingName`, and the build warns with
   `TII_TRADING_NAME_SUFFIX_ONLY`.
 - **Wrapped cells.** Names may wrap above or below the line that carries the
   party ID. The parser attributes each wrapped cell to the next row when that
@@ -104,9 +109,9 @@ carries that date in `metadata.tiiRegisterDate`, read from the register's
   EZO, `GB-WNI` for Weev) stays in `metadata.tiiOcpiPartyIds`. It creates no
   record and confirms no GB identifier.
 
-`tests/unit/tii-parser.test.ts` covers both captured editions
-(`tests/fixtures/ie-tii/`), the date, the trading-name fallback and the
-alternative IDs.
+`tests/unit/tii-parser.test.ts` covers the three captured editions
+(`tests/fixtures/ie-tii/`: March, 9 November and 30 November 2026), the date,
+the trading-name fallback and the alternative IDs.
 
 ## Operational Dependencies
 

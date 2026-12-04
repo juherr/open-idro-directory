@@ -38,12 +38,14 @@ describe.each([
   {
     file: "deploy-api.yml",
     writes: [/migrate:remote/, /import:remote/, /\bdeploy -- --tag\b/],
+    inputs: ["allow_older", "allow_unverified", "force_import"],
   },
   {
     file: "deploy-web.yml",
     writes: [/wrangler deploy --tag/],
+    inputs: ["allow_older", "allow_unverified"],
   },
-])("$file", ({ file, writes }) => {
+])("$file", ({ file, writes, inputs }) => {
   const { on, jobs } = workflow(file);
   const job = jobs.deploy!;
   const guard = job.steps.findIndex((step) => step.id === "scope");
@@ -79,14 +81,41 @@ describe.each([
   });
 
   it("passes the bypass inputs only from their own dispatch inputs", () => {
-    expect(Object.keys(on.workflow_dispatch.inputs).sort()).toEqual([
-      "allow_older",
-      "allow_unverified",
-    ]);
+    expect(Object.keys(on.workflow_dispatch.inputs).sort()).toEqual(inputs);
     const run = job.steps[guard]!.run!;
     expect(run).toContain('if [ "$ALLOW_OLDER" = true ]; then flags+=(--allow-older); fi');
     expect(run).toContain(
       'if [ "$ALLOW_UNVERIFIED" = true ]; then flags+=(--allow-unverified); fi',
+    );
+  });
+});
+
+// The import rewrites every D1 table: it runs only when the import scope
+// (scripts/ci/import-scope.ts) finds that the active release does not hold
+// the bundle's dataset, or a dispatch forces it (#179).
+describe("deploy-api.yml import scope", () => {
+  const { jobs } = workflow("deploy-api.yml");
+  const steps = jobs.deploy!.steps;
+  const indexOf = (pattern: RegExp) => steps.findIndex((step) => pattern.test(step.run ?? ""));
+  const scope = steps.findIndex((step) => step.id === "import-scope");
+
+  it("decides after the migrations and before the import", () => {
+    expect(scope).toBeGreaterThan(indexOf(/migrate:remote/));
+    expect(scope).toBeLessThan(indexOf(/import:remote/));
+    expect(steps[scope]!.run).toContain("scripts/ci/import-scope.ts");
+    expect(steps[scope]!.if).toBe(GATE);
+  });
+
+  it("runs the import only when the import scope asks for it", () => {
+    expect(steps[indexOf(/import:remote/)]!.if).toBe(
+      `${GATE} && steps.import-scope.outputs.import == 'true'`,
+    );
+  });
+
+  it("forces the import only from its own dispatch input", () => {
+    expect(steps[scope]!.run).toContain('if [ "$FORCE_IMPORT" = true ]; then flags+=(--force); fi');
+    expect((steps[scope] as { env?: Record<string, string> }).env?.FORCE_IMPORT).toBe(
+      "${{ inputs.force_import }}",
     );
   });
 });

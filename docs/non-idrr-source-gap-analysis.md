@@ -3,6 +3,13 @@
 Generated as the first milestone for the complementary-source pipeline. No non-IDRR
 source is enabled by this report.
 
+Update (#183): the TII Data Exchange Platform (`ie-tii-dxp`) is the first
+enabled observation source. It reads the OCPI static feed of Ireland's DXP
+(CPOs only, CC BY 4.0 by TII) as infrastructure observations, feeds the
+`non-idrr-*` reports and `ie-dxp-reconciliation.json`, and never feeds the
+registry. See "Complementary Observations" in `docs/data-model.md` and the
+Irish section of `docs/source-limitations.md`.
+
 ## Current IDRR Coverage
 
 The official registry pipeline currently covers these jurisdictions through source

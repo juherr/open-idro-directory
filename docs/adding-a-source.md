@@ -15,3 +15,15 @@
 9. Add an opt-in live integration test if useful.
 10. Enable the source only after `bun run check` succeeds.
 11. Document licensing and known limitations.
+
+## Observation Sources
+
+A source that publishes evidence rather than assignments (infrastructure feeds,
+network directories) is an observation source. Give its descriptor a
+`registry.observationType` other than `OFFICIAL_ASSIGNMENT` or
+`OFFICIAL_DIRECTORY_ENTRY`, for example `INFRASTRUCTURE_OBSERVATION`. Implement
+the `ObservationSourceConnector` contract (`fetch`, `parse`, `normalize` into
+`IdentifierObservation` values, `assess`) and register it in
+`createObservationConnector` (`src/connectors/index.ts`). The registry build
+and `data/sources.json` ignore it; `non-idrr:reports` reads it. The
+`ie-tii-dxp` connector is the reference.

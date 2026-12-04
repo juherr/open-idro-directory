@@ -113,6 +113,32 @@ carries that date in `metadata.tiiRegisterDate`, read from the register's
 (`tests/fixtures/ie-tii/`: March, 9 November and 30 November 2026), the date,
 the trading-name fallback and the alternative IDs.
 
+### TII Data Exchange Platform
+
+The `ie-tii-dxp` source reads the static OCPI feed of TII's Data Exchange
+Platform (`https://dxp.tii.ie/ocpi/static`). It is an observation source:
+evidence for `data/reports/`, never registry input (see "Complementary
+Observations" in `docs/data-model.md`).
+
+- **CPOs only.** The feed carries charge point operators, no eMSPs, and only
+  those that report infrastructure to the DXP, with the infrastructure
+  eligible for publication. A register CPO absent from the DXP is reported as
+  `REGISTER_CPO_NOT_IN_DXP`, which is informational: absence from the DXP is
+  not deregistration.
+- **Freshness.** The
+  [DXP API Service page](https://www.zevi.ie/data-exchange-platform-dxp-api-service)
+  states that static data "should be updated within 24 hours of a change". A
+  change in the DXP can therefore lag the operator by up to a day.
+- **Rate limiting.** Access is open without registration, and rate limiting
+  is applied automatically, but its limits are not published. The source is
+  read once per `non-idrr:reports` run; a failed read leaves the previous
+  reconciliation report in place and marks the source `stale`.
+- **Third parties.** Location `owner` and `suboperator` entries (schools,
+  pharmacies, clubs) are third parties and are never extracted.
+- **Licence.** TII licenses the data under CC BY 4.0. Every report the DXP
+  feeds carries the notice "Source: Transport Infrastructure Ireland (TII),
+  Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0".
+
 ## Operational Dependencies
 
 The Irish and Portuguese connectors require Poppler `pdftotext`. Binary and

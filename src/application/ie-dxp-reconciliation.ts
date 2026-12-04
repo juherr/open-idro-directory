@@ -1,4 +1,4 @@
-import { IE_TII_SOURCE_ID, isIeTiiCpoRecord } from "../connectors/ie-tii/index.js";
+import { IE_TII_SOURCE_ID, isIeTiiCpoRecord } from "../connectors/ie-tii/tii.alternative-ids.js";
 import type { IdentifierObservation } from "../domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";

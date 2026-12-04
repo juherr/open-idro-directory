@@ -116,6 +116,62 @@ describe("country summaries served from the stored statistics", () => {
 });
 
 /**
+ * A code rollback to a commit before #175 keeps migration 0011 applied, and
+ * its import deletes the release without touching country_stats. Deleting
+ * the release must take its country_stats rows along, and the release the
+ * old import writes keeps the marker at 0, so the API aggregates.
+ */
+describe("an import written before #175", () => {
+  it("replaces a release that has stored country statistics", async () => {
+    const workDir = await mkdtemp(resolve(tmpdir(), "country-stats-rollback-"));
+    try {
+      const dataDir = resolve(workDir, "data");
+      await writeE2eDataset(dataDir);
+      const bundle = await buildImportBundle({ dataDir });
+      const db = migratedDatabase();
+      expect(db.prepare("PRAGMA foreign_keys").get()).toEqual({ foreign_keys: 1 });
+      db.exec(toImportSql(bundle));
+      const count = () => db.prepare("SELECT COUNT(*) AS rows FROM country_stats").get();
+      expect(count()).not.toEqual({ rows: 0 });
+
+      db.exec(preCountryStatsImportSql(bundle));
+
+      expect(count()).toEqual({ rows: 0 });
+      expect(
+        db
+          .prepare(
+            `SELECT r.id, r.has_country_stats AS marker FROM active_dataset a
+             JOIN dataset_releases r ON r.id = a.dataset_release_id`,
+          )
+          .get(),
+      ).toEqual({ id: bundle.release.id, marker: 0 });
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+});
+
+/**
+ * The import SQL of the commits before #175: no country_stats statement, and
+ * no has_country_stats column on the release row.
+ */
+function preCountryStatsImportSql(bundle: ImportBundle) {
+  const lines = toImportSql({ ...bundle, countryStats: [] })
+    .split("\n")
+    .filter((line) => line !== "DELETE FROM country_stats;");
+  const release = lines.findIndex((line) => line.startsWith("INSERT INTO dataset_releases ("));
+  const columns = lines[release] ?? "";
+  const values = lines[release + 1] ?? "";
+  expect(columns.endsWith(", has_country_stats) VALUES")).toBe(true);
+  expect(values.endsWith(", 1);")).toBe(true);
+  lines[release] = columns.replace(", has_country_stats) VALUES", ") VALUES");
+  lines[release + 1] = `${values.slice(0, -", 1);".length)});`;
+  const sql = lines.join("\n");
+  expect(sql).not.toContain("country_stats");
+  return sql;
+}
+
+/**
  * Every country of the superset, and an unknown one, requested once with
  * the stored statistics and once with the release marker reset to 0.
  */

@@ -114,6 +114,6 @@ when the stored path reads any release table.
 Some reads stay release-wide because no index narrows them: the `q` text
 search (`LIKE '%x%'`, bounded by its `LIMIT` only when enough rows match), and,
 for a release without country stats only, the country conflict count
-(`party_key LIKE ?`, no conflicts are published yet). Before adding a query to a request path, check its plan, and add it to
-`query-plans.test.ts`. A new index costs one written row per table row on every
+(`party_key LIKE ?`, no conflicts are published yet). Before adding a query to
+a request path, check its plan, and add it to `query-plans.test.ts`. A new index costs one written row per table row on every
 import, so drop the ones it makes redundant.

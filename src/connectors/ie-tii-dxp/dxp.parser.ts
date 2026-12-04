@@ -10,7 +10,9 @@ const IDRO_ID = /^([A-Z]{2})[-*]([A-Z0-9]{3})$/;
  * is not JSON, has no `cpo` array, or an empty one: an empty feed is a source
  * anomaly, not every Irish CPO leaving the DXP. A CPO whose `idro_id` is
  * malformed or repeated is rejected as a row error. Only the CPO names, the
- * party IDs of its locations and their operator websites are read.
+ * party IDs of its locations and their operator websites are read. Missing or
+ * malformed locations are warnings on the CPO, which is still published, so
+ * that lost OCPI party ID evidence leaves a trace.
  */
 export function parseDxpSnapshot(body: string): ObservationParseOutput<DxpCpoRecord> {
   const envelope: unknown = JSON.parse(body);
@@ -36,19 +38,26 @@ export function parseDxpSnapshot(body: string): ObservationParseOutput<DxpCpoRec
     }
     seen.add(idroId);
 
-    const locations = Array.isArray(cpo.locations) ? cpo.locations.filter(isObject) : [];
+    const warn = (code: string, message: string) =>
+      warnings.push({ severity: "warning", code, message, recordKey: idroId });
+    const locations: unknown[] = Array.isArray(cpo.locations) ? cpo.locations : [];
+    if (!("locations" in cpo)) warn("DXP_MISSING_LOCATIONS", `CPO ${idroId} has no locations.`);
+    else if (!Array.isArray(cpo.locations))
+      warn("DXP_INVALID_LOCATIONS", `The locations of ${idroId} are not an array.`);
     const locationPartyIds = new Set<string>();
     const websites = new Set<string>();
-    for (const location of locations) {
+    for (const [locationIndex, location] of locations.entries()) {
+      if (!isObject(location)) {
+        warn("DXP_INVALID_LOCATION", `Location #${locationIndex} of ${idroId} is not an object.`);
+        continue;
+      }
       const partyId = locationPartyId(location);
       if (partyId) locationPartyIds.add(partyId);
       else
-        warnings.push({
-          severity: "warning",
-          code: "DXP_INVALID_LOCATION_PARTY_ID",
-          message: `A location of ${idroId} has no valid country_code and party_id.`,
-          recordKey: idroId,
-        });
+        warn(
+          "DXP_INVALID_LOCATION_PARTY_ID",
+          `A location of ${idroId} has no valid country_code and party_id.`,
+        );
       const website = isObject(location.operator) ? httpUrl(location.operator.website) : null;
       if (website) websites.add(website);
     }

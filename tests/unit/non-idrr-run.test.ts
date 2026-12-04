@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { runNonIdrrReports } from "../../src/application/non-idrr-run.js";
+import { formatNonIdrrSummary, runNonIdrrReports } from "../../src/application/non-idrr-run.js";
 import type { ObservationLoaderFactory } from "../../src/application/observation-collection.js";
 import { createTiiDxpConnector } from "../../src/connectors/ie-tii-dxp/index.js";
 import type { IdentifierObservation } from "../../src/domain/identifier-observation.js";
@@ -93,6 +93,35 @@ describe("non-IDRR reports run", () => {
     ]);
     const additions = await readReport("non-idrr-additions.json");
     expect(additions).toMatchObject({ generatedAt: GENERATED_AT, additions: [], attributions: [] });
+    expect(formatNonIdrrSummary(result)).toContain(
+      "ie-tii-dxp stale (HTTP 503 while fetching dxp)",
+    );
+  });
+
+  it.each([
+    ["is missing", null],
+    ["holds no ie-tii CPO record", "[]"],
+  ])("keeps the previous reconciliation when the register %s", async (_case, registry) => {
+    const registryPath = path.join(dataDir, "registry.json");
+    if (registry === null) await rm(registryPath);
+    else await writeFile(registryPath, registry);
+    const loaderFor: ObservationLoaderFactory = () => async () => dxpObservations;
+
+    const result = await runNonIdrrReports({
+      sources: [dxp],
+      loaderFor,
+      dataDir,
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(
+      await readFile(path.join(dataDir, "reports", "ie-dxp-reconciliation.json"), "utf8"),
+    ).toBe(PREVIOUS_REPORT);
+    expect(result.reconciliation).toBeNull();
+    expect(result.reconciliationSkipped).toBe("no ie-tii CPO record in registry.json");
+    expect(formatNonIdrrSummary(result)).toContain(
+      "IE DXP reconciliation not rewritten (no ie-tii CPO record in registry.json)",
+    );
   });
 });
 

@@ -10,7 +10,7 @@ import {
   writeChangeReport,
   type SourceFailure,
 } from "./application/change-report.js";
-import { runNonIdrrReports } from "./application/non-idrr-run.js";
+import { formatNonIdrrSummary, runNonIdrrReports } from "./application/non-idrr-run.js";
 import { createObservationLoaderFactory } from "./application/observation-loading.js";
 import { updateCountryRoleHistory } from "./application/stats-history.js";
 import { refreshSourceMetadata } from "./application/refresh-source-metadata.js";
@@ -163,21 +163,7 @@ program
         sources,
         loaderFor: createObservationLoaderFactory(compactOptions({ owner: options.owner })),
       });
-      const stale = Object.entries(reports.staleSources).map(
-        ([sourceId, error]) => `${sourceId} stale (${error})`,
-      );
-      const reconciliation = reports.reconciliation
-        ? `IE DXP reconciliation: ${Object.entries(reports.reconciliation.counts)
-            .map(([category, count]) => `${category}=${count}`)
-            .join(", ")}`
-        : "IE DXP reconciliation not rewritten";
-      console.log(
-        [
-          `Generated non-IDRR reports with ${reports.additions.length} addition(s), ${reports.conflicts.length} conflict(s), and ${reports.overlap.length} overlap record(s)`,
-          reconciliation,
-          ...stale,
-        ].join("; ") + ".",
-      );
+      console.log(formatNonIdrrSummary(reports));
     }),
   );
 

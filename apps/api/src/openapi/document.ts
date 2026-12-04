@@ -133,7 +133,7 @@ const PARTY_LIST_QUERY = {
   ),
   q: field(
     { type: "string", minLength: 2, maxLength: 80 },
-    "Search: a name or legal name containing the text (case- and accent-insensitive), or an identifier or party id starting with it.",
+    "Search: a name or legal name containing the text (case- and accent-insensitive), or an identifier or party id starting with it. Surrounding spaces are trimmed before the length limits apply, so the text needs at least 2 characters after trimming.",
   ),
   sort: field(
     { type: "string", enum: ["countryCode", "partyId"], default: "countryCode" },

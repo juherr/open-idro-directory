@@ -21,8 +21,12 @@
 //
 // The website uses an allow-list: it deploys only when a file it is built from
 // changed, so a data-only registry update never redeploys it. The API uses a
-// deny-list: it skips only when every change is web, browser-test or
-// documentation only, and otherwise errs on the side of deploying.
+// deny-list: it skips only when every change is web, test or documentation
+// only, and otherwise errs on the side of deploying (#178). The ignored tests
+// never reach the Worker bundle or the D1 import. `apps/api/tests/` holds
+// `smoke-local.ts`, which the deploy job runs from the checkout: a change to it
+// alone does not deploy and is exercised by the next deploy. `tests/operations/`
+// (deploy tooling) is not ignored.
 
 import { execFileSync } from "node:child_process";
 import { appendFileSync, readdirSync, readFileSync } from "node:fs";
@@ -61,13 +65,24 @@ const WEB_DEPLOY_INPUTS = [
   "scripts/ci/",
 ];
 
-/** Changes that never reach the API Worker: the website, browser tests and documentation. */
+/**
+ * Changes that never reach the API Worker or the D1 import: the website,
+ * tests and documentation.
+ */
 const API_IGNORED_PREFIXES = [
   "apps/web/",
   "tests/e2e/",
+  "tests/unit/",
+  "tests/fixtures/",
+  "tests/integration/",
+  "apps/api/tests/",
+  "packages/api-client/tests/",
   "docs/",
   ".github/workflows/deploy-web.yml",
 ];
+
+/** Source directories whose colocated `*.test.ts` files the API ignores. */
+const API_IGNORED_COLOCATED_TEST_DIRS = ["packages/registry-import/src/"];
 
 /** The manifests of the workspace packages (`apps/*`, `packages/*`). */
 export function readPackageManifests(root: string): PackageManifest[] {
@@ -120,6 +135,15 @@ function isRootDocument(file: string): boolean {
   return !file.includes("/") && file.endsWith(".md");
 }
 
+function isApiIgnored(file: string): boolean {
+  return (
+    isRootDocument(file) ||
+    API_IGNORED_PREFIXES.some((prefix) => matches(file, prefix)) ||
+    (file.endsWith(".test.ts") &&
+      API_IGNORED_COLOCATED_TEST_DIRS.some((dir) => file.startsWith(dir)))
+  );
+}
+
 /**
  * Whether `target` must deploy, given the files changed since its last
  * successful deployment (`undefined` when none is known).
@@ -138,12 +162,9 @@ export function deployScope(
       ? { deploy: false, reason: "no change affects the website" }
       : { deploy: true, reason: `${trigger} affects the website` };
   }
-  const trigger = changedFiles.find(
-    (file) =>
-      !isRootDocument(file) && !API_IGNORED_PREFIXES.some((prefix) => matches(file, prefix)),
-  );
+  const trigger = changedFiles.find((file) => !isApiIgnored(file));
   return trigger === undefined
-    ? { deploy: false, reason: "every change is web, browser-test or documentation only" }
+    ? { deploy: false, reason: "every change is web, test or documentation only" }
     : { deploy: true, reason: `${trigger} may affect the API` };
 }
 

@@ -69,8 +69,8 @@ jobs:
       # Skips a commit older than the one the Worker serves (a CI run that
       # finished late) before any migration or import, unless allow_older asks
       # for a rollback. Otherwise skips only when every change since the
-      # deployed commit is web, browser-test or documentation only; data
-      # merges always deploy. Fails the job, before any migration or import,
+      # deployed commit is web, test or documentation only; data merges
+      # always deploy. Fails the job, before any migration or import,
       # when the deployed commit cannot be read, or cannot be verified unless
       # a dispatch sets allow_unverified (tests/unit/deploy-workflows.test.ts
       # checks that every later step depends on this one).

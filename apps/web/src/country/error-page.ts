@@ -60,8 +60,8 @@ export function renderErrorPage({ status, message, requestId }: ErrorPageInput):
   </head>
   <body>
     <div class="site-shell">
-      <nav class="topbar">
-        <div class="topbar-inner">
+      <header class="topbar">
+        <nav class="topbar-inner">
           <a class="brand" href="/" aria-label="${site}">
             <span class="brand-name">${site}</span>
           </a>
@@ -71,8 +71,8 @@ export function renderErrorPage({ status, message, requestId }: ErrorPageInput):
             <a href="/#sources">${nav.trust}</a>
             <a class="nav-muted" href="${docsHref}">${nav.api}</a>
           </div>
-        </div>
-      </nav>
+        </nav>
+      </header>
       <main class="content country-page">
         <header class="page-header">
           <h1 class="page-title">${title}</h1>

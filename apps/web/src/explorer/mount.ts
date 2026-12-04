@@ -99,6 +99,7 @@ export function mountExplorer(root: HTMLElement): void {
 
   function renderOptions(state = search.view().state) {
     const dict = copy();
+    byId("query")?.setAttribute("aria-label", dict.searchLabel);
     const country = select("country");
     if (country) {
       country.innerHTML = countryOptionsHtml(

@@ -2,7 +2,7 @@
 import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import type { Lang } from "../i18n/lang.ts";
-import { navModel, type NavVariant } from "../layout/nav.ts";
+import type { NavVariant } from "../layout/nav.ts";
 import type { HeadModel } from "../seo.ts";
 
 interface Props {
@@ -16,7 +16,6 @@ interface Props {
 }
 
 const { lang, head, nav: variant = "landing", webFonts = true } = Astro.props;
-const { footerInLayout } = navModel(variant);
 const fontsHref =
   "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&display=swap";
 ---
@@ -48,7 +47,7 @@ const fontsHref =
       {/* A page with its own header or footer (the country pages) fills these slots. */}
       <slot name="header"><SiteHeader lang={lang} variant={variant} /></slot>
       <slot />
-      <slot name="footer">{footerInLayout && <SiteFooter lang={lang} variant={variant} />}</slot>
+      <slot name="footer"><SiteFooter lang={lang} variant={variant} /></slot>
     </div>
   </body>
 </html>

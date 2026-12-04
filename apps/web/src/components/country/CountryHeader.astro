@@ -16,8 +16,8 @@ const t = COUNTRY_COPY[lang].nav;
 const shared = SHARED_COPY[lang].nav;
 ---
 
-<nav class="topbar">
-  <div class="topbar-inner">
+<header class="topbar">
+  <nav class="topbar-inner">
     <a class="brand" href="/" aria-label={siteTitle}>
       <span class="brand-name">{siteTitle}</span>
     </a>
@@ -27,5 +27,5 @@ const shared = SHARED_COPY[lang].nav;
       <a href="/#sources">{shared.trust}</a>
       <a class="nav-muted" href={LAYOUT_CONSTANTS.docsHref}>{t.api}</a>
     </div>
-  </div>
-</nav>
+  </nav>
+</header>

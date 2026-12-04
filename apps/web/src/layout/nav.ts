@@ -15,10 +15,11 @@ export interface NavModel {
   header: NavItem[];
   footer: NavItem[];
   /**
-   * Whether the layout renders the footer after the page. The explorer puts it
-   * inside its own `<main>`, with the `inset` class, as the legacy page does.
+   * Whether the footer is inset to the explorer's wide content column, where
+   * the legacy page had it inside its `<main>`; it now follows `<main>` so it
+   * stays a `contentinfo` landmark.
    */
-  footerInLayout: boolean;
+  insetFooter: boolean;
 }
 
 const LANDING_LINKS: NavItem[] = [
@@ -30,7 +31,7 @@ const LANDING_LINKS: NavItem[] = [
 /** The links of `public/index.html` and `public/explore/index.html`. */
 export function navModel(variant: NavVariant): NavModel {
   if (variant === "landing") {
-    return { wide: false, header: LANDING_LINKS, footer: LANDING_LINKS, footerInLayout: true };
+    return { wide: false, header: LANDING_LINKS, footer: LANDING_LINKS, insetFooter: false };
   }
   return {
     wide: true,
@@ -43,7 +44,7 @@ export function navModel(variant: NavVariant): NavModel {
       { href: "/#pays", key: "countries" },
       { href: "/#sources", key: "trust" },
     ],
-    footerInLayout: false,
+    insetFooter: true,
   };
 }
 

@@ -16,8 +16,8 @@ const nav = navModel(variant);
 const copy = SHARED_COPY[lang].nav;
 ---
 
-<nav class="topbar">
-  <div class:list={["topbar-inner", { wide: nav.wide }]}>
+<header class="topbar">
+  <nav class:list={["topbar-inner", { wide: nav.wide }]}>
     <a class="brand" href="/" aria-label={siteTitle}>
       <BrandMark class="brand-mark" size={34} />
       <span class="brand-name">{siteTitle}</span>
@@ -41,5 +41,5 @@ const copy = SHARED_COPY[lang].nav;
       </a>
       <LanguageSwitch />
     </div>
-  </div>
-</nav>
+  </nav>
+</header>

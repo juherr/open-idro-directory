@@ -21,7 +21,7 @@ const nav = navModel(variant);
 const copy = SHARED_COPY[lang];
 ---
 
-<footer class:list={["site-footer", { inset: !nav.footerInLayout }]}>
+<footer class:list={["site-footer", { inset: nav.insetFooter }]}>
   <div class="footer-inner">
     <div class="footer-about">
       <div class="footer-brand">

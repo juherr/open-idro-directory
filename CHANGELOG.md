@@ -309,6 +309,13 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Fixed
 
+- Website accessibility: every page (the landing, the explorer, the country
+  pages and their error page) now has one `banner`, one `main` and one
+  `contentinfo` landmark. The top bar is a `header`, the landing hero moves
+  inside `main`, and the explorer's footer follows its `main` instead of
+  sitting inside it. The search box of the explorer and of the country pages
+  is named "Search operators and identifiers" / "Rechercher des opérateurs et
+  des identifiants", following the language switch (#166).
 - TII DXP: a CPO whose `locations` are missing, not an array, or hold an entry
   that is not an object now raises a parse warning (`DXP_MISSING_LOCATIONS`,
   `DXP_INVALID_LOCATIONS`, `DXP_INVALID_LOCATION`) listed in the `rowIssues`

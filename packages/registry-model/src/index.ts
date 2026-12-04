@@ -56,6 +56,7 @@ export {
   type SourceDescriptor,
 } from "../../../src/domain/source-definition.js";
 export type { ReleaseStats } from "./release-stats.js";
+export type { CountRow, CountryStats } from "./country-stats.js";
 export {
   nonIdrrObservationImportSnapshotSchema,
   type NonIdrrObservationImportSnapshot,

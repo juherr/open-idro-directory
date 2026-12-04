@@ -18,6 +18,7 @@ import {
   API_SCHEMA_VERSION,
   IMPORTER_VERSION,
   type ConflictRow,
+  type CountryStatsRow,
   type DatasetReleaseRow,
   type ImportManifest,
   type AuthorityRow,
@@ -28,7 +29,7 @@ import {
   type PartyRow,
   type SourceRow,
 } from "./types.js";
-import { computeReleaseStats } from "./stats.js";
+import { computeCountryStats, computeReleaseStats, type CountryRows } from "./stats.js";
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const defaultDataDir = resolve(rootDir, "data");
@@ -105,6 +106,8 @@ export interface ImportBundle {
   conflicts: ConflictRow[];
   /** Kept apart from the registry rows above: see `toNonIdrrObservations`. */
   nonIdrrObservations: NonIdrrObservationRow[];
+  /** Derived from the registry rows above: see `toCountryStatsRows`. */
+  countryStats: CountryStatsRow[];
   manifest: ImportManifest;
 }
 
@@ -172,6 +175,10 @@ export async function buildImportBundle({
     observations,
     conflicts,
     nonIdrrObservations,
+    countryStats: toCountryStatsRows(
+      { parties, partyRoles, observations, conflicts },
+      datasetReleaseId,
+    ),
   };
   const importFingerprint = computeImportFingerprint(rows);
   const release: DatasetReleaseRow = { ...rows.release, import_fingerprint: importFingerprint };
@@ -184,6 +191,7 @@ export async function buildImportBundle({
     "observations.ndjson": toNdjson(observations),
     "conflicts.ndjson": toNdjson(conflicts),
     "non-idrr-observations.ndjson": toNdjson(nonIdrrObservations),
+    "country-stats.ndjson": toNdjson(rows.countryStats),
   };
   const manifest: ImportManifest = {
     schemaVersion: API_SCHEMA_VERSION,
@@ -259,6 +267,7 @@ export async function writeImportBundle(
     ["observations.ndjson", toNdjson(bundle.observations)],
     ["conflicts.ndjson", toNdjson(bundle.conflicts)],
     ["non-idrr-observations.ndjson", toNdjson(bundle.nonIdrrObservations)],
+    ["country-stats.ndjson", toNdjson(bundle.countryStats)],
     ["manifest.json", JSON.stringify(bundle.manifest, null, 2) + "\n"],
   ]);
   const checksums = [...files.entries()]
@@ -594,6 +603,19 @@ export function toNonIdrrObservations(
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
+/**
+ * The `country_stats` rows of the registry rows: one per country a party, an
+ * observation or a conflict key names, each the JSON of what the API's
+ * per-country aggregations answer (`computeCountryStats`).
+ */
+export function toCountryStatsRows(rows: CountryRows, datasetReleaseId: string) {
+  return [...computeCountryStats(rows)].map(([countryCode, stats]): CountryStatsRow => ({
+    dataset_release_id: datasetReleaseId,
+    country_code: countryCode,
+    stats_json: JSON.stringify(stats),
+  }));
+}
+
 export function toImportSql(bundle: ImportRows) {
   const statements = [
     "DELETE FROM active_dataset;",
@@ -604,11 +626,18 @@ export function toImportSql(bundle: ImportRows) {
     "DELETE FROM parties;",
     "DELETE FROM sources;",
     "DELETE FROM authorities;",
+    "DELETE FROM country_stats;",
     "DELETE FROM dataset_releases;",
     // The statistics of /api/v1/stats ride on the release row: no extra row
-    // written, and the API reads them with the active release (#174).
+    // written, and the API reads them with the active release (#174). The
+    // marker tells the API this release's country_stats rows are complete,
+    // so a country with no row has zero statistics (#175).
     ...insertMany("dataset_releases", [
-      { ...bundle.release, stats_json: JSON.stringify(computeReleaseStats(bundle)) },
+      {
+        ...bundle.release,
+        stats_json: JSON.stringify(computeReleaseStats(bundle)),
+        has_country_stats: 1,
+      },
     ]),
     ...insertMany("authorities", bundle.authorities),
     ...insertMany("sources", bundle.sources),
@@ -617,6 +646,7 @@ export function toImportSql(bundle: ImportRows) {
     ...insertMany("observations", bundle.observations),
     ...insertMany("conflicts", bundle.conflicts),
     ...insertMany("non_idrr_observations", bundle.nonIdrrObservations),
+    ...insertMany("country_stats", bundle.countryStats),
     "INSERT INTO active_dataset (singleton, dataset_release_id) VALUES (1, " +
       sqlValue(bundle.release.id) +
       ") ON CONFLICT(singleton) DO UPDATE SET dataset_release_id = excluded.dataset_release_id;",

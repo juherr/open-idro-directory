@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { countrySummaryPayload, type CountryStats } from "../src/application/mappers.js";
+import type { CountryStats } from "@open-idro-directory/registry-model";
+import { countrySummaryPayload } from "../src/application/mappers.js";
 import { RegistryRepository } from "../src/infrastructure/d1/repository.js";
 import { irishStats, noStats, release, sourceRow, sources } from "./support/country-fixtures.js";
 

@@ -14,6 +14,14 @@ export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow
   const errors: ValidationIssue[] = [];
   const text = await snapshotText(body);
   const records: TiiRow[] = [];
+  const registerDate = parseRegisterDate(text);
+  if (!registerDate) {
+    warnings.push({
+      severity: "warning",
+      code: "TII_REGISTER_DATE_MISSING",
+      message: "Irish IDRO public register carries no readable Last Updated date.",
+    });
+  }
 
   for (const row of registryRows(text)) {
     const record = tiiRowSchema.safeParse({
@@ -23,6 +31,7 @@ export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow
       ocpiPartyIds: parseOcpiPartyIds(row.ocpiPartyIds),
       isCpo: /^yes$/i.test(row.cpo),
       isEmsp: /^yes$/i.test(row.emsp),
+      registerDate,
     });
     if (!record.success) {
       errors.push({
@@ -196,6 +205,33 @@ function extractColumns(header: string): LayoutColumns {
     tradingStart: header.indexOf("Trading Name"),
     idStart: header.indexOf("IDRO"),
   };
+}
+
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/** The `Last Updated: 09-November-2026` date as `2026-11-09`, or null. */
+function parseRegisterDate(text: string) {
+  const match = /Last Updated:\s*(\d{1,2})-([A-Za-z]+)-(\d{4})/.exec(text);
+  if (!match) return null;
+  const month = MONTHS.indexOf((match[2] ?? "").toLowerCase()) + 1;
+  if (month === 0) return null;
+  const iso = `${match[3]}-${String(month).padStart(2, "0")}-${(match[1] ?? "").padStart(2, "0")}`;
+  // Rejects a day the month does not have, such as 31-February.
+  const parsed = new Date(`${iso}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(iso) ? iso : null;
 }
 
 function parseOcpiPartyIds(value: string) {

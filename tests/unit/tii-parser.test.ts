@@ -128,6 +128,7 @@ describe("TII parser", () => {
           ocpiPartyIds: [],
           isCpo: true,
           isEmsp: true,
+          registerDate: "2026-11-09",
         },
       ],
     });
@@ -172,8 +173,87 @@ function tiiRow(idroIssuedPartyId: string) {
     ocpiPartyIds: [],
     isCpo: true,
     isEmsp: false,
+    registerDate: "2026-11-09",
   };
 }
+
+describe("TII register date", () => {
+  it.each([
+    [MARCH_FIXTURE, "2026-03-19"],
+    [NOVEMBER_FIXTURE, "2026-11-09"],
+  ])("reads the Last Updated date of %s", async (fixture, expected) => {
+    const parsed = await parseTiiSnapshot(await readFile(fixture, "utf8"));
+    const result = await new TiiConnector().normalize({
+      source: await loadSourceDefinition("ie-tii"),
+      retrievedAt: "2026-12-04T00:00:00.000Z",
+      records: parsed.records,
+    });
+
+    expect(parsed.warnings).toEqual([]);
+    expect(new Set(result.records.map((record) => record.metadata.tiiRegisterDate))).toEqual(
+      new Set([expected]),
+    );
+  });
+
+  it.each(["", "Last Updated: 31-February-2026", "Last Updated: 09-Novembre-2026"])(
+    "warns when the register carries no readable date (%j)",
+    async (replacement) => {
+      const text = (await readFile(NOVEMBER_FIXTURE, "utf8")).replace(
+        /Last Updated: 09-November-2026/,
+        replacement,
+      );
+      const parsed = await parseTiiSnapshot(text);
+
+      expect(parsed.records).toHaveLength(24);
+      expect(parsed.records.every((record) => record.registerDate === null)).toBe(true);
+      expect(parsed.warnings.map((warning) => warning.code)).toEqual(["TII_REGISTER_DATE_MISSING"]);
+    },
+  );
+});
+
+describe("TII trading name", () => {
+  it("falls back to the legal name when the trading name is only a company form", async () => {
+    const parsed = await parseTiiSnapshot(await readFile(NOVEMBER_FIXTURE, "utf8"));
+    const result = await new TiiConnector().normalize({
+      source: await loadSourceDefinition("ie-tii"),
+      retrievedAt: "2026-12-04T00:00:00.000Z",
+      records: parsed.records,
+    });
+
+    const sourceEv = recordFor(result.records, "ie-tii:IE:SIE:CPO");
+    expect(sourceEv.organization).toMatchObject({
+      name: "Source EV Ireland Limited",
+      legalName: "Source EV Ireland Limited",
+    });
+    expect(sourceEv.metadata.tiiTradingName).toBe("Limited");
+    const suffixWarnings = result.warnings.filter(
+      (warning) => warning.code === "TII_TRADING_NAME_SUFFIX_ONLY",
+    );
+    expect(suffixWarnings).toHaveLength(1);
+    expect(suffixWarnings[0]?.message).toContain("IESIE");
+  });
+
+  it.each(["Ltd", "ltd.", "LIMITED"])("treats %s as a company form", async (tradingName) => {
+    const result = await new TiiConnector().normalize({
+      source: await loadSourceDefinition("ie-tii"),
+      retrievedAt: "2026-12-04T00:00:00.000Z",
+      records: [{ ...tiiRow("IEBLK"), tradingName }],
+    });
+
+    expect(result.records[0]?.organization.name).toBe("Example Ltd");
+  });
+
+  it("keeps a trading name that only ends with a company form", async () => {
+    const result = await new TiiConnector().normalize({
+      source: await loadSourceDefinition("ie-tii"),
+      retrievedAt: "2026-12-04T00:00:00.000Z",
+      records: [{ ...tiiRow("IEBLK"), tradingName: "Maxol Ltd" }],
+    });
+
+    expect(result.records[0]?.organization.name).toBe("Maxol Ltd");
+    expect(result.warnings).toEqual([]);
+  });
+});
 
 describe("TII alternative OCPI party IDs", () => {
   it("keeps them in metadata, never as records", async () => {

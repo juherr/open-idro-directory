@@ -4,6 +4,10 @@ import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { validateObservations } from "../validation/observation-validator.js";
+import {
+  emptyObservationCollection,
+  type ObservationCollection,
+} from "./observation-collection.js";
 
 export type AdditionCategory =
   | "NEW_IDENTIFIER"
@@ -39,15 +43,17 @@ export interface SourceHealth {
   observationType: string | null;
   assessment: SourceAssessment | null;
   observationCount: number;
-  status: "current" | "disabled" | "rejected" | "not-implemented";
+  /** `stale`: the source could not be read this run, see `latestError`. */
+  status: "current" | "stale" | "disabled" | "rejected" | "not-implemented";
+  latestError: string | null;
 }
 
 export async function buildNonIdrrReports(
   sources: SourceDefinition[],
-  observations: IdentifierObservation[] = [],
+  collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
 ) {
-  const payloads = await createNonIdrrReportPayloads(sources, observations, generatedAt);
+  const payloads = await createNonIdrrReportPayloads(sources, collection, generatedAt);
   const reportsDir = fromRoot("data", "reports");
   await mkdir(reportsDir, { recursive: true });
   await writeJson("non-idrr-additions.json", payloads.additionsReport);
@@ -67,10 +73,11 @@ export async function buildNonIdrrReports(
 
 export async function createNonIdrrReportPayloads(
   sources: SourceDefinition[],
-  observations: IdentifierObservation[] = [],
+  collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
   officialRecords?: NormalizedRegistryRecord[],
 ) {
+  const { observations } = collection;
   const issues = validateObservations(observations);
   const errors = issues.filter((issue) => issue.severity === "error");
   if (errors.length > 0) throw new Error(errors.map((issue) => issue.message).join("; "));
@@ -112,7 +119,7 @@ export async function createNonIdrrReportPayloads(
     .flatMap((observation) => detectConflicts(observation, officialByIdentifier))
     .sort((a, b) => a.observationKey.localeCompare(b.observationKey));
 
-  const sourceHealth = buildSourceHealth(sources, observations);
+  const sourceHealth = buildSourceHealth(sources, observations, collection.failures);
   return {
     additionsReport: { generatedAt, additions },
     conflictsReport: { generatedAt, conflicts },
@@ -221,6 +228,7 @@ function detectConflicts(
 function buildSourceHealth(
   sources: SourceDefinition[],
   observations: IdentifierObservation[],
+  failures: Readonly<Record<string, string>>,
 ): SourceHealth[] {
   const counts = new Map<string, number>();
   for (const observation of observations) {
@@ -234,7 +242,12 @@ function buildSourceHealth(
       observationType: source.registry.observationType,
       assessment: null,
       observationCount: counts.get(source.id) ?? 0,
-      status: source.publication.enabled ? ("current" as const) : ("disabled" as const),
+      status: !source.publication.enabled
+        ? ("disabled" as const)
+        : Object.hasOwn(failures, source.id)
+          ? ("stale" as const)
+          : ("current" as const),
+      latestError: Object.hasOwn(failures, source.id) ? (failures[source.id] ?? null) : null,
     }))
     .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
 }

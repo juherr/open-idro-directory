@@ -1,0 +1,62 @@
+import type { IdentifierObservation } from "../domain/identifier-observation.js";
+import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
+import { validateObservations } from "../validation/observation-validator.js";
+
+/**
+ * Reads one observation source end to end: fetch, parse and normalize. The
+ * port the non-IDRR reports collect through; adapters wrap a connector.
+ */
+export type ObservationLoader = (source: SourceDefinition) => Promise<IdentifierObservation[]>;
+
+/** The loader of a source, or `undefined` when none is wired for it. */
+export type ObservationLoaderFactory = (source: SourceDefinition) => ObservationLoader | undefined;
+
+export interface ObservationCollection {
+  /** The observations of every source that was read this run. */
+  observations: IdentifierObservation[];
+  /**
+   * The sources read this run, in source order. A report derived from one
+   * source alone is rewritten only when that source is listed here: nothing
+   * is kept from a failed retrieval to derive it again.
+   */
+  succeededSourceIds: string[];
+  /** The latest error of each source that could not be read, by source id. */
+  failures: Record<string, string>;
+}
+
+export const emptyObservationCollection: ObservationCollection = {
+  observations: [],
+  succeededSourceIds: [],
+  failures: {},
+};
+
+/**
+ * Reads every enabled observation source that has a loader, one at a time.
+ * A source whose loader throws, or returns observations that fail
+ * validation, is recorded in `failures` and contributes nothing; the others
+ * are still read. Never throws for a source's sake, so one upstream outage
+ * cannot fail the run.
+ */
+export async function collectObservations(
+  sources: readonly SourceDefinition[],
+  loaderFor: ObservationLoaderFactory,
+): Promise<ObservationCollection> {
+  const observations: IdentifierObservation[] = [];
+  const succeededSourceIds: string[] = [];
+  const failures: Record<string, string> = {};
+  for (const source of sources) {
+    if (isRegistrySource(source) || !source.publication.enabled) continue;
+    const load = loaderFor(source);
+    if (!load) continue;
+    try {
+      const loaded = await load(source);
+      const errors = validateObservations(loaded).filter((issue) => issue.severity === "error");
+      if (errors.length > 0) throw new Error(errors.map((issue) => issue.message).join("; "));
+      observations.push(...loaded);
+      succeededSourceIds.push(source.id);
+    } catch (error) {
+      failures[source.id] = error instanceof Error ? error.message : String(error);
+    }
+  }
+  return { observations, succeededSourceIds, failures };
+}

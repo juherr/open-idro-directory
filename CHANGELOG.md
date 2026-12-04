@@ -9,6 +9,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Stale observation sources no longer empty the non-IDRR reports:
+  `non-idrr:reports` writes every observation it used to
+  `data/reports/non-idrr-observations.json`, and a source that cannot be read,
+  or has no observation connector, keeps its observations of the previous run, marked `carriedOver: true` with
+  their original retrieval date and the licence and attribution they were
+  read under. Additions, conflicts and overlap are rebuilt
+  from fresh and carried observations against the current register; each
+  entry gains `carriedOver` and `lastObservedAt`, and each report lists
+  `staleSources { sourceId, error, lastObservedAt }`, so a conflict no longer
+  disappears as if resolved when the TII DXP is unreachable.
 - Cross-register listings: a national register that lists an identifier
   another country issued, such as `DK*MON` in the Swedish register or `NL*TNM`
   in the Polish one, is now published instead of being refused. `countryCode`

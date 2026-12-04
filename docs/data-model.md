@@ -460,16 +460,71 @@ sources are therefore not fetched by `directory fetch`, not built into
 `non-idrr:reports` loads both lists: it reads each enabled observation source
 through its observation connector and feeds its observations to the reports
 below, and uses the registry sources to scope each observation to its
-jurisdiction's official records and to list them in `source-health.json`. The `ie-tii-dxp` source is
-the first one enabled.
+jurisdiction's official records and to list them in `source-health.json`.
+The `ie-tii-dxp` source is the first one enabled.
+
+### Observation Snapshot
+
+`data/reports/non-idrr-observations.json` holds every observation the
+generic reports below were built from:
+
+```json
+{
+  "generatedAt": "2026-12-04T11:00:00.000Z",
+  "sources": [
+    {
+      "sourceId": "ie-tii-dxp",
+      "name": "TII Data Exchange Platform (DXP) OCPI static data",
+      "authorityLevel": "SECONDARY",
+      "observationType": "INFRASTRUCTURE_OBSERVATION",
+      "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "attributionNotice": "Source: Transport Infrastructure Ireland (TII), ...",
+      "status": "current",
+      "lastObservedAt": "2026-12-04T10:00:00.000Z"
+    }
+  ],
+  "observations": [{ "key": "ie-tii-dxp:...", "carriedOver": false }]
+}
+```
+
+`sources` lists every enabled observation source; `lastObservedAt` is the
+latest `source.retrievedAt` of its observations in the snapshot, `null` when
+it has none. Each observation is an identifier observation plus
+`carriedOver`.
+
+When a source cannot be read (`status: "stale"`), including an enabled source
+with no observation connector (`No observation connector for <id>`), its
+observations are taken
+verbatim from the previous snapshot and marked `carriedOver: true`. Their
+`source.retrievedAt` stays the date of the run that last read them, so a
+source carried over twice is not rejuvenated. Its `sources` entry keeps the
+`name`, `licence`, `licenceUrl` and `attributionNotice` of its previous entry,
+the terms its carried observations were read under, and takes them from the
+current descriptor only when the previous snapshot has none. A stale source with no previous
+snapshot contributes no observation, and a source that is disabled or removed
+is dropped. Carried observations have no maximum age yet (#194). A previous
+snapshot that cannot be parsed fails the run before any report is written.
 
 ### Generic Reports
 
 `non-idrr-additions.json`, `non-idrr-conflicts.json` and
-`non-idrr-overlap.json` each carry `generatedAt`, their entries, and
-`attributions`: the reuse terms of every source whose observations fed the
-run, as `{ sourceId, notice, licence, licenceUrl }`. A report fed by the DXP
-thus carries TII's CC BY 4.0 notice.
+`non-idrr-overlap.json` are built from the fresh and the carried observations
+of the snapshot. Each carries `generatedAt`, its entries, `attributions` and
+`staleSources`. `attributions` holds the reuse terms of every source whose
+observations fed the run, carried ones included, as
+`{ sourceId, notice, licence, licenceUrl }`: a report fed by the DXP thus
+carries TII's CC BY 4.0 notice even when the DXP is stale. A stale source's
+terms come from its snapshot entry, not from its current descriptor.
+
+Every entry carries `carriedOver` and `lastObservedAt`, the
+`source.retrievedAt` of its observation. A carried observation is compared
+with the current `registry.json` like a fresh one, so a conflict that the
+register has since resolved is not reported. `staleSources` lists the sources
+that could not be read this run as `{ sourceId, error, lastObservedAt }`,
+where `lastObservedAt` is that of the snapshot's `sources` (`null` when
+nothing was carried). An entry absent under a stale source is not a
+resolution: the source was not read.
 
 An observation is compared only with the official records of its own
 jurisdiction: records whose register shares a jurisdiction with the observing
@@ -482,7 +537,8 @@ unscoped comparison.
 `current`, `stale` or `disabled`. An observation source that could not be
 read, or whose observations failed validation, is `stale`, and `latestError`
 holds the error message; the command still exits 0 and the other sources are
-reported normally. A source fails too when its row errors exceed
+reported normally. `observationCount` counts the observations read this run
+only, never carried ones. A source fails too when its row errors exceed
 `safety.maxParseErrorRatio`; below it, `rowIssues` lists the messages of the
 rows it rejected and of its parse warnings (`[]` for every other source).
 

@@ -69,6 +69,9 @@ export const conflictQuerySchema = paginationSchema
   })
   .strict();
 
+/** A party's conflicts: the path already names the party, so no country or source filter. */
+export const partyConflictQuerySchema = conflictQuerySchema.omit({ country: true, source: true });
+
 export const nonIdrrObservationQuerySchema = paginationSchema
   .extend({
     source: z.string().min(1).max(80).optional(),

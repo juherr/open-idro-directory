@@ -34,10 +34,20 @@ export function createObservationLoaderFactory(
       for (const result of results) {
         const parsed = await connector.parse({ source: target, body: result.body, retrievedAt });
         // Row errors drop their row; a snapshot that yields nothing but
-        // errors (invalid JSON, an unexpected envelope) fails the source,
-        // and is not kept over the last snapshot that parsed.
+        // errors (invalid JSON, an unexpected envelope), or more row errors
+        // than `safety.maxParseErrorRatio` allows, fails the source, and is
+        // not kept over the last snapshot that parsed.
         if (parsed.records.length === 0 && parsed.errors.length > 0) {
           throw new Error(`${target.id}: ${parsed.errors.map((e) => e.message).join("; ")}`);
+        }
+        const totalRows = parsed.records.length + parsed.errors.length;
+        const maxRatio = target.publication.safety.maxParseErrorRatio;
+        if (totalRows > 0 && parsed.errors.length / totalRows > maxRatio) {
+          const ratio = Number((parsed.errors.length / totalRows).toFixed(3));
+          throw new Error(
+            `${target.id}: ${parsed.errors.length} parse errors in ${totalRows} rows ` +
+              `(ratio ${ratio}) exceed maxParseErrorRatio ${maxRatio}`,
+          );
         }
         await preserveRawSnapshot(result, rawDir);
         records.push(...parsed.records);

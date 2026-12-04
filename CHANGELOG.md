@@ -22,6 +22,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   presented as a removal. The D1 import fills a new `discrepancies` table
   (migration `0012_discrepancies.sql`) from `data/reports/discrepancies.json`.
   API schema version is now 1.6.0 (#120).
+- Upstream status of rewritten listings: when the status policy publishes a
+  non-official `ACTIVE` record of a country with official records as
+  `UNKNOWN`, the status its register published is kept in a new optional
+  `source.observation.status`, described in `schemas/registry.schema.json`.
+  Read `source.observation.status ?? status` for what the observing register
+  says. `data/registry.csv` appends an `upstreamStatus` column, empty unless
+  the status was rewritten. A record the policy no longer covers gets its
+  upstream status back, without `metadata.statusPolicy` (#133).
 - `GET /api/v1/parties/{countryCode}/{partyId}/non-idrr-observations` lists
   the observations of non-IDRR sources such as the TII DXP for a party, with
   their scheme, source, observation type, evidence URL, licence attribution,
@@ -342,6 +350,15 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Fixed
 
+- A rebuild no longer counts the listings the status policy published as
+  `UNKNOWN` as changed against the connector's `ACTIVE`: the safety thresholds
+  compare records as their register published them, so these listings no
+  longer push a source towards `MASS_CHANGE`. The change report ignores the
+  new `source.observation.status`, so its arrival reports no update (#133).
+- A cross-register listing `ACTIVE` in its register now raises
+  `CONFLICTING_STATUS` against an `INACTIVE` issuing record: status conflicts
+  compare `source.observation.status ?? status` instead of the `UNKNOWN` the
+  status policy published (#133).
 - Website accessibility: every page (the landing, the explorer, the country
   pages and their error page) now has one `banner`, one `main` and one
   `contentinfo` landmark. The top bar is a `header`, the landing hero moves

@@ -17,7 +17,8 @@
 // stylesheets are carried, served with the media type of their extension, so
 // an error page answered 200 never ships as a script. Redirects are not
 // followed: a page or an asset that redirects counts as not answering 200.
-// `--dry-run` lists what it would carry and writes nothing.
+// Each request gives up after 10 s and the whole step after 2 minutes
+// (`CARRY_LIMITS`), keeping what it has downloaded by then. `--dry-run` lists what it would carry and writes nothing.
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -31,6 +32,16 @@ import {
 
 /** At most this many assets are followed, so a reference loop cannot run away. */
 export const MAX_CARRIED_ASSETS = 500;
+
+export interface CarryLimits {
+  /** How long one request may take, its body included. */
+  readonly requestMs: number;
+  /** How long the whole step may spend on the network. */
+  readonly budgetMs: number;
+}
+
+/** A best-effort step: a slow production delays the deploy by two minutes at most. */
+export const CARRY_LIMITS: CarryLimits = { requestMs: 10_000, budgetMs: 120_000 };
 
 const ASSET_PREFIX = "/_astro/";
 const PARSED_TYPES = /\.(?:m?js|css)$/;
@@ -123,13 +134,15 @@ export interface ServedAssets {
 /**
  * Walks from the pages' `/_astro/*` references through the scripts and
  * stylesheets they import. `load` answers an asset's text (empty for a file
- * that is neither JS nor CSS), or null when it did not load.
+ * that is neither JS nor CSS), or null when it did not load. The walk stops
+ * at `limit` assets or once `signal` has aborted.
  */
 export async function collectServedAssets(
   pages: readonly string[],
   origin: string,
   load: (path: string) => Promise<string | null>,
   limit = MAX_CARRIED_ASSETS,
+  signal?: AbortSignal,
 ): Promise<ServedAssets> {
   const queue = [...new Set(pages.flatMap((html) => extractAssetUrls(html, origin)))].sort();
   const seen = new Set(queue);
@@ -137,7 +150,7 @@ export async function collectServedAssets(
   const missing: string[] = [];
   let truncated = false;
   while (queue.length > 0) {
-    if (assets.length >= limit) {
+    if (assets.length >= limit || signal?.aborted) {
       truncated = true;
       break;
     }
@@ -201,17 +214,26 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** A GET on `origin` that answers a redirect as is rather than following it. */
-function get(path: string, origin: string): Promise<Response> {
-  return fetch(new URL(path, origin), { redirect: "manual" });
+type Get = (path: string) => Promise<Response>;
+
+/**
+ * GETs on `origin` that answer a redirect as is rather than following it,
+ * each bounded by `requestMs` and all of them by `deadline`.
+ */
+function getter(origin: string, requestMs: number, deadline: AbortSignal): Get {
+  return (path) =>
+    fetch(new URL(path, origin), {
+      redirect: "manual",
+      signal: AbortSignal.any([deadline, AbortSignal.timeout(requestMs)]),
+    });
 }
 
-async function fetchPages(origin: string): Promise<string[] | null> {
+async function fetchPages(origin: string, get: Get): Promise<string[] | null> {
   const pages: string[] = [];
   // Each shape of page, both languages of a country page.
   for (const path of PROBE_PAGES) {
     try {
-      const response = await get(path, origin);
+      const response = await get(path);
       const body = await response.text();
       if (response.status !== 200) {
         warn(`${origin}${path} answered ${response.status}: no asset carried into this deploy.`);
@@ -226,10 +248,17 @@ async function fetchPages(origin: string): Promise<string[] | null> {
   return pages;
 }
 
-async function run(origin: string, clientDir: string, dryRun: boolean): Promise<number> {
+async function run(
+  origin: string,
+  clientDir: string,
+  dryRun: boolean,
+  limits: CarryLimits,
+): Promise<number> {
   const assetsDir = resolve(clientDir, "_astro");
   const existing = new Set(await readdir(assetsDir));
-  const pages = await fetchPages(origin);
+  const deadline = AbortSignal.timeout(limits.budgetMs);
+  const get = getter(origin, limits.requestMs, deadline);
+  const pages = await fetchPages(origin, get);
   if (pages === null) return 0;
 
   const downloaded = new Map<string, Uint8Array>();
@@ -245,7 +274,7 @@ async function run(origin: string, clientDir: string, dryRun: boolean): Promise<
       return null;
     }
     try {
-      const response = await get(path, origin);
+      const response = await get(path);
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (response.status !== 200) {
         warn(`${origin}${path} answered ${response.status}: not carried.`);
@@ -267,9 +296,13 @@ async function run(origin: string, clientDir: string, dryRun: boolean): Promise<
     }
   };
 
-  const served = await collectServedAssets(pages, origin, load);
+  const served = await collectServedAssets(pages, origin, load, MAX_CARRIED_ASSETS, deadline);
   if (served.truncated) {
-    warn(`Stopped after ${MAX_CARRIED_ASSETS} assets: the rest is not carried.`);
+    warn(
+      deadline.aborted
+        ? `Stopped after the ${limits.budgetMs / 1000} s budget: the rest is not carried.`
+        : `Stopped after ${MAX_CARRIED_ASSETS} assets: the rest is not carried.`,
+    );
   }
   const plan = planCarry(served.assets, existing);
   for (const path of plan.refused) warn(`${path} is not a plain /_astro/ file: not carried.`);
@@ -305,13 +338,16 @@ async function run(origin: string, clientDir: string, dryRun: boolean): Promise<
   return 0;
 }
 
-export async function main(argv: readonly string[]): Promise<number> {
+export async function main(
+  argv: readonly string[],
+  limits: CarryLimits = CARRY_LIMITS,
+): Promise<number> {
   const command = parseCarryArgs(argv);
   if (command.kind === "error") {
     console.error(`${command.message}\n${USAGE}`);
     return 2;
   }
-  return run(command.origin, command.clientDir, command.dryRun);
+  return run(command.origin, command.clientDir, command.dryRun, limits);
 }
 
 if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

@@ -7,6 +7,7 @@ import {
 import {
   issuingConfirmationSchema,
   observationKindSchema,
+  registryStatusSchema,
   type NormalizedRegistryRecord,
 } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
@@ -54,6 +55,8 @@ export async function writeSchemas() {
 }
 
 // Optional: records published before issue #91 carry no observation block.
+// `status` is the upstream status, only on a record the status policy
+// rewrote; read `source.observation.status ?? status`.
 const observationSchema = {
   type: "object",
   required: ["kind", "observingJurisdiction"],
@@ -62,6 +65,7 @@ const observationSchema = {
     observingJurisdiction: {
       anyOf: [{ type: "string", pattern: EMI3_COUNTRY_CODE_PATTERN.source }, { type: "null" }],
     },
+    status: { enum: registryStatusSchema.options },
   },
 };
 

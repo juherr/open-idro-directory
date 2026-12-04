@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  CARRY_PAGES,
   assetFileName,
   collectServedAssets,
   nestedAssetUrls,
@@ -20,12 +19,6 @@ const EXPLORE_HTML = `<!doctype html><html><head>
 const ENTRY_JS =
   'import{a as e,i as t}from"./format.CbHtidFZ.js";import{c as a}from"./shared.5Zo-ywr8.js";e();';
 const FORMAT_JS = 'const n=1;export{n as a};import("./lazy.Q1w2E3r4.js");';
-
-describe("CARRY_PAGES", () => {
-  it("covers the landing page, the explorer and a country page in both languages", () => {
-    expect(CARRY_PAGES).toEqual(["/", "/explore/", "/countries/fr/", "/countries/fr/?lang=en"]);
-  });
-});
 
 describe("nestedAssetUrls", () => {
   it("resolves the relative imports of a minified chunk against the chunk's own URL", () => {

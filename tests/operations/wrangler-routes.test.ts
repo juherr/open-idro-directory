@@ -74,8 +74,8 @@ describe("wranglerRouteProblems", () => {
     expect(wranglerRouteProblems({ api: apiRoutes, web: undefined })).toEqual([]);
   });
 
-  // The legacy frontend left the API Worker (#144); a deploy never removes a
-  // route, so the four script routes are deleted in Cloudflare by hand.
+  // The legacy frontend left the API Worker (#144); its four script routes must
+  // stay out of the configuration, whose list a deploy attaches.
   it("reports a legacy script route left on the API", () => {
     expect(
       wranglerRouteProblems({

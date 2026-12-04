@@ -261,6 +261,12 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Fixed
 
+- TII DXP: a CPO whose `locations` are missing, not an array, or hold an entry
+  that is not an object now raises a parse warning (`DXP_MISSING_LOCATIONS`,
+  `DXP_INVALID_LOCATIONS`, `DXP_INVALID_LOCATION`) listed in the `rowIssues`
+  of `source-health.json`, instead of silently losing its OCPI party ID
+  evidence. The CPO is still published and an empty `locations` array stays
+  silent.
 - Irish register: `ie-tii` reads the 30 November 2026 edition, now published on
   zevi.ie, instead of republishing the 19 March edition from tii.ie. It adds
   eight parties (ASP, EXG, EZV, GOC, IAC, 911, HAC, QPA), and its reuse terms

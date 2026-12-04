@@ -2,11 +2,13 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { createNonIdrrReportPayloads } from "../../src/application/non-idrr-reports.js";
+import { collectObservations } from "../../src/application/observation-collection.js";
 import { createObservationLoaderFactory } from "../../src/application/observation-loading.js";
 import type { SourceDefinition } from "../../src/domain/source-definition.js";
 import { loadSourceDefinition } from "../../src/infrastructure/filesystem/source-loader.js";
 import { validateObservations } from "../../src/validation/observation-validator.js";
-import { DXP_FIXTURE as FIXTURE, observeDxp } from "./support/ie-tii-dxp.js";
+import { DXP_RETRIEVED_AT, DXP_FIXTURE as FIXTURE, observeDxp } from "./support/ie-tii-dxp.js";
 
 const DXP_URL = "https://dxp.tii.ie/ocpi/static";
 
@@ -81,7 +83,81 @@ describe("ie-tii-dxp parser", () => {
     expect(parsed.errors.map((error) => error.code)).toEqual(["DXP_INVALID_IDRO_ID"]);
     expect(parsed.records.map((record) => record.idroId)).toEqual(["IE-EPO"]);
   });
+
+  // A CPO whose locations vanish or change shape would otherwise lose its
+  // OCPI_PARTY_ID evidence without trace.
+  it("warns on a CPO without a locations property and still publishes it", async () => {
+    const { parsed } = await observe(snapshotWithLocations(undefined));
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.warnings).toEqual([
+      expect.objectContaining({
+        severity: "warning",
+        code: "DXP_MISSING_LOCATIONS",
+        recordKey: "IE-EPO",
+      }),
+    ]);
+    expect(parsed.records).toEqual([
+      expect.objectContaining({ idroId: "IE-EPO", locationPartyIds: [] }),
+    ]);
+  });
+
+  it("warns on a locations property that is not an array", async () => {
+    const { parsed } = await observe(snapshotWithLocations({ country_code: "IE" }));
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.warnings).toEqual([
+      expect.objectContaining({
+        severity: "warning",
+        code: "DXP_INVALID_LOCATIONS",
+        recordKey: "IE-EPO",
+      }),
+    ]);
+    expect(parsed.records.map((record) => record.idroId)).toEqual(["IE-EPO"]);
+  });
+
+  it("warns once per location entry that is not an object and reads the valid ones", async () => {
+    const valid = { country_code: "IE", party_id: "EGO" };
+    const { parsed } = await observe(snapshotWithLocations(["oops", valid, null]));
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.warnings).toEqual([
+      expect.objectContaining({
+        severity: "warning",
+        code: "DXP_INVALID_LOCATION",
+        recordKey: "IE-EPO",
+        message: expect.stringContaining("#0"),
+      }),
+      expect.objectContaining({
+        severity: "warning",
+        code: "DXP_INVALID_LOCATION",
+        recordKey: "IE-EPO",
+        message: expect.stringContaining("#2"),
+      }),
+    ]);
+    expect(parsed.records).toEqual([
+      expect.objectContaining({ idroId: "IE-EPO", locationPartyIds: ["IE-EGO"] }),
+    ]);
+  });
+
+  it("accepts an empty locations array without a warning", async () => {
+    const { parsed } = await observe(snapshotWithLocations([]));
+
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.records.map((record) => record.idroId)).toEqual(["IE-EPO"]);
+  });
 });
+
+function snapshotWithLocations(locations: unknown) {
+  const cpo: Record<string, unknown> = {
+    idro_id: "IE*EPO",
+    legal_entity_name: "Hall Power Ltd",
+    trading_name: null,
+  };
+  if (locations !== undefined) cpo.locations = locations;
+  return JSON.stringify({ cpo: [cpo] });
+}
 
 describe("ie-tii-dxp normalization", () => {
   it("emits one IDRO operator ID and one OCPI party ID per location party", async () => {
@@ -158,9 +234,13 @@ describe("observation loader factory", () => {
     if (dataDir) await rm(dataDir, { recursive: true, force: true });
   });
 
-  async function loaderFor() {
+  async function scratchDataDir() {
     dataDir = await mkdtemp(path.join(tmpdir(), "ie-tii-dxp-"));
-    const load = createObservationLoaderFactory({ dataDir })(source);
+    return dataDir;
+  }
+
+  async function loaderFor() {
+    const load = createObservationLoaderFactory({ dataDir: await scratchDataDir() })(source);
     if (!load) throw new Error("no loader for ie-tii-dxp");
     return load;
   }
@@ -176,6 +256,22 @@ describe("observation loader factory", () => {
       await readFile(path.join(dataDir, "raw", "ie-tii-dxp", "current", "metadata.json"), "utf8"),
     );
     expect(metadata).toMatchObject({ sourceId: "ie-tii-dxp", finalUrl: DXP_URL });
+  });
+
+  it("reports the location warnings in the source health rowIssues", async () => {
+    stubFetch(200, snapshotWithLocations(undefined));
+    const loaderFor = createObservationLoaderFactory({ dataDir: await scratchDataDir() });
+
+    const collection = await collectObservations([source], loaderFor);
+    const reports = await createNonIdrrReportPayloads([source], collection, DXP_RETRIEVED_AT, []);
+
+    expect(reports.sourceHealthReport.sources).toEqual([
+      expect.objectContaining({
+        sourceId: "ie-tii-dxp",
+        status: "current",
+        rowIssues: [expect.stringContaining("IE-EPO")],
+      }),
+    ]);
   });
 
   it("throws on an HTTP failure", async () => {

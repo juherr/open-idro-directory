@@ -50,9 +50,14 @@ What counts as relevant depends on the Worker:
   allow-list): `apps/web/`, the workspace packages it depends on, the root
   `package.json`, `bun.lock`, `deploy-web.yml` or `scripts/ci/`. A data-only
   registry update never redeploys it.
-- The API skips only when every change is web, browser-test or documentation
-  only (a deny-list): `apps/web/`, `tests/e2e/`, `docs/`, `deploy-web.yml` and
-  root Markdown files. Data merges (`data/**`) always deploy it.
+- The API skips only when every change is web, test or documentation only (a
+  deny-list): `apps/web/`, `tests/e2e/`, `tests/unit/`, `tests/fixtures/`,
+  `tests/integration/`, `apps/api/tests/`, `packages/api-client/tests/`, the
+  `*.test.ts` files of `packages/registry-import/src/`, `docs/`,
+  `deploy-web.yml` and root Markdown files. None of them reaches the Worker
+  bundle or the D1 import. A change to `apps/api/tests/smoke-local.ts` alone,
+  which the deploy job runs, waits for the next deploy; `tests/operations/`
+  (deploy tooling) always deploys. Data merges (`data/**`) always deploy it.
 
 After deploying, each workflow runs `tests/operations/site-smoke.ts
 --expect=astro`: the pages must come from the Astro website and the API paths

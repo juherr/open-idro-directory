@@ -87,11 +87,39 @@ describe("deployScope", () => {
     it.each([
       [["apps/web/src/a.ts", "tests/e2e/a.spec.ts", "docs/operations.md", "README.md"]],
       [["AGENTS.md", ".github/workflows/deploy-web.yml"]],
+      [
+        [
+          "tests/unit/production-frontend.test.ts",
+          "tests/fixtures/fr-afirev/sample.json",
+          "tests/integration/pipeline.test.ts",
+        ],
+      ],
+      [
+        [
+          "apps/api/tests/parties.test.ts",
+          "apps/api/tests/smoke-local.ts",
+          "packages/api-client/tests/types.test.ts",
+        ],
+      ],
+      [["packages/registry-import/src/bundle.test.ts", "packages/registry-import/src/a/b.test.ts"]],
       [[]],
-    ])("skips when every change is web, browser-test or documentation only: %j", (files) => {
+    ])("skips when every change is web, test or documentation only: %j", (files) => {
       expect(deployScope("api", files, webPaths)).toEqual({
         deploy: false,
-        reason: "every change is web, browser-test or documentation only",
+        reason: "every change is web, test or documentation only",
+      });
+    });
+
+    it.each([
+      [["tests/unit/x.test.ts", "apps/api/tests/x.test.ts"], "apps/api/src/index.ts"],
+      [["tests/unit/x.test.ts"], "tests/operations/site-smoke.ts"],
+      [["packages/registry-import/src/bundle.test.ts"], "packages/registry-import/src/bundle.ts"],
+      [["tests/unit/x.test.ts"], "packages/registry-model/src/index.test.ts"],
+      [["tests/unit/x.test.ts"], "packages/registry-import/tests/x.test.ts"],
+    ])("deploys when tests %j come with %s", (tests, file) => {
+      expect(deployScope("api", [...tests, file], webPaths)).toEqual({
+        deploy: true,
+        reason: `${file} may affect the API`,
       });
     });
 

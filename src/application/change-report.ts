@@ -268,12 +268,20 @@ function filter(records: NormalizedRegistryRecord[], sourceId?: string) {
 
 // The `issuing` block is derived on every build, and committed records may
 // predate it: neither its arrival nor its recomputation is a record update.
+// Nor is `source.observation.status`: the status policy only records the
+// ACTIVE it rewrote, which `metadata.statusPolicy` already says. The published
+// `status` stays compared, so a rewrite that starts or stops is an update.
 function stableRecord(record: NormalizedRegistryRecord) {
+  const { observation } = record.source;
   return {
     ...record,
     issuing: undefined,
     source: {
       ...record.source,
+      observation: observation && {
+        kind: observation.kind,
+        observingJurisdiction: observation.observingJurisdiction,
+      },
       firstSeenAt: "",
       lastSeenAt: "",
       retrievedAt: "",

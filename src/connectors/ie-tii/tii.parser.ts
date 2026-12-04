@@ -5,6 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { ParseOutput } from "../connector.js";
 import type { ValidationIssue } from "../../domain/validation-issue.js";
+import { discoveryFailedCode } from "../../domain/source-discovery.js";
 import { tiiRowSchema, type TiiRegisterDiscovery, type TiiRow } from "./tii.types.js";
 
 const execFileAsync = promisify(execFile);
@@ -20,7 +21,7 @@ export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow
   if (snapshot.discovery?.status === "fallback") {
     warnings.push({
       severity: "warning",
-      code: "TII_REGISTER_DISCOVERY_FAILED",
+      code: discoveryFailedCode("TII_REGISTER"),
       message: `The Irish IDRO register could not be discovered from ${snapshot.discovery.pageUrl} (${snapshot.discovery.reason}); the descriptor URL ${registerUrl ?? "(unknown)"} was fetched instead.`,
     });
   }

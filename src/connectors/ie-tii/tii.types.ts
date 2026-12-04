@@ -24,7 +24,4 @@ export type TiiRegisterDiscovery =
   | { status: "discovered"; pageUrl: string }
   | { status: "fallback"; pageUrl: string; reason: string };
 
-/** The record metadata key holding the register's "Last Updated" date. */
-export const TII_REGISTER_DATE_KEY = "tiiRegisterDate";
-
 export type TiiRow = z.infer<typeof tiiRowSchema>;

@@ -12,7 +12,7 @@ import {
 import type { SourceDefinition } from "../domain/source-definition.js";
 import type { SourceBuildResult } from "../domain/source-result.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
-import { TII_REGISTER_DATE_KEY } from "../connectors/ie-tii/tii.types.js";
+import { isDiscoveryFailedCode, TII_REGISTER_DATE_KEY } from "../domain/source-discovery.js";
 import { currentDetections } from "./invalid-record-history.js";
 
 const execFileAsync = promisify(execFile);
@@ -161,11 +161,11 @@ export interface DiscoveryFallback {
   message: string;
 }
 
-/** The discovery fallbacks the connectors reported, as `*_DISCOVERY_FAILED` warnings. */
+/** The discovery fallbacks the connectors reported, as discovery-failed warnings. */
 export function discoveryFallbacks(results: readonly SourceBuildResult[]): DiscoveryFallback[] {
   return results.flatMap((result) =>
     result.warnings
-      .filter((warning) => warning.code.endsWith("_DISCOVERY_FAILED"))
+      .filter((warning) => isDiscoveryFailedCode(warning.code))
       .map((warning) => ({ sourceId: result.sourceId, message: warning.message })),
   );
 }

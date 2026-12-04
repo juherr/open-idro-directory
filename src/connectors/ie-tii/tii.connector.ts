@@ -20,7 +20,8 @@ import {
   rejectedIdentifierWarning,
 } from "../../validation/identifier-scope.js";
 import { parseTiiSnapshot } from "./tii.parser.js";
-import { TII_REGISTER_DATE_KEY, type TiiRegisterDiscovery, type TiiRow } from "./tii.types.js";
+import { TII_REGISTER_DATE_KEY } from "../../domain/source-discovery.js";
+import type { TiiRegisterDiscovery, TiiRow } from "./tii.types.js";
 
 // TII moved the register to zevi.ie with the 9 November 2026 edition.
 const SOURCE_HOSTS = ["www.tii.ie", "www.zevi.ie"];

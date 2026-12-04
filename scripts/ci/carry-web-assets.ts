@@ -21,9 +21,6 @@ import { resolve } from "node:path";
 
 import { PROBE_PAGES, extractAssetUrls } from "../../tests/operations/deploy-transition-core.js";
 
-/** The pages whose assets are carried: each shape of page, both languages of a country page. */
-export const CARRY_PAGES = PROBE_PAGES;
-
 /** At most this many assets are followed, so a reference loop cannot run away. */
 export const MAX_CARRIED_ASSETS = 500;
 
@@ -190,7 +187,8 @@ function describeError(error: unknown): string {
 
 async function fetchPages(origin: string): Promise<string[] | null> {
   const pages: string[] = [];
-  for (const path of CARRY_PAGES) {
+  // Each shape of page, both languages of a country page.
+  for (const path of PROBE_PAGES) {
     try {
       const response = await fetch(new URL(path, origin));
       const body = await response.text();

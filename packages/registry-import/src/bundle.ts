@@ -20,6 +20,8 @@ import {
   type DatasetReleaseRow,
   type ImportManifest,
   type AuthorityRow,
+  type NonIdrrObservationRow,
+  type NonIdrrObservationSnapshot,
   type ObservationRow,
   type PartyRoleRow,
   type PartyRow,
@@ -100,6 +102,8 @@ export interface ImportBundle {
   partyRoles: PartyRoleRow[];
   observations: ObservationRow[];
   conflicts: ConflictRow[];
+  /** Kept apart from the registry rows above: see `toNonIdrrObservations`. */
+  nonIdrrObservations: NonIdrrObservationRow[];
   manifest: ImportManifest;
 }
 
@@ -115,6 +119,10 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     resolve(dataDir, "reports/non-idrr-conflicts.json"),
     { conflicts: [] },
   )) as ConflictReport;
+  const observationSnapshot = (await readOptionalJson(
+    resolve(dataDir, "reports/non-idrr-observations.json"),
+    { sources: [], observations: [] },
+  )) as NonIdrrObservationSnapshot;
   const gitCommitSha = git(["rev-parse", "HEAD"]);
   const gitRef = git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const generatedAt = stats.generatedAt;
@@ -124,6 +132,7 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
   const authorityRows = toAuthorities(sources, datasetReleaseId);
   const sourceRows = toSources(sources, datasetReleaseId);
   const conflicts = toConflicts(conflictsReport, records, sources, datasetReleaseId);
+  const nonIdrrObservations = toNonIdrrObservations(observationSnapshot, datasetReleaseId);
   const release: DatasetReleaseRow = {
     id: datasetReleaseId,
     git_commit_sha: gitCommitSha,
@@ -144,6 +153,7 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     "party-roles.ndjson": toNdjson(partyRoles),
     "observations.ndjson": toNdjson(observations),
     "conflicts.ndjson": toNdjson(conflicts),
+    "non-idrr-observations.ndjson": toNdjson(nonIdrrObservations),
   };
   const manifest: ImportManifest = {
     schemaVersion: API_SCHEMA_VERSION,
@@ -170,6 +180,7 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     partyRoles,
     observations,
     conflicts,
+    nonIdrrObservations,
     manifest,
   };
 }
@@ -189,6 +200,7 @@ export async function writeImportBundle(
     ["party-roles.ndjson", toNdjson(bundle.partyRoles)],
     ["observations.ndjson", toNdjson(bundle.observations)],
     ["conflicts.ndjson", toNdjson(bundle.conflicts)],
+    ["non-idrr-observations.ndjson", toNdjson(bundle.nonIdrrObservations)],
     ["manifest.json", JSON.stringify(bundle.manifest, null, 2) + "\n"],
   ]);
   const checksums = [...files.entries()]
@@ -440,7 +452,8 @@ export function toConflicts(
 ) {
   const byKey = new Map(records.map((record) => [record.key, record]));
   // Observation sources (the TII DXP) stay out of sources.json, and so out of
-  // D1: their conflicts live in data/reports/ only until #184. One observation
+  // D1's sources: their conflicts stay in data/reports/, and their observations
+  // go to non_idrr_observations (toNonIdrrObservations). One observation
   // can also raise several conflicts, which would collide on conflicts.key.
   const registrySourceIds = new Set(sources.map((source) => source.id));
   return (report.conflicts ?? [])
@@ -466,10 +479,68 @@ export function toConflicts(
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
+/**
+ * The rows of the observation sources' snapshot (#184): complementary
+ * evidence, never merged into the registry rows. An observation source has no
+ * row in `sources`, so each row carries the licence and attribution of its
+ * snapshot source entry; an observation whose source has no entry throws.
+ */
+export function toNonIdrrObservations(
+  snapshot: NonIdrrObservationSnapshot,
+  datasetReleaseId: string,
+) {
+  const sourceById = new Map(snapshot.sources.map((source) => [source.sourceId, source]));
+  return snapshot.observations
+    .map<NonIdrrObservationRow>((observation) => {
+      const source = sourceById.get(observation.source.sourceId);
+      if (!source) {
+        throw new Error(
+          `Non-IDRR observation ${observation.key} names source ` +
+            `${observation.source.sourceId}, which the snapshot does not describe`,
+        );
+      }
+      return {
+        key: observation.key,
+        dataset_release_id: datasetReleaseId,
+        party_key:
+          observation.countryCode === null
+            ? null
+            : partyKey(observation.countryCode, observation.partyId),
+        scheme: observation.scheme,
+        country_code: observation.countryCode,
+        party_id: observation.partyId,
+        normalized_value: observation.normalizedValue,
+        role: observation.role,
+        status: observation.status,
+        organization_name: observation.organization.name,
+        organization_legal_name: observation.organization.legalName,
+        organization_website: observation.organization.website,
+        source_id: observation.source.sourceId,
+        source_name: source.name,
+        authority_level: observation.source.authorityLevel,
+        observation_type: observation.source.observationType,
+        source_record_id: observation.source.sourceRecordId,
+        source_value: observation.source.sourceValue,
+        source_url: observation.source.sourceUrl,
+        evidence_url: observation.source.evidenceUrl,
+        first_seen_at: observation.source.firstSeenAt,
+        last_seen_at: observation.source.lastSeenAt,
+        last_observed_at: observation.source.retrievedAt,
+        carried_over: observation.carriedOver ? 1 : 0,
+        confidence: observation.confidence.score,
+        licence: source.licence,
+        licence_url: source.licenceUrl,
+        attribution_notice: source.attributionNotice,
+      };
+    })
+    .sort((a, b) => a.key.localeCompare(b.key));
+}
+
 export function toImportSql(bundle: ImportBundle) {
   const statements = [
     "DELETE FROM active_dataset;",
     "DELETE FROM conflicts;",
+    "DELETE FROM non_idrr_observations;",
     "DELETE FROM observations;",
     "DELETE FROM party_roles;",
     "DELETE FROM parties;",
@@ -487,6 +558,7 @@ export function toImportSql(bundle: ImportBundle) {
     ...insertMany("party_roles", bundle.partyRoles),
     ...insertMany("observations", bundle.observations),
     ...insertMany("conflicts", bundle.conflicts),
+    ...insertMany("non_idrr_observations", bundle.nonIdrrObservations),
     "INSERT INTO active_dataset (singleton, dataset_release_id) VALUES (1, " +
       sqlValue(bundle.release.id) +
       ") ON CONFLICT(singleton) DO UPDATE SET dataset_release_id = excluded.dataset_release_id;",

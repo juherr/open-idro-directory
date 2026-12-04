@@ -9,6 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- The D1 import now carries the observations of non-IDRR observation sources
+  such as the TII DXP: migration `0009_non_idrr_observations.sql` adds a
+  `non_idrr_observations` table, filled from
+  `data/reports/non-idrr-observations.json` with each observation's
+  `carried_over` flag, last observation date and its source's licence and
+  attribution. They stay apart from the registry: no party, record, conflict,
+  statistic or checksum changes, and an absent snapshot imports no rows.
+
 - Stale observation sources no longer empty the non-IDRR reports:
   `non-idrr:reports` writes every observation it used to
   `data/reports/non-idrr-observations.json`, and a source that cannot be read,

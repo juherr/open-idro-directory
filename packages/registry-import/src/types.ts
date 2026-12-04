@@ -142,6 +142,84 @@ export interface ConflictRow {
   dataset_release_id: string;
 }
 
+/**
+ * `data/reports/non-idrr-observations.json`, as `directory:non-idrr` writes it
+ * (`src/application/non-idrr-observation-snapshot.ts`): only the fields the
+ * import reads.
+ */
+export interface NonIdrrObservationSnapshot {
+  generatedAt: string;
+  sources: Array<{
+    sourceId: string;
+    name: string;
+    licence: string | null;
+    licenceUrl: string | null;
+    attributionNotice: string | null;
+  }>;
+  observations: Array<{
+    key: string;
+    scheme: string;
+    countryCode: string | null;
+    partyId: string;
+    normalizedValue: string;
+    role: RegistryRole;
+    status: RegistryStatus;
+    organization: { name: string | null; legalName: string | null; website: string | null };
+    source: {
+      sourceId: string;
+      authorityLevel: AuthorityLevel;
+      observationType: ObservationType;
+      sourceRecordId: string | null;
+      sourceValue: string;
+      sourceUrl: string;
+      evidenceUrl: string | null;
+      firstSeenAt: string;
+      lastSeenAt: string;
+      retrievedAt: string;
+    };
+    confidence: { score: number };
+    /** True when the source failed this run and the observation was carried over. */
+    carriedOver: boolean;
+  }>;
+}
+
+/**
+ * An identifier observation of a non-IDRR observation source (#184). It never
+ * feeds the registry rows: no party, role, statistic or checksum counts it.
+ */
+export interface NonIdrrObservationRow {
+  key: string;
+  dataset_release_id: string;
+  /** `CC:PID` like `parties.key`; NULL when the observation has no country code. */
+  party_key: string | null;
+  scheme: string;
+  country_code: string | null;
+  party_id: string;
+  normalized_value: string;
+  role: RegistryRole;
+  status: RegistryStatus;
+  organization_name: string | null;
+  organization_legal_name: string | null;
+  organization_website: string | null;
+  source_id: string;
+  source_name: string;
+  authority_level: AuthorityLevel;
+  observation_type: ObservationType;
+  source_record_id: string | null;
+  source_value: string;
+  source_url: string;
+  evidence_url: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
+  /** `source.retrievedAt`: the date of the run that last read the source. */
+  last_observed_at: string;
+  carried_over: 0 | 1;
+  confidence: number;
+  licence: string | null;
+  licence_url: string | null;
+  attribution_notice: string | null;
+}
+
 export interface ImportManifest {
   schemaVersion: string;
   gitCommitSha: string;

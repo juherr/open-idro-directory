@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -12,6 +12,7 @@ import {
   toRegistryRows,
   writeImportBundle,
 } from "./bundle.js";
+import { computeReleaseStats } from "./stats.js";
 
 describe("Cloudflare import bundle", () => {
   it("builds deterministic active-release rows from generated data", async () => {
@@ -169,6 +170,7 @@ describe("Cloudflare import bundle", () => {
         [
           "DELETE FROM active_dataset;",
           "DELETE FROM conflicts;",
+          "DELETE FROM non_idrr_observations;",
           "DELETE FROM observations;",
           "DELETE FROM party_roles;",
           "DELETE FROM parties;",
@@ -230,6 +232,217 @@ describe("Cloudflare import bundle", () => {
     } finally {
       await rm(workDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("non-IDRR observations", () => {
+  const dxpSource = {
+    sourceId: "ie-tii-dxp",
+    name: "TII DXP",
+    authorityLevel: "SECONDARY",
+    observationType: "INFRASTRUCTURE_OBSERVATION",
+    licence: "CC BY 4.0",
+    licenceUrl: "https://creativecommons.org/licenses/by/4.0/",
+    attributionNotice: "Source: Transport Infrastructure Ireland DXP",
+    status: "stale",
+    lastObservedAt: "2026-11-30T08:00:00.000Z",
+  };
+
+  function dxpObservation(overrides: {
+    key: string;
+    countryCode: string | null;
+    partyId: string;
+    carriedOver: boolean;
+    sourceId?: string;
+  }) {
+    return {
+      key: overrides.key,
+      scheme: "EMI3_OPERATOR_ID",
+      countryCode: overrides.countryCode,
+      partyId: overrides.partyId,
+      normalizedValue: `${overrides.countryCode ?? ""}${overrides.partyId}`,
+      role: "CPO",
+      status: "UNKNOWN",
+      organization: {
+        name: "ESB eCars",
+        legalName: "ESB",
+        website: "https://esb.ie",
+      },
+      source: {
+        sourceId: overrides.sourceId ?? "ie-tii-dxp",
+        authorityLevel: "SECONDARY",
+        observationType: "INFRASTRUCTURE_OBSERVATION",
+        sourceRecordId: "site-1",
+        sourceValue: "IE*ESB",
+        sourceUrl: "https://dxp.example.org/feed",
+        evidenceUrl: "https://dxp.example.org/site-1",
+        firstSeenAt: "2026-11-01T08:00:00.000Z",
+        lastSeenAt: "2026-11-30T08:00:00.000Z",
+        retrievedAt: "2026-11-30T08:00:00.000Z",
+      },
+      confidence: { score: 0.6, reasons: ["operator id in a public feed"] },
+      metadata: {},
+      carriedOver: overrides.carriedOver,
+    };
+  }
+
+  const snapshot = {
+    generatedAt: "2026-12-01T08:00:00.000Z",
+    sources: [dxpSource],
+    observations: [
+      dxpObservation({
+        key: "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:site-1",
+        countryCode: "IE",
+        partyId: "ESB",
+        carriedOver: true,
+      }),
+      dxpObservation({
+        key: "ie-tii-dxp:EMI3_OPERATOR_ID:ZZ:XYZ:CPO:site-2",
+        countryCode: null,
+        partyId: "XYZ",
+        carriedOver: false,
+      }),
+    ],
+  };
+
+  async function withDataset<T>(
+    observationSnapshot: unknown,
+    run: (dataDir: string) => Promise<T>,
+  ): Promise<T> {
+    const workDir = await mkdtemp(resolve(tmpdir(), "registry-import-non-idrr-"));
+    try {
+      const dataDir = resolve(workDir, "data");
+      await writeE2eDataset(dataDir);
+      if (observationSnapshot !== undefined) {
+        await mkdir(resolve(dataDir, "reports"), { recursive: true });
+        await writeFile(
+          resolve(dataDir, "reports/non-idrr-observations.json"),
+          JSON.stringify(observationSnapshot),
+        );
+      }
+      return await run(dataDir);
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  }
+
+  it("maps each snapshot observation to a row with its source's licence", async () => {
+    const bundle = await withDataset(snapshot, (dataDir) => buildImportBundle({ dataDir }));
+
+    expect(bundle.nonIdrrObservations).toEqual([
+      {
+        key: "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:site-1",
+        dataset_release_id: bundle.release.id,
+        party_key: "IE:ESB",
+        scheme: "EMI3_OPERATOR_ID",
+        country_code: "IE",
+        party_id: "ESB",
+        normalized_value: "IEESB",
+        role: "CPO",
+        status: "UNKNOWN",
+        organization_name: "ESB eCars",
+        organization_legal_name: "ESB",
+        organization_website: "https://esb.ie",
+        source_id: "ie-tii-dxp",
+        source_name: "TII DXP",
+        authority_level: "SECONDARY",
+        observation_type: "INFRASTRUCTURE_OBSERVATION",
+        source_record_id: "site-1",
+        source_value: "IE*ESB",
+        source_url: "https://dxp.example.org/feed",
+        evidence_url: "https://dxp.example.org/site-1",
+        first_seen_at: "2026-11-01T08:00:00.000Z",
+        last_seen_at: "2026-11-30T08:00:00.000Z",
+        last_observed_at: "2026-11-30T08:00:00.000Z",
+        carried_over: 1,
+        confidence: 0.6,
+        licence: "CC BY 4.0",
+        licence_url: "https://creativecommons.org/licenses/by/4.0/",
+        attribution_notice: "Source: Transport Infrastructure Ireland DXP",
+      },
+      expect.objectContaining({
+        key: "ie-tii-dxp:EMI3_OPERATOR_ID:ZZ:XYZ:CPO:site-2",
+        carried_over: 0,
+      }),
+    ]);
+    expect(bundle.manifest.files["non-idrr-observations.ndjson"]?.rows).toBe(2);
+  });
+
+  it("leaves party_key NULL for an observation without a country code", async () => {
+    const bundle = await withDataset(snapshot, (dataDir) => buildImportBundle({ dataDir }));
+    const db = await migratedDatabase();
+
+    db.exec(toImportSql(bundle));
+
+    const rows = db
+      .prepare(
+        "SELECT key, party_key, country_code, carried_over FROM non_idrr_observations ORDER BY key",
+      )
+      .all();
+    expect(rows).toEqual([
+      {
+        key: "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:site-1",
+        party_key: "IE:ESB",
+        country_code: "IE",
+        carried_over: 1,
+      },
+      {
+        key: "ie-tii-dxp:EMI3_OPERATOR_ID:ZZ:XYZ:CPO:site-2",
+        party_key: null,
+        country_code: null,
+        carried_over: 0,
+      },
+    ]);
+  });
+
+  it("builds a bundle with no rows when the snapshot is absent", async () => {
+    await withDataset(undefined, async (dataDir) => {
+      const outputDir = resolve(dataDir, "../bundle");
+      const bundle = await buildImportBundle({ dataDir });
+      await writeImportBundle(bundle, { outputDir });
+
+      expect(bundle.nonIdrrObservations).toEqual([]);
+      expect(bundle.manifest.files["non-idrr-observations.ndjson"]?.rows).toBe(0);
+      const sql = await readFile(resolve(outputDir, "import.sql"), "utf8");
+      expect(sql).toContain("DELETE FROM non_idrr_observations;");
+      expect(sql).not.toContain("INSERT INTO non_idrr_observations");
+      expect(await readFile(resolve(outputDir, "non-idrr-observations.ndjson"), "utf8")).toBe("");
+    });
+  });
+
+  it("leaves registry parties, statistics and the dataset checksum unchanged", async () => {
+    const without = await withDataset(undefined, (dataDir) => buildImportBundle({ dataDir }));
+    const withObservations = await withDataset(snapshot, (dataDir) =>
+      buildImportBundle({ dataDir }),
+    );
+
+    expect(withObservations.nonIdrrObservations).toHaveLength(2);
+    expect(withObservations.release).toEqual(without.release);
+    expect(withObservations.parties).toEqual(without.parties);
+    expect(withObservations.partyRoles).toEqual(without.partyRoles);
+    expect(withObservations.observations).toEqual(without.observations);
+    expect(withObservations.sources).toEqual(without.sources);
+    expect(withObservations.conflicts).toEqual(without.conflicts);
+    expect(computeReleaseStats(withObservations)).toEqual(computeReleaseStats(without));
+  });
+
+  it("rejects an observation whose source the snapshot does not describe", async () => {
+    const orphan = {
+      ...snapshot,
+      observations: [
+        dxpObservation({
+          key: "xx-unknown:EMI3_OPERATOR_ID:IE:ESB:CPO:site-1",
+          countryCode: "IE",
+          partyId: "ESB",
+          carriedOver: false,
+          sourceId: "xx-unknown",
+        }),
+      ],
+    };
+
+    await expect(withDataset(orphan, (dataDir) => buildImportBundle({ dataDir }))).rejects.toThrow(
+      /xx-unknown/,
+    );
   });
 });
 

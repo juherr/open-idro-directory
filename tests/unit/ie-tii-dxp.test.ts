@@ -168,7 +168,7 @@ describe("observation loader factory", () => {
     stubFetch(200, body);
     const load = await loaderFor();
 
-    const observations = await load(source);
+    const { observations } = await load(source);
 
     expect(observations).toHaveLength(8);
     const metadata = JSON.parse(

@@ -223,14 +223,17 @@ describe("observation collection", () => {
     [
       "invalid observations",
       () =>
-        Promise.resolve([
-          sampleObservation({
-            sourceId: "ie-tii-dxp",
-            scheme: "OCPI_PARTY_ID",
-            observationType: "OFFICIAL_ASSIGNMENT",
-            authorityLevel: "AUTHORITATIVE",
-          }),
-        ]),
+        Promise.resolve({
+          observations: [
+            sampleObservation({
+              sourceId: "ie-tii-dxp",
+              scheme: "OCPI_PARTY_ID",
+              observationType: "OFFICIAL_ASSIGNMENT",
+              authorityLevel: "AUTHORITATIVE",
+            }),
+          ],
+          issues: [],
+        }),
     ],
   ])("reports a source stale after %s and keeps the others", async (_name, failing) => {
     const sources = [
@@ -239,7 +242,7 @@ describe("observation collection", () => {
       observationSource("ie-tii-dxp"),
     ];
     const loaders: Record<string, ObservationLoader> = {
-      "public-ocpi": async () => [healthy],
+      "public-ocpi": async () => ({ observations: [healthy], issues: [] }),
       "ie-tii-dxp": failing,
     };
 
@@ -294,7 +297,7 @@ describe("observation collection", () => {
       [sampleSource(), disabled, observationSource("public-ocpi")],
       (source) => async () => {
         loaded.push(source.id);
-        return [];
+        return { observations: [], issues: [] };
       },
     );
 
@@ -303,12 +306,13 @@ describe("observation collection", () => {
       observations: [],
       succeededSourceIds: ["public-ocpi"],
       failures: {},
+      rowIssues: { "public-ocpi": [] },
     });
   });
 });
 
 function collected(observations: IdentifierObservation[]): ObservationCollection {
-  return { observations, succeededSourceIds: [], failures: {} };
+  return { observations, succeededSourceIds: [], failures: {}, rowIssues: {} };
 }
 
 function observationSource(id: string): SourceDefinition {

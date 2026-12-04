@@ -6,6 +6,8 @@ import type {
   ObservationSourceConnector,
   SourceObservation,
 } from "../../src/connectors/connector.js";
+import { createNonIdrrReportPayloads } from "../../src/application/non-idrr-reports.js";
+import { collectObservations } from "../../src/application/observation-collection.js";
 import { createObservationLoaderFactory } from "../../src/application/observation-loading.js";
 import type { SourceDefinition } from "../../src/domain/source-definition.js";
 import { loadSourceDefinition } from "../../src/infrastructure/filesystem/source-loader.js";
@@ -104,5 +106,37 @@ describe("observation loader parse error ratio", () => {
 
     await expect(load(source)).rejects.toThrow(/^ie-tii-dxp: Malformed idro_id row 0$/);
     expect(await rawSnapshotKept()).toBe(false);
+  });
+});
+
+// A row rejected below the ratio must not vanish: the CPO it carried would
+// read as REGISTER_CPO_NOT_IN_DXP with nothing in the reports to explain it.
+describe("observation row issues in source health", () => {
+  async function sourceHealthAfter(connector: ObservationSourceConnector) {
+    const loaderFor = createObservationLoaderFactory({
+      dataDir,
+      createConnector: () => connector,
+      now: () => new Date(RETRIEVED_AT),
+    });
+    const collection = await collectObservations([source], loaderFor);
+    const reports = await createNonIdrrReportPayloads([source], collection, RETRIEVED_AT, []);
+    return reports.sourceHealthReport.sources;
+  }
+
+  it("reports a malformed row under the ratio while the source stays current", async () => {
+    expect(await sourceHealthAfter(fakeConnector(9, 1))).toEqual([
+      expect.objectContaining({
+        sourceId: "ie-tii-dxp",
+        status: "current",
+        latestError: null,
+        rowIssues: ["Malformed idro_id row 0"],
+      }),
+    ]);
+  });
+
+  it("reports no row issue for a clean snapshot", async () => {
+    expect(await sourceHealthAfter(fakeConnector(10, 0))).toEqual([
+      expect.objectContaining({ sourceId: "ie-tii-dxp", status: "current", rowIssues: [] }),
+    ]);
   });
 });

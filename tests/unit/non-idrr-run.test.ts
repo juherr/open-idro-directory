@@ -38,7 +38,10 @@ const run = (loaderFor: ObservationLoaderFactory) =>
 
 describe("non-IDRR reports run", () => {
   it("writes the IE DXP reconciliation when the DXP was read", async () => {
-    const loaderFor: ObservationLoaderFactory = () => async () => dxpObservations;
+    const loaderFor: ObservationLoaderFactory = () => async () => ({
+      observations: dxpObservations,
+      issues: [],
+    });
 
     const result = await run(loaderFor);
 
@@ -87,7 +90,10 @@ describe("non-IDRR reports run", () => {
     const registryPath = path.join(dataDir, "registry.json");
     if (registry === null) await rm(registryPath);
     else await writeFile(registryPath, registry);
-    const loaderFor: ObservationLoaderFactory = () => async () => dxpObservations;
+    const loaderFor: ObservationLoaderFactory = () => async () => ({
+      observations: dxpObservations,
+      issues: [],
+    });
 
     const result = await run(loaderFor);
 

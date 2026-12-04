@@ -2,11 +2,21 @@ import type { IdentifierObservation } from "../domain/identifier-observation.js"
 import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
 import { validateObservations } from "../validation/observation-validator.js";
 
+/** What one observation source yielded when it could be read. */
+export interface LoadedObservations {
+  observations: IdentifierObservation[];
+  /**
+   * The messages of the rows the source rejected without failing (row
+   * errors under its parse error ratio) and of its parse warnings.
+   */
+  issues: string[];
+}
+
 /**
  * Reads one observation source end to end: fetch, parse and normalize. The
  * port the non-IDRR reports collect through; adapters wrap a connector.
  */
-export type ObservationLoader = (source: SourceDefinition) => Promise<IdentifierObservation[]>;
+export type ObservationLoader = (source: SourceDefinition) => Promise<LoadedObservations>;
 
 /** The loader of a source, or `undefined` when none is wired for it. */
 export type ObservationLoaderFactory = (source: SourceDefinition) => ObservationLoader | undefined;
@@ -22,12 +32,15 @@ export interface ObservationCollection {
   succeededSourceIds: string[];
   /** The latest error of each source that could not be read, by source id. */
   failures: Record<string, string>;
+  /** The row issues of each source read this run, by source id. */
+  rowIssues: Record<string, string[]>;
 }
 
 export const emptyObservationCollection: ObservationCollection = {
   observations: [],
   succeededSourceIds: [],
   failures: {},
+  rowIssues: {},
 };
 
 /**
@@ -44,19 +57,23 @@ export async function collectObservations(
   const observations: IdentifierObservation[] = [];
   const succeededSourceIds: string[] = [];
   const failures: Record<string, string> = {};
+  const rowIssues: Record<string, string[]> = {};
   for (const source of sources) {
     if (isRegistrySource(source) || !source.publication.enabled) continue;
     const load = loaderFor(source);
     if (!load) continue;
     try {
       const loaded = await load(source);
-      const errors = validateObservations(loaded).filter((issue) => issue.severity === "error");
+      const errors = validateObservations(loaded.observations).filter(
+        (issue) => issue.severity === "error",
+      );
       if (errors.length > 0) throw new Error(errors.map((issue) => issue.message).join("; "));
-      observations.push(...loaded);
+      observations.push(...loaded.observations);
       succeededSourceIds.push(source.id);
+      rowIssues[source.id] = loaded.issues;
     } catch (error) {
       failures[source.id] = error instanceof Error ? error.message : String(error);
     }
   }
-  return { observations, succeededSourceIds, failures };
+  return { observations, succeededSourceIds, failures, rowIssues };
 }

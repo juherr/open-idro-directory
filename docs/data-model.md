@@ -477,7 +477,9 @@ unscoped comparison.
 `current`, `stale` or `disabled`. An observation source that could not be
 read, or whose observations failed validation, is `stale`, and `latestError`
 holds the error message; the command still exits 0 and the other sources are
-reported normally.
+reported normally. A source fails too when its row errors exceed
+`safety.maxParseErrorRatio`; below it, `rowIssues` lists the messages of the
+rows it rejected and of its parse warnings (`[]` for every other source).
 
 ### IE DXP Reconciliation
 

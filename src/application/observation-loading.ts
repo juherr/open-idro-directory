@@ -1,10 +1,9 @@
 import { createObservationConnector } from "../connectors/index.js";
 import type { ObservationConnectorFactory } from "../connectors/connector.js";
-import type { IdentifierObservation } from "../domain/identifier-observation.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import { preserveRawSnapshot, rawSnapshotDir } from "../infrastructure/filesystem/raw-snapshot.js";
 import { userAgentFor } from "../infrastructure/http/http-client.js";
-import type { ObservationLoaderFactory } from "./observation-collection.js";
+import type { LoadedObservations, ObservationLoaderFactory } from "./observation-collection.js";
 
 export interface ObservationLoadingOptions {
   owner?: string;
@@ -27,10 +26,11 @@ export function createObservationLoaderFactory(
   return (source) => {
     const connector = createConnector(source);
     if (!connector) return undefined;
-    return async (target: SourceDefinition): Promise<IdentifierObservation[]> => {
+    return async (target: SourceDefinition): Promise<LoadedObservations> => {
       const retrievedAt = (options.now?.() ?? new Date()).toISOString();
       const results = await connector.fetch({ source: target, retrievedAt, userAgent });
       const records = [];
+      const issues: string[] = [];
       for (const result of results) {
         const parsed = await connector.parse({ source: target, body: result.body, retrievedAt });
         // Row errors drop their row; a snapshot that yields nothing but
@@ -51,12 +51,13 @@ export function createObservationLoaderFactory(
         }
         await preserveRawSnapshot(result, rawDir);
         records.push(...parsed.records);
+        issues.push(...[...parsed.errors, ...parsed.warnings].map((issue) => issue.message));
       }
       const normalized = await connector.normalize({ source: target, records, retrievedAt });
       if (normalized.errors.length > 0) {
         throw new Error(`${target.id}: ${normalized.errors.map((e) => e.message).join("; ")}`);
       }
-      return normalized.observations;
+      return { observations: normalized.observations, issues };
     };
   };
 }

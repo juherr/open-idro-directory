@@ -47,6 +47,11 @@ export interface SourceHealth {
   /** `stale`: the source could not be read this run, see `latestError`. */
   status: "current" | "stale" | "disabled" | "rejected" | "not-implemented";
   latestError: string | null;
+  /**
+   * The rows the source rejected this run without failing, and its parse
+   * warnings: a CPO missing from its observations may be explained here.
+   */
+  rowIssues: string[];
 }
 
 export async function buildNonIdrrReports(
@@ -121,7 +126,7 @@ export async function createNonIdrrReportPayloads(
     .flatMap((observation) => detectConflicts(observation, officialFor(observation).byIdentifier))
     .sort((a, b) => a.observationKey.localeCompare(b.observationKey));
 
-  const sourceHealth = buildSourceHealth(sources, observations, collection.failures);
+  const sourceHealth = buildSourceHealth(sources, observations, collection);
   const attributions = sourceAttributions(sources, observations);
   return {
     additionsReport: { generatedAt, attributions, additions },
@@ -282,7 +287,7 @@ function detectConflicts(
 function buildSourceHealth(
   sources: SourceDefinition[],
   observations: IdentifierObservation[],
-  failures: Readonly<Record<string, string>>,
+  { failures, rowIssues }: Pick<ObservationCollection, "failures" | "rowIssues">,
 ): SourceHealth[] {
   const counts = new Map<string, number>();
   for (const observation of observations) {
@@ -300,6 +305,7 @@ function buildSourceHealth(
         observationCount: counts.get(source.id) ?? 0,
         status: !source.publication.enabled ? "disabled" : failed ? "stale" : "current",
         latestError: failed ? (failures[source.id] ?? null) : null,
+        rowIssues: rowIssues[source.id] ?? [],
       };
     })
     .sort((a, b) => a.sourceId.localeCompare(b.sourceId));

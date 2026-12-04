@@ -450,6 +450,22 @@ describe("non-IDRR observations", () => {
     ).rejects.toThrow(/Malformed non-IDRR observation snapshot: observations/);
   });
 
+  it("fails when the snapshot has no generatedAt", async () => {
+    const { generatedAt: _omitted, ...malformed } = snapshot;
+
+    await expect(
+      withDataset(malformed, (dataDir) => buildImportBundle({ dataDir })),
+    ).rejects.toThrow(/Malformed non-IDRR observation snapshot: generatedAt/);
+  });
+
+  it("fails when the snapshot generatedAt is not an ISO datetime", async () => {
+    const malformed = { ...snapshot, generatedAt: "yesterday" };
+
+    await expect(
+      withDataset(malformed, (dataDir) => buildImportBundle({ dataDir })),
+    ).rejects.toThrow(/Malformed non-IDRR observation snapshot: generatedAt/);
+  });
+
   it("leaves registry parties, statistics and the dataset checksum unchanged", async () => {
     const without = await withDataset(undefined, (dataDir) => buildImportBundle({ dataDir }));
     const withObservations = await withDataset(snapshot, (dataDir) =>

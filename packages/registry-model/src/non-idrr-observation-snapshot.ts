@@ -7,12 +7,15 @@ import { registryRoleSchema, registryStatusSchema } from "../../../src/domain/re
 
 /**
  * The contract of `data/reports/non-idrr-observations.json` on the D1 import
- * side (#184): only the fields the import reads, as `directory:non-idrr`
- * writes them (`src/application/non-idrr-observation-snapshot.ts`). Other
- * fields are stripped. The import validates a present snapshot against it,
- * since its SQL replaces the whole `non_idrr_observations` table.
+ * side (#184): the fields the import reads, plus the snapshot's
+ * `generatedAt`, as `directory:non-idrr` writes them
+ * (`src/application/non-idrr-observation-snapshot.ts`). Other fields are
+ * stripped. The import validates a present snapshot against it, since its
+ * SQL replaces the whole `non_idrr_observations` table.
  */
 export const nonIdrrObservationImportSnapshotSchema = z.object({
+  /** Not read by the import, but required: a snapshot without it is not one the producer wrote. */
+  generatedAt: z.iso.datetime(),
   sources: z.array(
     z.object({
       sourceId: z.string(),

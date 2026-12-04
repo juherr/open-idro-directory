@@ -120,12 +120,15 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     resolve(dataDir, "reports/non-idrr-conflicts.json"),
     { conflicts: [] },
   )) as ConflictReport;
-  const observationSnapshot = parseNonIdrrObservationSnapshot(
-    await readOptionalJson(resolve(dataDir, "reports/non-idrr-observations.json"), {
-      sources: [],
-      observations: [],
-    }),
+  const rawObservationSnapshot = await readOptionalJson(
+    resolve(dataDir, "reports/non-idrr-observations.json"),
+    undefined,
   );
+  // An absent snapshot imports no rows; a present one must be one the producer wrote.
+  const observationSnapshot: Pick<NonIdrrObservationSnapshot, "sources" | "observations"> =
+    rawObservationSnapshot === undefined
+      ? { sources: [], observations: [] }
+      : parseNonIdrrObservationSnapshot(rawObservationSnapshot);
   const gitCommitSha = git(["rev-parse", "HEAD"]);
   const gitRef = git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const generatedAt = stats.generatedAt;
@@ -489,7 +492,7 @@ export function toConflicts(
  * snapshot source entry; an observation whose source has no entry throws.
  */
 export function toNonIdrrObservations(
-  snapshot: NonIdrrObservationSnapshot,
+  snapshot: Pick<NonIdrrObservationSnapshot, "sources" | "observations">,
   datasetReleaseId: string,
 ) {
   const sourceById = new Map(snapshot.sources.map((source) => [source.sourceId, source]));

@@ -67,7 +67,7 @@ export async function runNonIdrrReports(options: NonIdrrRunOptions) {
   const reports = await buildNonIdrrReports(catalog, collection, generatedAt, {
     dataDir,
     officialRecords,
-    carriedObservations: snapshot.observations.filter((observation) => observation.carriedOver),
+    snapshot,
   });
   await writeNonIdrrObservationSnapshot(dataDir, snapshot);
   const reconciliation = await writeIeDxpReconciliation({

@@ -276,6 +276,12 @@ describe("observation collection", () => {
     expect(reports.conflictsReport.conflicts.map((conflict) => conflict.sourceId)).toEqual([
       "public-ocpi",
     ]);
+    expect(reports.additionsReport.staleSources).toEqual([
+      { sourceId: "ie-tii-dxp", error: expect.stringMatching(/./), lastObservedAt: null },
+    ]);
+    expect(reports.additionsReport.additions.map((addition) => addition.carriedOver)).not.toContain(
+      true,
+    );
   });
 
   it("names the failure in latestError", async () => {

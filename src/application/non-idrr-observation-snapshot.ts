@@ -11,7 +11,7 @@ import type { ObservationCollection } from "./observation-collection.js";
 /** The file name of the snapshot under `<dataDir>/reports/`. */
 export const NON_IDRR_OBSERVATIONS_FILE = "non-idrr-observations.json";
 
-export const snapshotObservationSchema = identifierObservationSchema.extend({
+const snapshotObservationSchema = identifierObservationSchema.extend({
   /**
    * True when the source could not be read this run and the observation was
    * taken from the previous snapshot. Its `source.retrievedAt` is then the
@@ -19,9 +19,9 @@ export const snapshotObservationSchema = identifierObservationSchema.extend({
    */
   carriedOver: z.boolean(),
 });
-export type SnapshotObservation = z.infer<typeof snapshotObservationSchema>;
+type SnapshotObservation = z.infer<typeof snapshotObservationSchema>;
 
-export const snapshotSourceSchema = z.object({
+const snapshotSourceSchema = z.object({
   sourceId: z.string().min(1),
   name: z.string().min(1),
   authorityLevel: authorityLevelSchema,
@@ -34,9 +34,9 @@ export const snapshotSourceSchema = z.object({
   /** The latest `source.retrievedAt` of its observations, null if none. */
   lastObservedAt: z.iso.datetime().nullable(),
 });
-export type SnapshotSource = z.infer<typeof snapshotSourceSchema>;
+type SnapshotSource = z.infer<typeof snapshotSourceSchema>;
 
-export const nonIdrrObservationSnapshotSchema = z.object({
+const nonIdrrObservationSnapshotSchema = z.object({
   generatedAt: z.iso.datetime(),
   sources: z.array(snapshotSourceSchema),
   observations: z.array(snapshotObservationSchema),
@@ -79,13 +79,10 @@ export function buildNonIdrrObservationSnapshot(input: {
   const observations: SnapshotObservation[] = [];
   for (const source of enabled) {
     const stale = Object.hasOwn(collection.failures, source.id);
-    const own = stale
-      ? (previous?.observations ?? [])
-          .filter((observation) => observation.source.sourceId === source.id)
-          .map((observation) => ({ ...observation, carriedOver: true }))
-      : collection.observations
-          .filter((observation) => observation.source.sourceId === source.id)
-          .map((observation) => ({ ...observation, carriedOver: false }));
+    const pool = stale ? (previous?.observations ?? []) : collection.observations;
+    const own = pool
+      .filter((observation) => observation.source.sourceId === source.id)
+      .map((observation) => ({ ...observation, carriedOver: stale }));
     observations.push(...own);
     sources.push({
       sourceId: source.id,
@@ -103,7 +100,7 @@ export function buildNonIdrrObservationSnapshot(input: {
 }
 
 /** The latest `source.retrievedAt` of the observations, null if there are none. */
-export function latestRetrievedAt(observations: readonly IdentifierObservation[]) {
+function latestRetrievedAt(observations: readonly IdentifierObservation[]) {
   let latest: string | null = null;
   for (const observation of observations) {
     const at = observation.source.retrievedAt;

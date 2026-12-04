@@ -6,7 +6,6 @@ import { sourceJurisdictions, type SourceDefinition } from "../domain/source-def
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { validateObservations } from "../validation/observation-validator.js";
 import {
-  latestRetrievedAt,
   NON_IDRR_OBSERVATIONS_FILE,
   parseNonIdrrObservationSnapshot,
   type NonIdrrObservationSnapshot,
@@ -67,7 +66,7 @@ export async function buildNonIdrrReports(
   options: {
     dataDir?: string;
     officialRecords?: NormalizedRegistryRecord[];
-    carriedObservations?: readonly IdentifierObservation[];
+    snapshot?: NonIdrrObservationSnapshot;
   } = {},
 ) {
   const dataDir = options.dataDir ?? fromRoot("data");
@@ -76,7 +75,7 @@ export async function buildNonIdrrReports(
     collection,
     generatedAt,
     options.officialRecords ?? (await readOfficialRegistry(dataDir)),
-    options.carriedObservations,
+    options.snapshot,
   );
   await writeReport(dataDir, "non-idrr-additions.json", payloads.additionsReport);
   await writeReport(dataDir, "non-idrr-conflicts.json", payloads.conflictsReport);
@@ -94,25 +93,28 @@ export async function buildNonIdrrReports(
 }
 
 /**
- * Builds the reports from the observations read this run and those carried
- * over from the previous snapshot for the sources that failed
- * (`carriedObservations`). Each entry says whether its observation was
- * carried over and when it was last retrieved; each report lists the stale
- * sources, so an entry missing under one of them is not a resolution.
- * Carried observations are compared with the current register like fresh
- * ones. source-health.json counts the fresh observations only.
+ * Builds the reports from the observations read this run and, given this
+ * run's `snapshot`, those it carried over from the previous snapshot for the
+ * sources that failed. Each entry says whether its observation was carried
+ * over and when it was last retrieved; each report lists the stale sources,
+ * with the last retrieval the snapshot holds for them, so an entry missing
+ * under one of them is not a resolution. Carried observations are compared
+ * with the current register like fresh ones. source-health.json counts the
+ * fresh observations only.
  */
 export async function createNonIdrrReportPayloads(
   sources: SourceDefinition[],
   collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
   officialRecords?: NormalizedRegistryRecord[],
-  carriedObservations: readonly IdentifierObservation[] = [],
+  snapshot?: NonIdrrObservationSnapshot,
 ) {
-  const carried = new Set(carriedObservations);
-  const observations = [...collection.observations, ...carriedObservations];
-  const freshness = (observation: IdentifierObservation) => ({
-    carriedOver: carried.has(observation),
+  const observations = [
+    ...collection.observations.map((observation) => ({ ...observation, carriedOver: false })),
+    ...(snapshot?.observations.filter((observation) => observation.carriedOver) ?? []),
+  ];
+  const freshness = (observation: (typeof observations)[number]) => ({
+    carriedOver: observation.carriedOver,
     lastObservedAt: observation.source.retrievedAt,
   });
   const issues = validateObservations(observations);
@@ -161,15 +163,21 @@ export async function createNonIdrrReportPayloads(
 
   const sourceHealth = buildSourceHealth(sources, collection.observations, collection);
   const attributions = sourceAttributions(sources, observations);
-  const staleSources = Object.entries(collection.failures)
-    .map(([sourceId, error]) => ({
-      sourceId,
-      error,
-      lastObservedAt: latestRetrievedAt(
-        carriedObservations.filter((observation) => observation.source.sourceId === sourceId),
-      ),
-    }))
-    .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
+  const staleSources = (
+    snapshot
+      ? snapshot.sources
+          .filter((source) => source.status === "stale")
+          .map(({ sourceId, lastObservedAt }) => ({
+            sourceId,
+            error: collection.failures[sourceId] ?? "",
+            lastObservedAt,
+          }))
+      : Object.entries(collection.failures).map(([sourceId, error]) => ({
+          sourceId,
+          error,
+          lastObservedAt: null,
+        }))
+  ).sort((a, b) => a.sourceId.localeCompare(b.sourceId));
   return {
     additionsReport: { generatedAt, attributions, staleSources, additions },
     conflictsReport: { generatedAt, attributions, staleSources, conflicts },

@@ -95,7 +95,8 @@ behaviour or the SEO tags, and with a tested rollback.
   needed: the API ETag already covers the release id and the dataset checksum.
 - The page ETag also covers the web Worker deployment id
   (`CF_VERSION_METADATA.id`, the Version Metadata binding). Each deploy rebuilds
-  the hashed `/_astro/*` scripts and stops serving the old ones, so a `304` to
+  the hashed `/_astro/*` scripts and keeps only those of the release it
+  replaces (below), so a `304` to
   a page from an earlier deploy would keep HTML pointing at a missing script
   and leave the search section hidden. `WEB_COUNTRY_PAGE_VERSION` is kept for
   explicit markup bumps. Under `wrangler dev` (4.169.0) the id is a random UUID
@@ -117,24 +118,39 @@ must-revalidate"`, the Workers static assets default the prerendered `/` and
   read, `304` or not, since the ETag is computed from the API answer. While
   production strips HTML ETags (#164) no `304` is possible, so each view is also
   a full `200` body.
-- Keeping the old `/_astro/*` assets online instead, so that long-lived HTML
-  stays valid, was rejected: it would need a store outside the build with a
-  retention and cleanup policy, and the old HTML would still show an old
-  dataset release for up to an hour. A version only serves the assets of its
-  own manifest: "Uploading a file does not add it to other versions'
-  manifests." ([Version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)).
+- Carried assets (#168): each web deploy also ships the `/_astro/*` files of
+  the release production serves. Before `wrangler deploy`,
+  `scripts/ci/carry-web-assets.ts` fetches the served pages (landing,
+  explorer, a country page in both languages), follows their scripts and
+  stylesheets to every `/_astro/*` file they load, and downloads the ones the
+  new build lacks into `dist/client/_astro`, never overwriting a file. A
+  version only serves the assets of its own manifest: "Uploading a file does
+  not add it to other versions' manifests."
+  ([Version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)).
   Observed on the `workers.dev` preview: the previous build's `/_astro/*`
-  answered `404` after a redeploy. The same mechanism causes the version skew
-  listed under Consequences.
+  answered `404` after a redeploy, and HTML of the previous version reaching
+  a location already on the new one lost its scripts (Consequences, version
+  skew). Carrying them into the new manifest fixes that direction.
+- This reverses an earlier rejection of keeping old `/_astro/*` assets online
+  so that long-lived HTML stays valid. That rejection assumed a store outside
+  the build with its own retention and cleanup policy. Carrying needs neither:
+  production is the store, and only the release being replaced is kept, so
+  the set stays bounded at two releases and drops older ones on its own. The
+  other argument, old HTML showing an old dataset, no longer holds since every
+  HTML response is revalidated (`max-age=0`). Production unreachable or a page
+  that does not answer `200` carries nothing, with a workflow warning: a first
+  deploy or an outage never blocks a deploy.
 - Legacy-script window: a legacy country page may be reused for up to 25 h
   after the cutover (`max-age=3600, stale-while-revalidate=86400`) and loads
   `/shared.js`, `/explorer.js`, `/explorer-core.js` and `/explorer-copy.js`,
   which the web Worker does not serve. The API Worker keeps exact routes for
   them (`LEGACY_TRANSITION_SCRIPTS` in `tests/operations/route-table.ts`) until
   #144, at least 25 h after the cutover.
-- Checks: `bun run web:e2e:transition` (cutover, rollback, website deploy, one
-  proxy origin) locally and in CI; `bun run ops:deploy-transition -- --base-url
-<origin> --record <file>` before a real deploy and `--verify <file>` after it.
+- Checks: `bun run web:e2e:transition` (cutover, rollback, website deploy,
+  version skew with old HTML and new assets, one proxy origin) locally and in
+  CI; `bun run ops:deploy-transition -- --base-url <origin> --record <file>`
+  before a real deploy and `--verify <file>` after it, which fails when an
+  asset of the recorded release no longer answers `200`.
 
 ## Domain ownership and rollback
 
@@ -245,18 +261,21 @@ Cloudflare confirms is absent deploys without a comparison.
   removing a route from the configuration detaches it at the next deploy, and
   route ids change on deploy; a rollback detaches the `/*` route by explicit
   deletion, without a deploy (`docs/cloudflare-deployment.md`).
-- Version skew, a known limitation: after each web deploy, during
-  propagation, an HTML page and its `/_astro/*` requests can be served by
-  different versions. Cloudflare
+- Version skew: after each web deploy, during propagation, an HTML page and
+  its `/_astro/*` requests can be served by different versions. Cloudflare
   ([Version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/)):
   "Until the change reaches every location, locations can use different
   deployment configurations." and "Uploading a file does not add it to other
   versions' manifests." Observed on the preview: a script `404` and an
   uninitialized explorer between 0 and 11 s after a deploy in a 7-minute
   loop, and once about 2 minutes after another deploy. Open tabs are not
-  affected (no lazy-loaded chunks); a reload fixes the page. Mitigations
-  (carrying the previous assets, a two-phase deploy) are tracked in
-  #168.
+  affected (no lazy-loaded chunks); a reload fixes the page. Since #168 the
+  carried assets (Cache) cover HTML of the previous version loading its
+  scripts from the new one. Known limitation, not covered: new HTML reaching
+  a location still on the previous version, whose manifest lacks the new
+  scripts (the same 0-11 s window). Covering it needs a two-phase deploy
+  (both releases' assets first, the HTML second), which was not adopted:
+  two deploys and a propagation wait each time.
 - `bun run check` also runs `web:typecheck`, `web:test` and `web:build`.
 - The `.astro` markup is not type-checked until #146.
 - The legacy frontend in `apps/api` is frozen (fixes only) until #144 removes

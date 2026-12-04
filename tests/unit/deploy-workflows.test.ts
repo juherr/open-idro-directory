@@ -78,6 +78,33 @@ describe.each([
     }
   });
 
+  it.runIf(file === "deploy-web.yml")(
+    "carries the served release's assets between the build and the deploy (#168)",
+    () => {
+      const index = (pattern: RegExp) =>
+        job.steps.findIndex((step) => pattern.test(step.run ?? ""));
+      const build = index(/bun run web:build/);
+      const carry = index(/scripts\/ci\/carry-web-assets\.ts/);
+      const deploy = index(/wrangler deploy --tag/);
+      const smoke = index(/--astro-assets-dir/);
+
+      expect(build).toBeGreaterThan(guard);
+      expect(carry).toBeGreaterThan(build);
+      expect(deploy).toBeGreaterThan(carry);
+      const run = job.steps[carry]!.run!;
+      expect(run).toContain("--origin https://idro.juherr.dev");
+      expect(run).toContain("--client-dir apps/web/dist/client");
+      expect(run).not.toContain("--dry-run");
+      // The production smoke test checks an asset of this build, not a carried one.
+      const snapshot = run.indexOf(
+        'cp -R apps/web/dist/client/_astro "$RUNNER_TEMP/web-build-assets"',
+      );
+      expect(snapshot).toBeGreaterThan(-1);
+      expect(snapshot).toBeLessThan(run.indexOf("carry-web-assets.ts"));
+      expect(job.steps[smoke]!.run).toContain('--astro-assets-dir "$RUNNER_TEMP/web-build-assets"');
+    },
+  );
+
   it("passes the bypass inputs only from their own dispatch inputs", () => {
     expect(Object.keys(on.workflow_dispatch.inputs).sort()).toEqual([
       "allow_older",

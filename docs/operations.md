@@ -236,10 +236,13 @@ Wrangler would otherwise turn the preview off.
 `tests/operations/wrangler-routes.test.ts` refuses any route of either Worker
 that the route table does not list.
 
-`deploy-web.yml` deploys the website, smoke-tests the `workers.dev` preview
+`deploy-web.yml` builds the website, carries the `/_astro/*` files of the
+release production serves into the build ("Version skew after a website
+deploy" below), deploys it, smoke-tests the `workers.dev` preview
 (`WEB_PREVIEW_URL`, with `--allow-proxy`), then production with
-`--astro-assets-dir apps/web/dist/client/_astro`, so a hashed asset of the
-build it deployed must answer `200` with `immutable` on the production host.
+`--astro-assets-dir` on a copy of the build's own `_astro` taken before the
+carry, so a hashed asset of the build it deployed, not a carried one, must
+answer `200` with `immutable` on the production host.
 `deploy-api.yml` runs the same smoke test against `API_BASE_URL` after its
 deploy. To check by hand:
 
@@ -252,7 +255,9 @@ bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=a
 Record the deploy-transition probe before a website deploy and verify it
 after (`bun run ops:deploy-transition -- --base-url <origin> --record <file>`,
 then `--verify <file>`; see its usage): a page loaded before a deploy must
-keep working after it, outside the version-skew window below.
+keep working after it, outside the version-skew window below. `--verify`
+fails when an `/_astro/*` asset the recorded pages referenced no longer
+answers `200`: the deploy did not carry it.
 
 ### A deploy replaces the Worker's routes
 
@@ -325,8 +330,7 @@ deployed no earlier than 25 h after the cutover.
 
 ### Version skew after a website deploy
 
-Known limitation. After each website deploy, while the deploy propagates,
-an HTML page and the `/_astro/*` requests it makes can be served by
+After each website deploy, while the deploy propagates, an HTML page and the `/_astro/*` requests it makes can be served by
 different versions of the website. Cloudflare,
 [Version skew and static assets](https://developers.cloudflare.com/workers/versions-and-deployments/version-skew/):
 "Until the change reaches every location, locations can use different
@@ -338,8 +342,35 @@ Observed on the `workers.dev` preview: a script `404` and an explorer left
 uninitialized between 0 and 11 s after a deploy, in a loop that ran for
 7 minutes, and once about 2 minutes after another deploy. Tabs already open
 are not affected, since the build has no lazy-loaded chunks; a reload fixes
-the page. Mitigations (carrying the previous build's assets, a two-phase
-deploy) are tracked in #168.
+the page.
+
+**Carried assets (#168).** Before `wrangler deploy`, the "Carry the served
+release's assets" step of `deploy-web.yml` runs
+`scripts/ci/carry-web-assets.ts`: it fetches `/`, `/explore/`,
+`/countries/fr/` and `/countries/fr/?lang=en` on production, follows their
+scripts and stylesheets (relative chunk imports included) to every
+`/_astro/*` file they load, and downloads the ones the new build lacks into
+`apps/web/dist/client/_astro`, never overwriting a file. HTML of the previous
+release served during propagation then finds its scripts on the new
+version. The step never fails the deploy: production unreachable or a page
+that does not answer `200` carries nothing, an asset that does not answer
+`200` is skipped, each with a `::warning::` in the run; the log ends with
+the number of files carried. To see what a deploy would carry, from a
+fresh `bun run web:build`:
+
+```bash
+bun scripts/ci/carry-web-assets.ts --origin https://idro.juherr.dev \
+  --client-dir apps/web/dist/client --dry-run
+```
+
+`0 to carry` means production serves the same scripts as the local build.
+
+Known limitation: new HTML reaching a location still on the previous
+version can still miss its scripts in that window, since the previous
+version's manifest cannot gain the new files. Covering it needs a two-phase
+deploy (both releases' assets first, the HTML second), not adopted.
+`bun run web:e2e:transition` covers the carried direction (HTML of build A,
+every `/_astro/*` from build B).
 
 ### Rollback
 

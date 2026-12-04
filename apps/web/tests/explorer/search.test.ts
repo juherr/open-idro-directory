@@ -316,6 +316,67 @@ describe("createSearchController", () => {
     expect(t.last().results).toEqual({ kind: "error", error: "network", items: first });
   });
 
+  it("re-runs the same query on retry after a failed first page", async () => {
+    const t = setup("?q=Alpha+Laden&country=DE");
+    t.controller.start();
+    t.parties[0]?.answer.reject(new ApiError({ kind: "http", message: "500", status: 500 }));
+    await flush();
+
+    t.controller.retry();
+
+    expect(t.parties.map((call) => call.query)).toEqual([
+      { country: "DE", q: "Alpha Laden", limit: 25 },
+      { country: "DE", q: "Alpha Laden", limit: 25 },
+    ]);
+    expect(t.last().results).toEqual({ kind: "loading" });
+    const items = [party("DE", "ALP")];
+    t.parties[1]?.answer.resolve(page(items));
+    await flush();
+    expect(t.last().results).toMatchObject({ kind: "results", items });
+    expect(t.urls).toEqual([]);
+  });
+
+  it("retries the failed page of a load more and keeps the rows shown", async () => {
+    const t = setup();
+    t.controller.start();
+    const first = [party("FR", "AAA")];
+    t.parties[0]?.answer.resolve(page(first, "c2"));
+    await flush();
+    t.controller.loadMore();
+    t.parties[1]?.answer.reject(new ApiError({ kind: "network", message: "offline" }));
+    await flush();
+
+    t.controller.retry();
+
+    expect(t.parties[2]?.query).toEqual({ cursor: "c2", limit: 25 });
+    expect(t.last()).toMatchObject({
+      apiPath: "/api/v1/parties?limit=25&cursor=c2",
+      results: { kind: "results", items: first, nextCursor: "c2", appending: true },
+    });
+    const second = [party("FR", "BBB")];
+    t.parties[2]?.answer.resolve(page(second));
+    await flush();
+    expect(t.last().results).toEqual({
+      kind: "results",
+      items: [...first, ...second],
+      page: second,
+      nextCursor: null,
+      appending: false,
+    });
+  });
+
+  it("ignores retry when nothing failed", async () => {
+    const t = setup();
+    t.controller.retry();
+    t.controller.start();
+    t.parties[0]?.answer.resolve(page([party("FR", "AAA")], "c2"));
+    await flush();
+
+    t.controller.retry();
+
+    expect(t.parties).toHaveLength(1);
+  });
+
   it("drops a load more of a superseded query and aborts it", async () => {
     const t = setup("?q=old");
     t.controller.start();
@@ -359,19 +420,43 @@ describe("createSearchController", () => {
     expect(t.last().resolved).toEqual({ input: "FR*SHR", party: shr });
   });
 
-  it("shows no resolved party when the resolve fails or finds none", async () => {
+  it("shows no resolved party and no notice when the resolve finds none", async () => {
     const t = setup("?q=FR*SHR");
     t.controller.start();
     t.resolves[0]?.answer.resolve(
       fresh<Resolution>({ input: "FR*SHR", warnings: [], ambiguous: false, party: null }),
     );
     await flush();
-    expect(t.last().resolved).toBeNull();
+
+    expect(t.last()).toMatchObject({ resolved: null, resolveFailed: false });
+  });
+
+  it("flags a failed resolve and keeps the results of the search", async () => {
+    const t = setup("?q=FR*SHR");
+    t.controller.start();
+    const items = [party("FR", "SHR")];
+    t.parties[0]?.answer.resolve(page(items));
+    t.resolves[0]?.answer.reject(new ApiError({ kind: "http", message: "500", status: 500 }));
+    await flush();
+
+    expect(t.last()).toMatchObject({
+      resolved: null,
+      resolveFailed: true,
+      results: { kind: "results", items },
+    });
 
     t.controller.submit(state({ q: "FR*XYZ" }));
-    t.resolves[1]?.answer.reject(new ApiError({ kind: "http", message: "404", status: 404 }));
+    expect(t.last().resolveFailed).toBe(false);
+  });
+
+  it("stays silent on the aborted resolve of a superseded identifier", async () => {
+    const t = setup("?q=FR*OLD");
+    t.controller.start();
+    t.controller.submit(state({ q: "Alpha Laden" }));
+    t.resolves[0]?.answer.reject(new ApiError({ kind: "aborted", message: "aborted" }));
     await flush();
-    expect(t.last().resolved).toBeNull();
+
+    expect(t.views.some((view) => view.resolveFailed)).toBe(false);
   });
 
   it("drops the late resolve of a superseded identifier and aborts it", async () => {
@@ -413,6 +498,7 @@ describe("createSearchController", () => {
       apiPath: "",
       results: { kind: "foreign-notice", countryCode: "DE", emobilityId: "DEABC" },
       resolved: null,
+      resolveFailed: false,
     });
   });
 

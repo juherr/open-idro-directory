@@ -59,6 +59,8 @@ export interface SearchView {
   apiPath: string;
   results: ResultsView;
   resolved: ResolvedParty | null;
+  /** The identifier lookup failed; `resolved` is then `null` though the party may exist. */
+  resolveFailed: boolean;
 }
 
 /**
@@ -88,6 +90,12 @@ export interface SearchController {
   submit(state: SearchState): void;
   /** Appends the next page; ignored without a cursor or while a page loads. */
   loadMore(): void;
+  /**
+   * After a failed page, requests it again: the whole query when the first
+   * page failed, the failed « load more » page otherwise. Ignored when
+   * nothing failed.
+   */
+  retry(): void;
   /** The last view emitted. */
   view(): SearchView;
   /** The roles fetched so far, keyed by `Party.key`. */
@@ -114,10 +122,13 @@ export function createSearchController(seams: SearchSeams): SearchController {
     apiPath: "",
     results: { kind: "idle" },
     resolved: null,
+    resolveFailed: false,
   };
   // Bumped by every new query: a response of a superseded one is dropped.
   let generation = 0;
   let controller = new AbortController();
+  // The cursor of the page that failed, `null` for a first page.
+  let failedCursor: string | null = null;
 
   const emit = (patch: Partial<SearchView>) => {
     view = { ...view, ...patch };
@@ -146,21 +157,35 @@ export function createSearchController(seams: SearchSeams): SearchController {
       void enrichRoles(current, data.items);
     } catch (error) {
       if (current !== generation) return;
+      failedCursor = cursor;
       emit({ results: { kind: "error", error: errorKind(error), items: shown } });
     }
   }
 
+  // A superseded lookup is aborted and then dropped by the generation
+  // check, so only a failure of the current query raises the notice.
   async function resolve(current: number, emobilityId: string) {
     const { signal } = controller;
     let resolved: ResolvedParty | null = null;
+    let resolveFailed = false;
     try {
       const data = freshData(await api.resolve(emobilityId, { signal }));
       resolved = data.party ? { input: data.input, party: data.party } : null;
     } catch {
-      resolved = null;
+      resolveFailed = true;
     }
     if (current !== generation) return;
-    emit({ resolved });
+    emit({ resolved, resolveFailed });
+  }
+
+  // Requests the page of `cursor` after the rows `items` already shown;
+  // `page` stays the last page received while the next one loads.
+  function appendPage(items: readonly Party[], page: readonly Party[], cursor: string) {
+    emit({
+      apiPath: scope.buildApiPath(view.state, cursor) ?? "",
+      results: { kind: "results", items, page, nextCursor: cursor, appending: true },
+    });
+    void fetchPage(generation, cursor, items);
   }
 
   // Commits nothing until every row is in, and nothing at all for a
@@ -197,6 +222,7 @@ export function createSearchController(seams: SearchSeams): SearchController {
     generation += 1;
     controller.abort();
     controller = new AbortController();
+    failedCursor = null;
     const current = generation;
     const plan = scope.planQuery(state);
     if (plan.kind === "foreign-identifier") {
@@ -206,10 +232,17 @@ export function createSearchController(seams: SearchSeams): SearchController {
         apiPath: "",
         results: { kind: "foreign-notice", countryCode, emobilityId },
         resolved: null,
+        resolveFailed: false,
       });
       return;
     }
-    emit({ state, apiPath: plan.searchPath, results: { kind: "loading" }, resolved: null });
+    emit({
+      state,
+      apiPath: plan.searchPath,
+      results: { kind: "loading" },
+      resolved: null,
+      resolveFailed: false,
+    });
     const emobilityId = scope.resolveIdentifier(state.q);
     if (emobilityId) void resolve(current, emobilityId);
     void fetchPage(current, null, []);
@@ -225,11 +258,16 @@ export function createSearchController(seams: SearchSeams): SearchController {
     loadMore: () => {
       const results = view.results;
       if (results.kind !== "results" || !results.nextCursor || results.appending) return;
-      emit({
-        apiPath: scope.buildApiPath(view.state, results.nextCursor) ?? "",
-        results: { ...results, appending: true },
-      });
-      void fetchPage(generation, results.nextCursor, results.items);
+      appendPage(results.items, results.page, results.nextCursor);
+    },
+    retry: () => {
+      const results = view.results;
+      if (results.kind !== "error") return;
+      if (failedCursor === null) {
+        run(view.state);
+        return;
+      }
+      appendPage(results.items, [], failedCursor);
     },
     view: () => view,
     roles: () => roleCache,

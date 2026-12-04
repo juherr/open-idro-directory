@@ -9,6 +9,7 @@ import {
   foreignNoticeHtml,
   loadingStateHtml,
   resolveBannerHtml,
+  resolveFailedNotice,
   resultRowsHtml,
   resultsView,
   roleBadgeHtml,
@@ -182,6 +183,7 @@ describe("resultsView", () => {
       rowsHtml: "",
       loadingHidden: true,
       emptyHidden: true,
+      errorHidden: true,
       loadMoreHidden: true,
       loadMoreDisabled: false,
       countLabel: "",
@@ -193,6 +195,7 @@ describe("resultsView", () => {
       rowsHtml: "",
       loadingHidden: false,
       emptyHidden: true,
+      errorHidden: true,
       loadMoreHidden: true,
       loadMoreDisabled: false,
       countLabel: "",
@@ -250,25 +253,49 @@ describe("resultsView", () => {
       rowsHtml: "",
       loadingHidden: true,
       emptyHidden: false,
+      errorHidden: true,
       loadMoreHidden: true,
       loadMoreDisabled: false,
       countLabel: "0 operators shown",
     });
   });
 
-  it("shows the empty box on a failed first page, as explorer.js does", () => {
-    expect(view({ kind: "error", error: "timeout", items: [] })).toEqual(view({ kind: "empty" }));
+  it("shows the error box, not the empty one, on a failed first page", () => {
+    expect(view({ kind: "error", error: "timeout", items: [] })).toEqual({
+      rowsHtml: "",
+      loadingHidden: true,
+      emptyHidden: true,
+      errorHidden: false,
+      loadMoreHidden: true,
+      loadMoreDisabled: false,
+      countLabel: "Search failed",
+    });
+    expect(
+      resultsView({ kind: "error", error: "http", items: [] }, new Map(), fr, "fr").countLabel,
+    ).toBe("Échec de la recherche");
   });
 
-  it("keeps the rows shown and drops « load more » when a further page fails", () => {
+  it("keeps the rows shown and puts the error box in place of « load more » when a further page fails", () => {
     const failed = view({ kind: "error", error: "network", items: rows });
     expect(failed).toMatchObject({
       emptyHidden: true,
+      errorHidden: false,
       loadingHidden: true,
       loadMoreHidden: true,
-      countLabel: "2 operators shown",
+      countLabel: "2 operators shown · Search failed",
     });
     expect(failed.rowsHtml.match(/class="table-row"/g)).toHaveLength(2);
+  });
+
+  it("hides the error box outside a failure", () => {
+    for (const results of [
+      { kind: "idle" },
+      { kind: "loading" },
+      { kind: "empty" },
+      { kind: "results", items: rows, page: rows, nextCursor: null, appending: false },
+    ] as const) {
+      expect(view(results).errorHidden).toBe(true);
+    }
   });
 
   it("shows nothing but the notice on a foreign identifier", () => {
@@ -286,6 +313,28 @@ describe("loadingStateHtml and emptyStateHtml", () => {
     expect(emptyStateHtml(en)).toBe(
       "<strong>No results</strong><span>Adjust your search or filters.</span>",
     );
+  });
+});
+
+describe("resolveFailedNotice", () => {
+  const loading: ResultsView = { kind: "loading" };
+
+  it("is empty unless the resolve failed", () => {
+    expect(resolveFailedNotice(false, loading, en)).toBe("");
+  });
+
+  it("words the failed identifier lookup next to the search results", () => {
+    const results: ResultsView = { kind: "empty" };
+    expect(resolveFailedNotice(true, results, en)).toBe(
+      "The exact identifier lookup failed. The list below shows the search results only.",
+    );
+    expect(resolveFailedNotice(true, loading, fr)).toBe(
+      "La recherche exacte de l'identifiant a échoué. La liste ci-dessous ne montre que les résultats de la recherche.",
+    );
+  });
+
+  it("leaves a failed search to the error box", () => {
+    expect(resolveFailedNotice(true, { kind: "error", error: "http", items: [] }, en)).toBe("");
   });
 });
 

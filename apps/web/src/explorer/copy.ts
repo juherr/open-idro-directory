@@ -33,6 +33,14 @@ export type ExplorerCommonCopy = {
   loading: string;
   emptyTitle: string;
   emptyBody: string;
+  /** The box of a failed search, with `retry` on its button. */
+  errorTitle: string;
+  errorBody: string;
+  /** What the live result count announces when a search fails. */
+  errorLabel: string;
+  retry: string;
+  /** The notice of a failed identifier lookup next to a successful search. */
+  resolveFailed: string;
   more: string;
   /** `{id}` and `{country}` are replaced by the identifier and its country. */
   belongsTo: string;
@@ -123,6 +131,12 @@ const en: ExplorerCopy = {
     loading: "Loading...",
     emptyTitle: "No results",
     emptyBody: "Adjust your search or filters.",
+    errorTitle: "The search could not be completed",
+    errorBody: "The directory did not answer. Try again in a moment.",
+    errorLabel: "Search failed",
+    retry: "Try again",
+    resolveFailed:
+      "The exact identifier lookup failed. The list below shows the search results only.",
     more: "Load more",
     belongsTo: "{id} belongs to {country}.",
     conflict: "Conflict",
@@ -184,6 +198,12 @@ const fr: ExplorerCopy = {
     loading: "Chargement...",
     emptyTitle: "Aucun résultat",
     emptyBody: "Ajustez votre recherche ou vos filtres.",
+    errorTitle: "La recherche n'a pas pu aboutir",
+    errorBody: "L'annuaire n'a pas répondu. Réessayez dans un instant.",
+    errorLabel: "Échec de la recherche",
+    retry: "Réessayer",
+    resolveFailed:
+      "La recherche exacte de l'identifiant a échoué. La liste ci-dessous ne montre que les résultats de la recherche.",
     more: "Charger plus",
     belongsTo: "{id} relève d'un autre pays : {country}.",
     conflict: "Conflit",

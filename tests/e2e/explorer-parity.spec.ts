@@ -86,26 +86,73 @@ test("the explorer shows its loading state until the parties arrive", async ({ p
   await expect(loading).toBeHidden();
 });
 
-// Neither target tells a failed request from an empty result: the scenario
-// pins that the explorer survives the failure, not how it words it.
-test("the explorer recovers from a failed search", async ({ page }) => {
-  let failures = 1;
-  await page.route(
-    (url) => isPartyList(url),
-    (route) => {
-      if (failures-- > 0) {
-        return route.fulfill({ status: 500, json: { error: { code: "INTERNAL_ERROR" } } });
-      }
-      return route.continue();
-    },
-  );
+/** Answers the next `failures` requests of `matches` with a 500. */
+async function failNext(page: Page, matches: (url: URL) => boolean, failures = 1) {
+  let left = failures;
+  await page.route(matches, (route) => {
+    if (left-- > 0) {
+      return route.fulfill({ status: 500, json: { error: { code: "INTERNAL_ERROR" } } });
+    }
+    return route.continue();
+  });
+}
+
+test("a failed search shows an error, not an empty result, and the next search works", async ({
+  page,
+}) => {
+  await failNext(page, isPartyList);
 
   await page.goto("/explore/");
-  await expect(page.getByText("0 operators shown")).toBeVisible();
+  await expect(page.getByText("The search could not be completed")).toBeVisible();
+  await expect(page.getByText("Search failed", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await expect(page.getByText("No results", { exact: true })).toBeHidden();
+  await expect(page.getByText("0 operators shown")).toBeHidden();
   await expect(resultRows(page)).toHaveCount(0);
 
   await search(page, "Revoked");
   await expect(resultRows(page)).toHaveCount(1);
+  await expect(page.getByText("The search could not be completed")).toBeHidden();
+});
+
+test("the retry button runs a failed search again", async ({ page }) => {
+  await failNext(page, isPartyList);
+
+  await page.goto("/explore/?q=Revoked");
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  await expect(resultRows(page)).toHaveCount(1);
+  await expect(resultRow(page, "Revoked Charge France")).toBeVisible();
+  await expect(page.getByText("The search could not be completed")).toBeHidden();
+  await expect(page).toHaveURL(/\/explore\/\?q=Revoked$/);
+});
+
+test("a failed « load more » keeps the rows and retries the page", async ({ page }) => {
+  await page.goto("/explore/");
+  await expect(resultRows(page)).toHaveCount(25);
+  await failNext(page, (url) => isPartyList(url) && url.searchParams.has("cursor"));
+
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(page.getByText("25 operators shown · Search failed")).toBeVisible();
+  await expect(resultRows(page)).toHaveCount(25);
+  await expect(page.getByRole("button", { name: "Load more" })).toBeHidden();
+
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("The search could not be completed")).toBeHidden();
+  await expect(resultRows(page)).not.toHaveCount(25);
+});
+
+test("a failed identifier lookup keeps the results and says so", async ({ page }) => {
+  await failNext(page, (url) => url.pathname.startsWith("/api/v1/resolve/"));
+
+  await page.goto("/explore/?q=FR*RVK");
+  await expect(
+    page.getByText(
+      "The exact identifier lookup failed. The list below shows the search results only.",
+    ),
+  ).toBeVisible();
+  await expect(resultRows(page)).toHaveCount(1);
+  await expect(page.getByText("Identifier resolved", { exact: true })).toBeHidden();
 });
 
 test.describe("with a French browser", () => {

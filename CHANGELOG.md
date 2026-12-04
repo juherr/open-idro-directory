@@ -316,6 +316,12 @@ confirmation, confirmedBy }` block saying what the registers of the
   sitting inside it. The search box of the explorer and of the country pages
   is named "Search operators and identifiers" / "Rechercher des opérateurs et
   des identifiants", following the language switch (#166).
+- Website explorer: a failed search no longer reads as "No results". It shows
+  an error box in French and English with a "Try again" button, and the live
+  result count announces "Search failed" instead of "0 operators shown". A
+  failed "Load more" keeps the rows already shown and offers to retry that
+  page. When only the exact identifier lookup fails, the search results stay
+  and a notice says so (#167).
 - TII DXP: a CPO whose `locations` are missing, not an array, or hold an entry
   that is not an object now raises a parse warning (`DXP_MISSING_LOCATIONS`,
   `DXP_INVALID_LOCATIONS`, `DXP_INVALID_LOCATION`) listed in the `rowIssues`

@@ -33,6 +33,7 @@ import {
   contextLabelHtml,
   foreignNoticeHtml,
   resolveBannerHtml,
+  resolveFailedNotice,
   resultsView,
 } from "./render.ts";
 import { createSearchController, freshData, type SearchView } from "./search.ts";
@@ -150,6 +151,7 @@ export function mountExplorer(root: HTMLElement): void {
     if (focused && !focused.isConnected && country && party) findRow(country, party)?.focus();
     setHidden("loading", section.loadingHidden);
     setHidden("empty", section.emptyHidden);
+    setHidden("search-error", section.errorHidden);
     setHidden("load-more-wrap", section.loadMoreHidden);
     const more = byId<HTMLButtonElement>("load-more");
     if (more) more.disabled = section.loadMoreDisabled;
@@ -161,6 +163,9 @@ export function mountExplorer(root: HTMLElement): void {
     const banner = resolveBannerHtml(view.resolved, dict, lang);
     setHtml("resolve-banner", banner);
     setHidden("resolve-banner", !banner);
+    const failed = resolveFailedNotice(view.resolveFailed, view.results, dict);
+    setText("resolve-failed", failed);
+    setHidden("resolve-failed", !failed);
     const notice = foreignNoticeHtml(view.results, counts, dict, lang);
     setHtml("foreign-notice", notice);
     setHidden("foreign-notice", !notice);
@@ -243,6 +248,7 @@ export function mountExplorer(root: HTMLElement): void {
     }, COPIED_MS);
   });
   byId("load-more")?.addEventListener("click", () => search.loadMore());
+  byId("retry-search")?.addEventListener("click", () => search.retry());
   byId("results")?.addEventListener("click", (event) => {
     const row = (event.target as Element | null)?.closest<HTMLElement>(".table-row");
     const { country, party } = row?.dataset ?? {};

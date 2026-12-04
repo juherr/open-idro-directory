@@ -80,6 +80,8 @@ export interface ResultsSectionView {
   rowsHtml: string;
   loadingHidden: boolean;
   emptyHidden: boolean;
+  /** The box of a failed search, with its retry button. */
+  errorHidden: boolean;
   loadMoreHidden: boolean;
   /** A « load more » is in flight: the button stays shown but cannot be pressed. */
   loadMoreDisabled: boolean;
@@ -94,6 +96,7 @@ const HIDDEN_SECTION: ResultsSectionView = {
   rowsHtml: "",
   loadingHidden: true,
   emptyHidden: true,
+  errorHidden: true,
   loadMoreHidden: true,
   loadMoreDisabled: false,
   countLabel: "",
@@ -101,13 +104,14 @@ const HIDDEN_SECTION: ResultsSectionView = {
 
 /**
  * The result section of `results`, as renderRows of explorer.js. A failed
- * first page shows the empty box, as the legacy does; a failed « load
- * more » keeps the rows shown and drops the button.
+ * page shows the error box instead of the empty one, and the live count
+ * announces the failure: a failed first page shows no rows, a failed « load
+ * more » keeps the rows shown and puts the error box in place of the button.
  */
 export function resultsView(
   results: ResultsView,
   roles: RoleCache,
-  copy: Pick<ExplorerCommonCopy, "results">,
+  copy: Pick<ExplorerCommonCopy, "results" | "errorLabel">,
   lang: Lang,
 ): ResultsSectionView {
   const shown = (items: readonly Party[], patch: Partial<ResultsSectionView> = {}) => ({
@@ -126,7 +130,13 @@ export function resultsView(
     case "empty":
       return shown([]);
     case "error":
-      return shown(results.items);
+      return shown(results.items, {
+        emptyHidden: true,
+        errorHidden: false,
+        countLabel: results.items.length
+          ? `${results.items.length} ${copy.results} ${EXPLORER_CONSTANTS.separator} ${copy.errorLabel}`
+          : copy.errorLabel,
+      });
     case "results":
       return shown(results.items, {
         loadMoreHidden: !results.nextCursor,
@@ -143,6 +153,19 @@ export function loadingStateHtml(copy: Pick<ExplorerCommonCopy, "loading">): str
 /** The content of the `#empty` box of explore/index.html. */
 export function emptyStateHtml(copy: Pick<ExplorerCommonCopy, "emptyTitle" | "emptyBody">): string {
   return `<strong>${escapeHtml(copy.emptyTitle)}</strong><span>${escapeHtml(copy.emptyBody)}</span>`;
+}
+
+/**
+ * The text of `#resolve-failed`, `""` (the notice is then hidden) unless the
+ * identifier lookup failed while the search did not: a failed search has the
+ * error box already.
+ */
+export function resolveFailedNotice(
+  resolveFailed: boolean,
+  results: ResultsView,
+  copy: Pick<ExplorerCommonCopy, "resolveFailed">,
+): string {
+  return resolveFailed && results.kind !== "error" ? copy.resolveFailed : "";
 }
 
 /**

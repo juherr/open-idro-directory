@@ -147,6 +147,7 @@ const columns = ["colId", "colName", "colCountry", "colStatus", "colRoles"] as c
     )
   }
   <Panel class="resolve-banner" id="resolve-banner" hidden></Panel>
+  <p class="resolve-banner resolve-failed" id="resolve-failed" role="status" hidden></p>
 
   <div class="results-meta">
     <div class="result-label" id="result-label" aria-live="polite"></div>
@@ -172,6 +173,13 @@ const columns = ["colId", "colName", "colCountry", "colStatus", "colRoles"] as c
     <div class="empty-state" id="empty" hidden>
       <strong {...i18n("emptyTitle")}>{t.emptyTitle}</strong>{" "}
       <span {...i18n("emptyBody")}>{t.emptyBody}</span>
+    </div>
+    <div class="empty-state search-error" id="search-error" hidden>
+      <strong {...i18n("errorTitle")}>{t.errorTitle}</strong>{" "}
+      <span {...i18n("errorBody")}>{t.errorBody}</span>
+      <button class="load-more" type="button" id="retry-search" {...i18n("retry")}>
+        {t.retry}
+      </button>
     </div>
   </Table>
 

@@ -79,23 +79,34 @@ different sources retain separate source records and provenance.
 
 ## Irish Register
 
-The `ie-tii` connector reads the PDF edition dated 30 November 2026. Each record
-carries that date in `metadata.tiiRegisterDate`, read from the register's
-"Last Updated" line; an edition without it still parses, with a
-`TII_REGISTER_DATE_MISSING` warning.
+The `ie-tii` connector reads the latest PDF edition the ZEVI listing page links
+(see "Dated URLs" below). Each record carries the edition's date in
+`metadata.tiiRegisterDate`, read from the register's "Last Updated" line, and
+the URL of the edition fetched in `source.sourceUrl`; an edition without a date
+still parses, with a `TII_REGISTER_DATE_MISSING` warning.
 
 - **Hosting.** Since the 9 November 2026 edition the register is published on
   zevi.ie instead of tii.ie, and reused under the zevi.ie terms: Government
   copyright, reproduction allowed with acknowledgement of the source,
   third-party material excluded. TII's CC BY 4.0 policy covers the information
   TII publishes itself.
-- **Dated URLs.** Each edition has its own dated file name. The latest one is
-  linked from the ZEVI page
-  [What is the IDRO?](https://www.zevi.ie/alternative-fuels-data-office/what-is-the-identification-registration-organisation),
-  itself linked from TII's IDRO page. Until the connector discovers it there,
-  the descriptor URL is updated by hand
-  ([#185](https://github.com/juherr/open-idro-directory/issues/185)): the
-  9 November edition was superseded three weeks later.
+- **Dated URLs.** Each edition has its own dated file name: the 9 November
+  edition was superseded three weeks later. The latest one is linked from the
+  ZEVI page
+  [What is the IDRO?](https://www.zevi.ie/afi-data-office/what-is-the-identification-registration-organisation)
+  (the `/alternative-fuels-data-office/` path redirects there), itself linked
+  from TII's IDRO page. The connector reads that page and fetches the one
+  register PDF it links, on `www.zevi.ie` or `www.tii.ie` only
+  ([#185](https://github.com/juherr/open-idro-directory/issues/185)).
+- **Fallback and older editions.** When the page cannot be read, links no
+  register, several distinct ones, or one on another host, the connector
+  fetches the descriptor URL instead. The build warns with
+  `TII_REGISTER_DISCOVERY_FAILED`, and the change report lists the source
+  under "Discovery fallbacks". An edition whose "Last Updated" date is earlier
+  than the published one fails with `TII_OLDER_EDITION`: the source keeps its
+  published records and turns stale. The change report states each change of
+  edition, with the previous and new date and URL. The "Last Updated" date
+  remains the staleness signal: a fallback to the same edition passes.
 - **Clipped trading name.** The 9 November edition prints Source EV's trading
   name as `Limited`, the last word of a clipped cell. A trading name that is
   only a company form (`Limited`, `Ltd`, `Ltd.`) is not used as the
@@ -112,6 +123,9 @@ carries that date in `metadata.tiiRegisterDate`, read from the register's
 `tests/unit/tii-parser.test.ts` covers the three captured editions
 (`tests/fixtures/ie-tii/`: March, 9 November and 30 November 2026), the date,
 the trading-name fallback and the alternative IDs.
+`tests/unit/tii-register-discovery.test.ts` covers the discovery on a capture of
+the listing page (`idro-listing-page-2026-12.html`), the fallback and the
+older-edition guard.
 
 ### TII Data Exchange Platform
 

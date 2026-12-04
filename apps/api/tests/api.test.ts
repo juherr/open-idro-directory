@@ -2,8 +2,19 @@ import { describe, expect, it, vi } from "vitest";
 import { ifNoneMatchMatches } from "../src/domain/etag.js";
 import { createApp, type Env } from "../src/http/app.js";
 import worker from "../src/index.js";
-import type { SourceRow } from "../src/infrastructure/d1/types.js";
-import { fakeD1, first, release, source, type FakeD1Options } from "./support/api-fixtures.js";
+import type { SQLInputValue } from "node:sqlite";
+import { CACHE_CONTROL } from "../src/domain/constants.js";
+import type { NonIdrrObservationRow, SourceRow } from "../src/infrastructure/d1/types.js";
+import {
+  fakeD1,
+  first,
+  nonIdrrObservation,
+  release,
+  source,
+  unknownPartyNonIdrrObservation,
+  type FakeD1Options,
+} from "./support/api-fixtures.js";
+import { migratedDatabase, recordingD1 } from "./support/sqlite-d1.js";
 
 // Passthrough, so a test can fail a request right after its ETag is set.
 vi.mock("../src/domain/etag.js", async (importOriginal) => {
@@ -260,13 +271,15 @@ describe("Cloudflare API", () => {
     const document = (await (await request("/openapi.json")).json()) as {
       paths: Record<string, { get: { parameters?: Array<Record<string, unknown>> } }>;
     };
+    const pathParameters = (parameters: Array<Record<string, unknown>> = []) =>
+      parameters.filter((parameter) => parameter.in === "path");
 
     expect(document.paths["/api/v1/countries/{countryCode}"]?.get.parameters).toEqual([
       { name: "countryCode", in: "path", required: true, schema: { type: "string" } },
     ]);
     for (const [path, item] of Object.entries(document.paths)) {
       const variables = [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]);
-      expect(item.get.parameters ?? [], path).toEqual(
+      expect(pathParameters(item.get.parameters), path).toEqual(
         variables.map((name) => ({ name, in: "path", required: true, schema: { type: "string" } })),
       );
     }
@@ -404,6 +417,226 @@ describe("Cloudflare API", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("etag")).toBeNull();
+  });
+});
+
+describe("non-IDRR observations (#184)", () => {
+  const route = "/api/v1/parties/FR/ABC/non-idrr-observations";
+
+  it("lists a party's observations with their licence and carried-over flag", async () => {
+    const response = await request(route);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe(CACHE_CONTROL.default);
+    expect(response.headers.get("etag")).toMatch(/^"/);
+    const body = (await response.json()) as { data: unknown };
+    expect(body.data).toEqual({
+      items: [
+        {
+          key: "ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:CPO",
+          scheme: "EMI3_OPERATOR_ID",
+          countryCode: "FR",
+          partyId: "ABC",
+          normalizedValue: "FRABC",
+          role: "CPO",
+          status: "ACTIVE",
+          organization: {
+            name: "Example Mobility",
+            legalName: "Example Legal Group",
+            website: "https://example.com",
+          },
+          source: {
+            sourceId: "ie-tii-dxp",
+            name: "TII Data Exchange Platform",
+            authorityLevel: "SECONDARY",
+            observationType: "NETWORK_REGISTRATION",
+            sourceRecordId: "dxp-1",
+            sourceValue: "FR*ABC",
+            sourceUrl: "https://dxp.example/feed",
+            evidenceUrl: "https://dxp.example/feed#dxp-1",
+            firstSeenAt: "2026-01-01T00:00:00.000Z",
+            lastSeenAt: "2026-01-02T00:00:00.000Z",
+          },
+          lastObservedAt: "2026-01-03T00:00:00.000Z",
+          carriedOver: true,
+          confidence: 0.7,
+          licence: {
+            name: "CC BY 4.0",
+            url: "https://creativecommons.org/licenses/by/4.0/",
+            attributionNotice: "Contains TII data.",
+          },
+        },
+      ],
+      pagination: { nextCursor: null },
+    });
+  });
+
+  it("revalidates the route with the dataset ETag", async () => {
+    const first = await request(route);
+    const second = await request(route, {
+      headers: { "If-None-Match": first.headers.get("etag") ?? "" },
+    });
+    expect(second.status).toBe(304);
+  });
+
+  it("serves the observations of a party the registry does not hold", async () => {
+    const response = await request("/api/v1/parties/ie/new/non-idrr-observations");
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      data: { items: Array<{ partyId: string; carriedOver: boolean; licence: unknown }> };
+    };
+    expect(body.data.items).toEqual([
+      expect.objectContaining({
+        partyId: "NEW",
+        carriedOver: false,
+        licence: { name: null, url: null, attributionNotice: null },
+      }),
+    ]);
+  });
+
+  it("answers an empty list, not a 404, for a party without observations", async () => {
+    const response = await request("/api/v1/parties/DE/QQQ/non-idrr-observations");
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { data: unknown };
+    expect(body.data).toEqual({ items: [], pagination: { nextCursor: null } });
+  });
+
+  it("rejects a malformed party like the other party routes", async () => {
+    const response = await request("/api/v1/parties/F1/ABC/non-idrr-observations");
+
+    expect(response.status).toBe(422);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("UNSUPPORTED_IDENTIFIER");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("etag")).toBeNull();
+  });
+
+  it("documents the route, its filters and its item schema in OpenAPI", async () => {
+    const document = (await (await request("/openapi.json")).json()) as {
+      paths: Record<
+        string,
+        {
+          get: {
+            description?: string;
+            parameters: Array<{ name: string; in: string }>;
+            responses: Record<string, unknown>;
+          };
+        }
+      >;
+      components: { schemas: Record<string, { required?: string[]; description?: string }> };
+    };
+    const operation =
+      document.paths["/api/v1/parties/{countryCode}/{partyId}/non-idrr-observations"]?.get;
+
+    expect(JSON.stringify(operation?.responses["200"])).toContain(
+      "#/components/schemas/NonIdrrObservation",
+    );
+    expect(operation?.responses["400"]).toBeDefined();
+    expect(operation?.parameters.filter((parameter) => parameter.in === "query")).toEqual(
+      ["source", "scheme", "observationType", "limit", "cursor"].map((name) =>
+        expect.objectContaining({ name, in: "query" }),
+      ),
+    );
+    expect(operation?.description).toContain("never merged into registry records");
+    expect(operation?.description).toContain("never implies a deregistration");
+    expect(operation?.description).toContain("carriedOver");
+
+    const body = (await (await request(route)).json()) as {
+      data: { items: Array<Record<string, unknown>> };
+    };
+    expect(document.components.schemas.NonIdrrObservation?.required?.slice().sort()).toEqual(
+      Object.keys(body.data.items[0] ?? {}).sort(),
+    );
+  });
+
+  it("rejects an unknown filter", async () => {
+    const response = await request(`${route}?severity=HIGH`);
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("INVALID_QUERY");
+  });
+
+  describe("on SQLite", () => {
+    const rows: NonIdrrObservationRow[] = [
+      nonIdrrObservation,
+      {
+        ...nonIdrrObservation,
+        key: "ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:EMSP",
+        role: "EMSP",
+        observation_type: "INFRASTRUCTURE_OBSERVATION",
+      },
+      {
+        ...nonIdrrObservation,
+        key: "other-feed:LEGACY:FRABC:CPO",
+        scheme: "LEGACY",
+        source_id: "other-feed",
+      },
+      unknownPartyNonIdrrObservation,
+    ];
+
+    function sqliteRequest(path: string) {
+      const db = migratedDatabase();
+      db.prepare(
+        `INSERT INTO dataset_releases (id, git_commit_sha, git_ref, generated_at, imported_at,
+           dataset_checksum, schema_version, record_count, source_count, importer_version)
+         VALUES (?, 'sha', 'main', 't', 't', 'checksum', '1', 0, 0, '0.1.0')`,
+      ).run(release.id);
+      db.prepare("INSERT INTO active_dataset (singleton, dataset_release_id) VALUES (1, ?)").run(
+        release.id,
+      );
+      const columns = Object.keys(nonIdrrObservation);
+      const insert = db.prepare(
+        `INSERT INTO non_idrr_observations (${columns.join(", ")})
+         VALUES (${columns.map(() => "?").join(", ")})`,
+      );
+      for (const row of rows) insert.run(...(Object.values(row) as SQLInputValue[]));
+      return createApp().request(path, undefined, { REGISTRY_DB: recordingD1(db, []) });
+    }
+
+    async function keys(path: string) {
+      const response = await sqliteRequest(path);
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as {
+        data: { items: Array<{ key: string }>; pagination: { nextCursor: string | null } };
+      };
+      return { keys: body.data.items.map((item) => item.key), next: body.data.pagination };
+    }
+
+    it("lists only the requested party, in key order", async () => {
+      expect((await keys(route)).keys).toEqual([
+        "ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:CPO",
+        "ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:EMSP",
+        "other-feed:LEGACY:FRABC:CPO",
+      ]);
+    });
+
+    it.each([
+      ["source=other-feed", ["other-feed:LEGACY:FRABC:CPO"]],
+      [
+        "scheme=EMI3_OPERATOR_ID",
+        ["ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:CPO", "ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:EMSP"],
+      ],
+      ["observationType=INFRASTRUCTURE_OBSERVATION", ["ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:EMSP"]],
+    ])("filters on %s", async (filter, expected) => {
+      expect((await keys(`${route}?${filter}`)).keys).toEqual(expected);
+    });
+
+    it("pages with a keyset cursor", async () => {
+      const firstPage = await keys(`${route}?limit=2`);
+      expect(firstPage.keys).toHaveLength(2);
+      expect(firstPage.next.nextCursor).toEqual(expect.any(String));
+
+      const secondPage = await keys(
+        `${route}?limit=2&cursor=${encodeURIComponent(firstPage.next.nextCursor ?? "")}`,
+      );
+      expect(secondPage).toEqual({
+        keys: ["other-feed:LEGACY:FRABC:CPO"],
+        next: { nextCursor: null },
+      });
+    });
   });
 });
 

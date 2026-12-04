@@ -73,6 +73,38 @@ const ERROR_RESPONSES: Record<string, Record<string, ReturnType<typeof errorResp
   },
 };
 
+const NON_IDRR_OBSERVATIONS =
+  "Complementary observations of non-IDRR observation sources (such as a national charge point data platform), never merged into registry records: they do not change a party's status, roles or conflicts. `carriedOver` marks a source that was unreadable on the last run, whose rows were kept from an earlier one. The absence of an observation never implies a deregistration.";
+
+function queryParameter(name: string, schema: Record<string, unknown>, description: string) {
+  return { name, in: "query", required: false, schema, description };
+}
+
+/** Operation descriptions and query parameters documented beyond the path list, by path. */
+const OPERATION_DETAILS: Record<
+  string,
+  { description: string; parameters: Array<ReturnType<typeof queryParameter>> }
+> = {
+  [`${API_PREFIX}/parties/{countryCode}/{partyId}/non-idrr-observations`]: {
+    description: `${NON_IDRR_OBSERVATIONS} A well-formed party the registry does not hold answers its observations, or an empty list, rather than a 404.`,
+    parameters: [
+      queryParameter("source", { type: "string" }, "Observation source id."),
+      queryParameter("scheme", { type: "string" }, "Identifier scheme."),
+      queryParameter(
+        "observationType",
+        { type: "string", enum: OBSERVATION_TYPES },
+        "Observation type of the source.",
+      ),
+      queryParameter(
+        "limit",
+        { type: "integer", minimum: 1, maximum: 200, default: 50 },
+        "Page size.",
+      ),
+      queryParameter("cursor", { type: "string" }, "Cursor of the next page."),
+    ],
+  },
+};
+
 /** Declares each `{name}` template variable of a path as a required path parameter. */
 function pathParameters(path: string) {
   return [...path.matchAll(/\{([^}]+)\}/g)].map(([, name]) => ({
@@ -106,6 +138,11 @@ export function openApiDocument(origin = "http://localhost:8787") {
           "Observation[]",
         ],
         [`${API_PREFIX}/parties/{countryCode}/{partyId}/conflicts`, "List party conflicts"],
+        [
+          `${API_PREFIX}/parties/{countryCode}/{partyId}/non-idrr-observations`,
+          "List the non-IDRR observations of a party",
+          "NonIdrrObservation[]",
+        ],
         [`${API_PREFIX}/sources`, "List sources", "Source"],
         [`${API_PREFIX}/sources/{sourceId}`, "Get a source", "Source"],
         [`${API_PREFIX}/sources/{sourceId}/parties`, "List parties from a source", "Party[]"],
@@ -119,7 +156,10 @@ export function openApiDocument(origin = "http://localhost:8787") {
         {
           get: {
             summary,
-            ...(path.includes("{") && { parameters: pathParameters(path) }),
+            ...(OPERATION_DETAILS[path] && { description: OPERATION_DETAILS[path].description }),
+            ...((path.includes("{") || OPERATION_DETAILS[path]) && {
+              parameters: [...pathParameters(path), ...(OPERATION_DETAILS[path]?.parameters ?? [])],
+            }),
             responses: {
               "200": successResponse(dataSchema),
               "304": { description: "Not modified" },
@@ -542,6 +582,89 @@ export function openApiDocument(origin = "http://localhost:8787") {
             retrievedAt: dateTime,
             metadata: { type: "object" },
             rawRecordChecksum: nullableString,
+          },
+        },
+        NonIdrrObservation: {
+          type: "object",
+          description: `${NON_IDRR_OBSERVATIONS} The licence and attribution are the observation source's own, carried with each row.`,
+          required: [
+            "key",
+            "scheme",
+            "countryCode",
+            "partyId",
+            "normalizedValue",
+            "role",
+            "status",
+            "organization",
+            "source",
+            "lastObservedAt",
+            "carriedOver",
+            "confidence",
+            "licence",
+          ],
+          properties: {
+            key: { type: "string" },
+            scheme: { type: "string" },
+            countryCode: { type: ["string", "null"], pattern: "^[A-Z]{2}$" },
+            partyId: { type: "string" },
+            normalizedValue: { type: "string" },
+            role: { type: "string" },
+            status: { type: "string" },
+            organization: {
+              type: "object",
+              required: ["name", "legalName", "website"],
+              properties: {
+                name: nullableString,
+                legalName: nullableString,
+                website: nullableString,
+              },
+            },
+            source: {
+              type: "object",
+              required: [
+                "sourceId",
+                "name",
+                "authorityLevel",
+                "observationType",
+                "sourceRecordId",
+                "sourceValue",
+                "sourceUrl",
+                "evidenceUrl",
+                "firstSeenAt",
+                "lastSeenAt",
+              ],
+              properties: {
+                sourceId: { type: "string" },
+                name: { type: "string" },
+                authorityLevel: { type: "string", enum: AUTHORITY_LEVELS },
+                observationType: { type: "string", enum: OBSERVATION_TYPES },
+                sourceRecordId: nullableString,
+                sourceValue: { type: "string" },
+                sourceUrl: { type: "string" },
+                evidenceUrl: nullableString,
+                firstSeenAt: dateTime,
+                lastSeenAt: dateTime,
+              },
+            },
+            lastObservedAt: {
+              ...dateTime,
+              description: "When the observation source was last read.",
+            },
+            carriedOver: {
+              type: "boolean",
+              description:
+                "True when the source was unreadable on the last run and this row was kept from an earlier one.",
+            },
+            confidence: { type: "number" },
+            licence: {
+              type: "object",
+              required: ["name", "url", "attributionNotice"],
+              properties: {
+                name: nullableString,
+                url: nullableString,
+                attributionNotice: nullableString,
+              },
+            },
           },
         },
         SourcePublication: {

@@ -126,3 +126,39 @@ export interface ConflictRow {
   detected_at: string;
   dataset_release_id: string;
 }
+
+/**
+ * An identifier observation of a non-IDRR observation source (migration 0009).
+ * Kept apart from `observations`: it never feeds parties, roles or conflicts.
+ */
+export interface NonIdrrObservationRow {
+  key: string;
+  dataset_release_id: string;
+  /** `CC:PID` like `parties.key`; NULL when the observation has no country code. */
+  party_key: string | null;
+  scheme: string;
+  country_code: string | null;
+  party_id: string;
+  normalized_value: string;
+  role: string;
+  status: string;
+  organization_name: string | null;
+  organization_legal_name: string | null;
+  organization_website: string | null;
+  source_id: string;
+  source_name: string;
+  authority_level: string;
+  observation_type: string;
+  source_record_id: string | null;
+  source_value: string;
+  source_url: string;
+  evidence_url: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_observed_at: string;
+  carried_over: number;
+  confidence: number;
+  licence: string | null;
+  licence_url: string | null;
+  attribution_notice: string | null;
+}

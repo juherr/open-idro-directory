@@ -7,6 +7,7 @@ import {
   countrySummaryPayload,
   datasetPayload,
   listPayload,
+  nonIdrrObservationPayload,
   observationPayload,
   partyPayload,
   sourcePayload,
@@ -29,6 +30,7 @@ import { docsHtml } from "./docs.js";
 import { ApiError, errorResponse } from "./errors.js";
 import {
   conflictQuerySchema,
+  nonIdrrObservationQuerySchema,
   parseCountryCode,
   observationQuerySchema,
   parseCountryParty,
@@ -173,6 +175,22 @@ export function createApp() {
         cursor: decodeCursor(query.cursor),
       });
       return listPayload(result.items, result.nextCursor, conflictPayload);
+    }),
+  );
+
+  // No PARTY_NOT_FOUND here: a NEW_IDENTIFIER observation names an identifier
+  // the registry does not hold, so a well-formed unknown party answers its own
+  // observations, or an empty list.
+  app.get(`${API_PREFIX}/parties/:countryCode/:partyId/non-idrr-observations`, async (c) =>
+    withDataset(c, CACHE_CONTROL.default, async ({ repo, release }) => {
+      const id = parseCountryParty(c.req.param("countryCode"), c.req.param("partyId"));
+      const query = parseQuery(nonIdrrObservationQuerySchema, c.req.query());
+      const result = await repo.listNonIdrrObservations(
+        release.id,
+        `${id.countryCode}:${id.partyId}`,
+        { ...query, cursor: decodeCursor(query.cursor) },
+      );
+      return listPayload(result.items, result.nextCursor, nonIdrrObservationPayload);
     }),
   );
 

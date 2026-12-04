@@ -88,6 +88,29 @@ describe("request-path query plans (#174)", () => {
     for (const { plan } of queries) expect(releaseWideSteps(plan)).toEqual([]);
   });
 
+  it("reads the non-IDRR observations of one party from their party index", async () => {
+    const queries = await plansOf(async (repo) => {
+      await repo.listNonIdrrObservations(RELEASE, "FR:ABC", { limit: 51 });
+      await repo.listNonIdrrObservations(RELEASE, "FR:ABC", {
+        source: "ie-tii-dxp",
+        scheme: "EMI3_OPERATOR_ID",
+        observationType: "NETWORK_REGISTRATION",
+        cursor: { key: "a" },
+        limit: 51,
+      });
+    });
+
+    for (const { plan } of queries) {
+      expect(plan).toEqual([
+        expect.stringMatching(
+          /^SEARCH non_idrr_observations USING INDEX idx_non_idrr_observations_party \(dataset_release_id=\? AND party_key=\? AND key>\?\)$|^SEARCH non_idrr_observations USING INDEX idx_non_idrr_observations_party \(dataset_release_id=\? AND party_key=\?\)$/,
+        ),
+      ]);
+      expect(releaseWideSteps(plan)).toEqual([]);
+      expect(sorts(plan)).toEqual([]);
+    }
+  });
+
   it("lists the parties of one country", async () => {
     for (const { plan } of await plansOf((repo) =>
       repo.listParties(RELEASE, { country: "FR", limit: 25 }),

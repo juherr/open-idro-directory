@@ -68,6 +68,14 @@ export const conflictQuerySchema = paginationSchema
   })
   .strict();
 
+export const nonIdrrObservationQuerySchema = paginationSchema
+  .extend({
+    source: z.string().min(1).max(80).optional(),
+    scheme: z.string().min(1).max(80).optional(),
+    observationType: z.string().min(1).max(80).optional(),
+  })
+  .strict();
+
 export function parseQuery<T>(schema: z.ZodType<T>, query: Record<string, string | undefined>) {
   const result = schema.safeParse(query);
   if (!result.success) {

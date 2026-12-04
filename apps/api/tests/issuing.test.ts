@@ -118,9 +118,9 @@ describe("OpenAPI party and observation components", () => {
   const role = schemas.PartyRole as Schema;
   const observation = schemas.Observation as Schema;
 
-  it("is version 1.4.0", () => {
-    expect(SCHEMA_VERSION).toBe("1.4.0");
-    expect(document.info.version).toBe("1.4.0");
+  it("is version 1.5.0", () => {
+    expect(SCHEMA_VERSION).toBe("1.5.0");
+    expect(document.info.version).toBe("1.5.0");
   });
 
   it("references the components from the party and observation responses", () => {

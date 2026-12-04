@@ -3,6 +3,7 @@ import { API_PREFIX, SOURCE_DISCLAIMER } from "../domain/constants.js";
 import type {
   ConflictRow,
   DatasetRelease,
+  NonIdrrObservationRow,
   ObservationRow,
   PartyRoleRow,
   PartyRow,
@@ -348,6 +349,48 @@ export function conflictPayload(row: ConflictRow) {
     details: parseJson<unknown>(row.details_json),
     sourceIds: parseJson<string[]>(row.source_ids_json),
     detectedAt: row.detected_at,
+  };
+}
+
+/**
+ * A non-IDRR observation: complementary evidence that is never merged into a
+ * registry record. `carriedOver` marks a row kept from an earlier run because
+ * the source was unreadable on the last one.
+ */
+export function nonIdrrObservationPayload(row: NonIdrrObservationRow) {
+  return {
+    key: row.key,
+    scheme: row.scheme,
+    countryCode: row.country_code,
+    partyId: row.party_id,
+    normalizedValue: row.normalized_value,
+    role: row.role,
+    status: row.status,
+    organization: {
+      name: row.organization_name,
+      legalName: row.organization_legal_name,
+      website: row.organization_website,
+    },
+    source: {
+      sourceId: row.source_id,
+      name: row.source_name,
+      authorityLevel: row.authority_level,
+      observationType: row.observation_type,
+      sourceRecordId: row.source_record_id,
+      sourceValue: row.source_value,
+      sourceUrl: row.source_url,
+      evidenceUrl: row.evidence_url,
+      firstSeenAt: row.first_seen_at,
+      lastSeenAt: row.last_seen_at,
+    },
+    lastObservedAt: row.last_observed_at,
+    carriedOver: Boolean(row.carried_over),
+    confidence: row.confidence,
+    licence: {
+      name: row.licence,
+      url: row.licence_url,
+      attributionNotice: row.attribution_notice,
+    },
   };
 }
 

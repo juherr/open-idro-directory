@@ -353,6 +353,14 @@ export class RegistryRepository {
     return { statuses, roles, observations, conflicts: conflicts?.count ?? 0 };
   }
 
+  /** The statistics the import stored for one country (#175); null when it stored no row. */
+  async storedCountryStats(releaseId: string, countryCode: string) {
+    return this.first<{ stats_json: string }>(
+      "SELECT stats_json FROM country_stats WHERE dataset_release_id = ? AND country_code = ?",
+      [releaseId, countryCode],
+    );
+  }
+
   async first<T>(sql: string, params: unknown[] = []) {
     return (
       (await this.db

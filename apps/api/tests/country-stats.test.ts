@@ -10,8 +10,9 @@ import {
   type ImportBundle,
 } from "../../../packages/registry-import/src/bundle.js";
 import { writeE2eDataset } from "../../../tests/e2e/fixtures/dataset.js";
+import { createApp } from "../src/http/app.js";
 import { RegistryRepository } from "../src/infrastructure/d1/repository.js";
-import { migratedDatabase, recordingD1 } from "./support/sqlite-d1.js";
+import { migratedDatabase, recordingD1, type Statement } from "./support/sqlite-d1.js";
 
 const noStats: CountryStats = { statuses: [], roles: [], observations: [], conflicts: 0 };
 
@@ -57,6 +58,121 @@ describe("country statistics stored by the import", () => {
     expect(compared.length).toBeGreaterThan(20);
   }, 60_000);
 });
+
+/**
+ * /api/v1/countries/{cc} reads the stored row when the release says the
+ * import wrote them (`has_country_stats = 1`), and falls back to the
+ * aggregations otherwise. Both paths must answer the same bytes.
+ */
+describe("country summaries served from the stored statistics", () => {
+  it("answer as the aggregation does on the browser fixture, with conflicts", async () => {
+    const workDir = await mkdtemp(resolve(tmpdir(), "country-summary-"));
+    try {
+      const dataDir = resolve(workDir, "data");
+      await writeE2eDataset(dataDir);
+      const bundle = await buildImportBundle({ dataDir });
+      const french = bundle.parties.find((party) => party.country_code === "FR");
+      const german = bundle.parties.find((party) => party.country_code === "DE");
+      bundle.conflicts.push(
+        conflictOf(bundle, "conflict-a", french?.key ?? ""),
+        conflictOf(bundle, "conflict-b", german?.key ?? ""),
+      );
+      bundle.countryStats = toCountryStatsRows(bundle, bundle.release.id);
+
+      const { stored, aggregated } = await bothCountryResponses(bundle);
+
+      expect(stored).toEqual(aggregated);
+      const byCountry = new Map(stored.map((response) => [response.country, response]));
+      // A country with parties and a conflict.
+      expect(byCountry.get("DE")).toMatchObject({ status: 200 });
+      expect(JSON.parse(byCountry.get("DE")?.body ?? "{}").data.statistics).toMatchObject({
+        conflicts: 1,
+      });
+      expect(byCountry.get("ZZ")).toMatchObject({ status: 404, etag: null });
+      // A country only a source jurisdiction names has no stored row.
+      const jurisdictionOnly = jurisdictionOnlyCountries(bundle);
+      expect(jurisdictionOnly.length).toBeGreaterThan(0);
+      for (const country of jurisdictionOnly) {
+        expect(byCountry.get(country)?.status).toBe(200);
+        expect(JSON.parse(byCountry.get(country)?.body ?? "{}").data.statistics).toEqual({
+          parties: 0,
+          partyRoles: 0,
+          observations: 0,
+          conflicts: 0,
+          countsByStatus: {},
+        });
+      }
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  });
+
+  it("answer as the aggregation does on the published dataset", async () => {
+    const { stored, aggregated } = await bothCountryResponses(await buildImportBundle());
+
+    expect(stored).toEqual(aggregated);
+    expect(stored.filter((response) => response.status === 200).length).toBeGreaterThan(20);
+  }, 60_000);
+});
+
+/**
+ * Every country of the superset, and an unknown one, requested once with
+ * the stored statistics and once with the release marker reset to 0.
+ */
+async function bothCountryResponses(bundle: ImportBundle) {
+  const db = migratedDatabase();
+  db.exec(toImportSql(bundle));
+  const countries = [...countrySuperset(bundle), "ZZ"].sort();
+
+  const stored = await countryResponses(db, countries);
+  expect(stored.statements.filter((sql) => /GROUP BY|LIKE/.test(sql))).toEqual([]);
+  expect(stored.statements.filter((sql) => sql.includes("FROM country_stats"))).toHaveLength(
+    countries.length,
+  );
+
+  db.exec("UPDATE dataset_releases SET has_country_stats = 0");
+  const aggregated = await countryResponses(db, countries);
+  expect(aggregated.statements.some((sql) => sql.includes("FROM country_stats"))).toBe(false);
+  expect(aggregated.statements.filter((sql) => sql.includes("GROUP BY"))).toHaveLength(
+    countries.length * 3,
+  );
+  return { stored: stored.responses, aggregated: aggregated.responses };
+}
+
+async function countryResponses(db: ReturnType<typeof migratedDatabase>, countries: string[]) {
+  const statements: Statement[] = [];
+  const app = createApp();
+  const responses = [];
+  for (const country of countries) {
+    const response = await app.request(`/api/v1/countries/${country.toLowerCase()}`, undefined, {
+      REGISTRY_DB: recordingD1(db, statements),
+    });
+    responses.push({
+      country,
+      status: response.status,
+      // An error body carries the random id of its request.
+      body: (await response.text()).replaceAll(
+        response.headers.get("x-request-id") ?? "",
+        "<request-id>",
+      ),
+      contentType: response.headers.get("content-type"),
+      cacheControl: response.headers.get("cache-control"),
+      etag: response.headers.get("etag"),
+      release: response.headers.get("x-dataset-release"),
+    });
+  }
+  return { responses, statements: statements.map(({ sql }) => sql) };
+}
+
+function jurisdictionOnlyCountries(bundle: ImportBundle) {
+  const named = new Set<string>();
+  for (const party of bundle.parties) named.add(party.country_code);
+  for (const observation of bundle.observations) named.add(observation.country_code);
+  for (const conflict of bundle.conflicts) {
+    named.add((conflict.party_key.split(":")[0] ?? "").toUpperCase());
+  }
+  return [...countrySuperset(bundle)].filter((country) => !named.has(country));
+}
 
 /**
  * Imports `bundle`, then compares the stored statistics with

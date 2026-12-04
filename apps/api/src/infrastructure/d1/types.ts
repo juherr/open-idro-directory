@@ -11,6 +11,12 @@ export interface DatasetRelease {
   importer_version: string;
   /** The stored `/stats` statistics; NULL for a release imported before migration 0008. */
   stats_json?: string | null;
+  /**
+   * 1 once the import wrote every `country_stats` row of the release (a country
+   * without a row then has zero statistics); 0 or absent for a release
+   * imported before migration 0011.
+   */
+  has_country_stats?: number;
 }
 
 export interface SourceRow {

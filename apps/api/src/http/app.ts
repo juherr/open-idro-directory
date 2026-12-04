@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
-import type { ReleaseStats } from "@open-idro-directory/registry-model";
+import type { CountryStats, ReleaseStats } from "@open-idro-directory/registry-model";
 import {
   aggregatedReleaseStats,
   conflictPayload,
@@ -334,7 +334,7 @@ async function loadCountrySummary(
 ) {
   const [sources, stats] = await Promise.all([
     repo.listSources(release.id),
-    repo.countryStats(release.id, countryCode),
+    countryStats(repo, release, countryCode),
   ]);
   const summary = countrySummaryPayload(countryCode, sources, stats, release);
   if (!summary) {
@@ -345,6 +345,24 @@ async function loadCountrySummary(
     );
   }
   return summary;
+}
+
+const NO_COUNTRY_STATS: CountryStats = { statuses: [], roles: [], observations: [], conflicts: 0 };
+
+/**
+ * The import stores each country's statistics (#175) and marks the release
+ * once it wrote all of them, so a country without a row has none. The marker
+ * decides, never a missing row: a release imported before migration 0011 has
+ * no row at all, and falls back to the aggregations (four queries).
+ */
+async function countryStats(
+  repo: RegistryRepository,
+  release: ActiveRelease,
+  countryCode: string,
+): Promise<CountryStats> {
+  if (release.has_country_stats !== 1) return repo.countryStats(release.id, countryCode);
+  const row = await repo.storedCountryStats(release.id, countryCode);
+  return row ? (JSON.parse(row.stats_json) as CountryStats) : NO_COUNTRY_STATS;
 }
 
 async function withDataset<T>(

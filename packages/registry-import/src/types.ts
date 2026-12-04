@@ -189,6 +189,13 @@ export interface NonIdrrObservationRow {
   attribution_notice: string | null;
 }
 
+/** One country's statistics (`CountryStats`), stored by the import (#175). */
+export interface CountryStatsRow {
+  dataset_release_id: string;
+  country_code: string;
+  stats_json: string;
+}
+
 export interface ImportManifest {
   schemaVersion: string;
   gitCommitSha: string;

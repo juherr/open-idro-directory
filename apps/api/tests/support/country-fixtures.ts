@@ -1,4 +1,4 @@
-import type { CountryStats } from "../../src/application/mappers.js";
+import type { CountryStats } from "@open-idro-directory/registry-model";
 import { SCHEMA_VERSION } from "../../src/domain/constants.js";
 import type { DatasetRelease, SourceRow } from "../../src/infrastructure/d1/types.js";
 

@@ -12,6 +12,7 @@ Generated files:
 - `observations.ndjson`
 - `conflicts.ndjson`
 - `non-idrr-observations.ndjson`
+- `country-stats.ndjson` (one row per country, from migration 0011)
 - `manifest.json`
 - `checksums.sha256`
 - `import.sql`

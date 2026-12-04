@@ -137,6 +137,16 @@ describe("request-path query plans (#174)", () => {
     expect(sorts(observations?.plan ?? [])).toEqual([]);
   });
 
+  it("reads a country's stored statistics by their key (#175)", async () => {
+    const [query] = await plansOf((repo) => repo.storedCountryStats(RELEASE, "FR"));
+
+    expect(query?.plan).toEqual([
+      expect.stringMatching(
+        /^SEARCH country_stats USING INDEX \S+ \(dataset_release_id=\? AND country_code=\?\)$/,
+      ),
+    ]);
+  });
+
   it("counts a country's roles as the released JOIN did", async () => {
     // The query countryStats ran before #174, frozen as the reference.
     const released = `SELECT pr.role AS key, COUNT(*) AS count

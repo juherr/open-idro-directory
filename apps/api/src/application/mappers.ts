@@ -9,7 +9,7 @@ import type {
   PartyRow,
   SourceRow,
 } from "../infrastructure/d1/types.js";
-import type { ReleaseStats } from "@open-idro-directory/registry-model";
+import type { CountRow, CountryStats, ReleaseStats } from "@open-idro-directory/registry-model";
 
 export function datasetPayload(release: DatasetRelease) {
   return {
@@ -197,15 +197,6 @@ export function statsPayload(stats: ReleaseStats, release: DatasetRelease) {
     datasetTimestamp: release.generated_at,
   };
 }
-
-export interface CountryStats {
-  statuses: CountRow[];
-  roles: CountRow[];
-  observations: Array<{ source_id: string; authority_level: string; count: number }>;
-  conflicts: number;
-}
-
-type CountRow = { key: string; count: number };
 
 export type CountrySummary = NonNullable<ReturnType<typeof countrySummaryPayload>>;
 

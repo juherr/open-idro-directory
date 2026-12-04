@@ -162,6 +162,11 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Changed
 
+- Country summaries (`/api/v1/countries/{countryCode}`) now read statistics
+  the import precomputes per country (migration `0011_country_stats.sql`)
+  instead of aggregating the country's rows on each request: about 43 D1 rows
+  a call instead of 4.5k for `fr` and 16k for `de`. The response is
+  unchanged; a release imported before the migration still aggregates (#175).
 - The API deploy no longer re-imports an unchanged dataset into D1: the
   import stores a fingerprint of everything it writes on the release
   (migration `0010_release_import_fingerprint.sql`), and a deploy whose

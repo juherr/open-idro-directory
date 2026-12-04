@@ -21,6 +21,9 @@ describe("Cloudflare import bundle", () => {
     const bundle = await buildImportBundle();
     expect(bundle.release.record_count).toBe(bundle.observations.length);
     expect(bundle.manifest.files["observations.ndjson"]?.rows).toBe(bundle.observations.length);
+    expect(bundle.countryStats.length).toBeGreaterThan(0);
+    expect(bundle.manifest.files["country-stats.ndjson"]?.rows).toBe(bundle.countryStats.length);
+    expect(bundle.countryStats[0]?.dataset_release_id).toBe(bundle.release.id);
     expect(bundle.parties.length).toBeGreaterThan(0);
     expect(bundle.observations[0]?.dataset_release_id).toBe(bundle.release.id);
     expect(bundle.sources.every((source) => source.reuse_status.length > 0)).toBe(true);
@@ -178,6 +181,7 @@ describe("Cloudflare import bundle", () => {
           "DELETE FROM parties;",
           "DELETE FROM sources;",
           "DELETE FROM authorities;",
+          "DELETE FROM country_stats;",
           "DELETE FROM dataset_releases;",
         ].join("\n"),
       ),
@@ -350,6 +354,15 @@ describe("import fingerprint", () => {
         ...bundle,
         observations: bundle.observations.map((row, index) =>
           index === 0 ? { ...row, role: row.role === "CPO" ? "EMSP" : "CPO" } : row,
+        ),
+      }),
+    ],
+    [
+      "the country statistics",
+      (bundle) => ({
+        ...bundle,
+        countryStats: bundle.countryStats.map((row, index) =>
+          index === 0 ? { ...row, stats_json: row.stats_json.replace(/\d+/, "999") } : row,
         ),
       }),
     ],

@@ -217,6 +217,24 @@ describe("Cloudflare API", () => {
     ]);
   });
 
+  it("serves the same country summary from a release with stored country statistics", async () => {
+    const storedDb = fakeD1({ activeRelease: { ...release, has_country_stats: 1 } });
+    for (const path of ["/api/v1/countries/fr", "/api/v1/countries/ZZ"]) {
+      const stored = await createApp().request(path, undefined, { REGISTRY_DB: storedDb });
+      const aggregated = await request(path);
+
+      // An error body carries the random id of its request.
+      const body = async (response: Response) =>
+        (await response.text()).replaceAll(response.headers.get("x-request-id") ?? "", "<id>");
+
+      expect({ path, status: stored.status, body: await body(stored) }).toEqual({
+        path,
+        status: aggregated.status,
+        body: await body(aggregated),
+      });
+    }
+  });
+
   it("returns a documented error for an unknown country", async () => {
     const response = await request("/api/v1/countries/ZZ");
     expect(response.status).toBe(404);

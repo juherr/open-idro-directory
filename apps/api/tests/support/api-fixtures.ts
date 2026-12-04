@@ -228,17 +228,26 @@ export function first<T>(
   }
   if (sql.includes("FROM conflicts") && sql.includes("party_key LIKE ?"))
     return { count: params.includes("FR:%") ? 1 : 0 } as T;
+  // The stored copy of the FR aggregations of `all` below; no row elsewhere.
+  if (sql.includes("FROM country_stats"))
+    return (params.includes("FR") ? { stats_json: JSON.stringify(frenchStats) } : null) as T;
   return null;
 }
+
+const frenchStats = {
+  statuses: [{ key: "ACTIVE", count: 1 }],
+  roles: [{ key: "CPO", count: 1 }],
+  observations: [{ source_id: "fr-afirev", authority_level: "AUTHORITATIVE", count: 2 }],
+  conflicts: 1,
+};
 
 function all<T>(sql: string, params: unknown[]): T[] {
   // Country-scoped aggregates first: the broader matchers below ignore the country.
   if (sql.includes("country_code = ?") && sql.includes("GROUP BY")) {
     if (!params.includes("FR")) return [];
-    if (sql.includes("GROUP BY consolidated_status")) return [{ key: "ACTIVE", count: 1 }] as T[];
-    if (sql.includes("GROUP BY pr.role")) return [{ key: "CPO", count: 1 }] as T[];
-    if (sql.includes("GROUP BY source_id, authority_level"))
-      return [{ source_id: "fr-afirev", authority_level: "AUTHORITATIVE", count: 2 }] as T[];
+    if (sql.includes("GROUP BY consolidated_status")) return frenchStats.statuses as T[];
+    if (sql.includes("GROUP BY pr.role")) return frenchStats.roles as T[];
+    if (sql.includes("GROUP BY source_id, authority_level")) return frenchStats.observations as T[];
   }
   if (sql.includes("FROM parties p")) {
     if (params.some((param) => String(param).includes("legal group"))) {

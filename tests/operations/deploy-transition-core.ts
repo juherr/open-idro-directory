@@ -222,6 +222,11 @@ export function judgeConditional(
 
 const ASSET_TYPES = ["text/javascript", "application/javascript", "text/css"];
 
+/** The media type of a Content-Type header, lowercase and without parameters. */
+export function mediaType(contentType: string | null): string {
+  return (contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+}
+
 export function judgeAsset(path: string, status: number, headers: Headers): Finding {
   const subject = path;
   const problems: string[] = [];
@@ -233,12 +238,12 @@ export function judgeAsset(path: string, status: number, headers: Headers): Find
     );
   }
   const contentType = headers.get("content-type");
-  const mediaType = (contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
-  if (!ASSET_TYPES.includes(mediaType)) {
+  const type = mediaType(contentType);
+  if (!ASSET_TYPES.includes(type)) {
     problems.push(`Content-Type is ${JSON.stringify(contentType)}, expected JS or CSS`);
   }
   if (problems.length > 0) return { level: "fail", subject, message: problems.join("; ") };
-  return { level: "pass", subject, message: `200 immutable ${mediaType}` };
+  return { level: "pass", subject, message: `200 immutable ${type}` };
 }
 
 /**

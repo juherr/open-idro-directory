@@ -13,20 +13,41 @@
 //
 // It never fails the deploy: production unreachable or a page that does not
 // answer 200 (a first deploy, an outage) carries nothing, an asset that does
-// not answer 200 is skipped; both print a `::warning::`. `--dry-run` lists what
-// it would carry and writes nothing.
+// not answer 200 is skipped; both print a `::warning::`. Only scripts and
+// stylesheets are carried, served with the media type of their extension, so
+// an error page answered 200 never ships as a script. Redirects are not
+// followed: a page or an asset that redirects counts as not answering 200.
+// `--dry-run` lists what it would carry and writes nothing.
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-import { PROBE_PAGES, extractAssetUrls } from "../../tests/operations/deploy-transition-core.js";
+import {
+  PROBE_PAGES,
+  extractAssetUrls,
+  mediaType,
+} from "../../tests/operations/deploy-transition-core.js";
 
 /** At most this many assets are followed, so a reference loop cannot run away. */
 export const MAX_CARRIED_ASSETS = 500;
 
 const ASSET_PREFIX = "/_astro/";
 const PARSED_TYPES = /\.(?:m?js|css)$/;
+
+const SCRIPT_TYPES = ["text/javascript", "application/javascript"];
+
+/** The media types a carried file may be served with, by extension. */
+const CARRIED_TYPES: Readonly<Record<string, readonly string[]>> = {
+  js: SCRIPT_TYPES,
+  mjs: SCRIPT_TYPES,
+  css: ["text/css"],
+};
+
+function carriedTypes(path: string): readonly string[] | undefined {
+  const extension = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? "";
+  return CARRIED_TYPES[extension];
+}
 
 function sameOriginAsset(reference: string, base: string, origin: string): string | null {
   let url: URL;
@@ -180,12 +201,17 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** A GET on `origin` that answers a redirect as is rather than following it. */
+function get(path: string, origin: string): Promise<Response> {
+  return fetch(new URL(path, origin), { redirect: "manual" });
+}
+
 async function fetchPages(origin: string): Promise<string[] | null> {
   const pages: string[] = [];
   // Each shape of page, both languages of a country page.
   for (const path of PROBE_PAGES) {
     try {
-      const response = await fetch(new URL(path, origin));
+      const response = await get(path, origin);
       const body = await response.text();
       if (response.status !== 200) {
         warn(`${origin}${path} answered ${response.status}: no asset carried into this deploy.`);
@@ -213,15 +239,28 @@ async function run(origin: string, clientDir: string, dryRun: boolean): Promise<
     if (name !== null && existing.has(name)) {
       return PARSED_TYPES.test(name) ? readFile(resolve(assetsDir, name), "utf8") : "";
     }
+    const types = carriedTypes(path);
+    if (types === undefined) {
+      warn(`${path} is not a script or a stylesheet: not carried.`);
+      return null;
+    }
     try {
-      const response = await fetch(new URL(path, origin));
+      const response = await get(path, origin);
       const bytes = new Uint8Array(await response.arrayBuffer());
       if (response.status !== 200) {
         warn(`${origin}${path} answered ${response.status}: not carried.`);
         return null;
       }
+      const contentType = response.headers.get("content-type");
+      if (!types.includes(mediaType(contentType))) {
+        warn(
+          `${origin}${path} served as ${JSON.stringify(contentType)}, ` +
+            `expected ${types.join(" or ")}: not carried.`,
+        );
+        return null;
+      }
       downloaded.set(path, bytes);
-      return PARSED_TYPES.test(path) ? new TextDecoder().decode(bytes) : "";
+      return new TextDecoder().decode(bytes);
     } catch (error) {
       warn(`${origin}${path} failed (${describeError(error)}): not carried.`);
       return null;

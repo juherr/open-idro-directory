@@ -1,6 +1,7 @@
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import type { ValidationIssue } from "../domain/validation-issue.js";
+import { withUpstreamStatus } from "../domain/upstream-status.js";
 
 /**
  * Whether the rows a source rejected exceed its `maxParseErrorRatio`: parse
@@ -72,8 +73,11 @@ export function checkSafetyThresholds(
 // Timestamps move on every run, and `sourceUrl` is copied from our own source
 // descriptor: relocating a registry would otherwise rewrite every record at
 // once and be reported as upstream mass change. The `issuing` block is derived
-// from every source on every build, so it says nothing about this one.
-function stableRecord(record: NormalizedRegistryRecord) {
+// from every source on every build, so it says nothing about this one. A
+// record the status policy rewrote is compared as its register published it,
+// as the connector writes it: the rewrite is not an upstream change.
+function stableRecord(published: NormalizedRegistryRecord) {
+  const record = withUpstreamStatus(published);
   return {
     ...record,
     issuing: undefined,

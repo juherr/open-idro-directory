@@ -13,7 +13,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   the observations of non-IDRR sources such as the TII DXP for a party, with
   their scheme, source, observation type, evidence URL, licence attribution,
   `carriedOver` flag and `lastObservedAt`, filtered by `source`, `scheme` and
-  `observationType`. They are never merged into registry records, the absence
+  `observationType` (an unknown observation type answers `400`
+  `INVALID_QUERY`). They are never merged into registry records, the absence
   of an observation never implies a deregistration, and a well-formed party
   the registry does not hold answers `200` rather than `404`. API schema
   version is now 1.5.0 (#184).

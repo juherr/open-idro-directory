@@ -1,4 +1,4 @@
-import { API_PREFIX, DISCLAIMER, SCHEMA_VERSION } from "../domain/constants.js";
+import { API_PREFIX, DISCLAIMER, OBSERVATION_TYPES, SCHEMA_VERSION } from "../domain/constants.js";
 
 /** `dataSchema` names a component; a `[]` suffix makes it a page of that component. */
 function successResponse(dataSchema?: string) {
@@ -41,16 +41,6 @@ const AUTHORITY_LEVELS = [
   "UNVERIFIED",
 ];
 
-const OBSERVATION_TYPES = [
-  "OFFICIAL_ASSIGNMENT",
-  "OFFICIAL_DIRECTORY_ENTRY",
-  "LEGACY_ASSIGNMENT",
-  "NETWORK_REGISTRATION",
-  "INFRASTRUCTURE_OBSERVATION",
-  "SELF_DECLARATION",
-  "COMMUNITY_OBSERVATION",
-];
-
 const NULL_UNTIL_0006 = "Null until the first import after migration 0006.";
 
 const nullableString = { type: ["string", "null"] };
@@ -80,30 +70,13 @@ function queryParameter(name: string, schema: Record<string, unknown>, descripti
   return { name, in: "query", required: false, schema, description };
 }
 
-/** Operation descriptions and query parameters documented beyond the path list, by path. */
-const OPERATION_DETAILS: Record<
-  string,
-  { description: string; parameters: Array<ReturnType<typeof queryParameter>> }
-> = {
-  [`${API_PREFIX}/parties/{countryCode}/{partyId}/non-idrr-observations`]: {
-    description: `${NON_IDRR_OBSERVATIONS} A well-formed party the registry does not hold answers its observations, or an empty list, rather than a 404.`,
-    parameters: [
-      queryParameter("source", { type: "string" }, "Observation source id."),
-      queryParameter("scheme", { type: "string" }, "Identifier scheme."),
-      queryParameter(
-        "observationType",
-        { type: "string", enum: OBSERVATION_TYPES },
-        "Observation type of the source.",
-      ),
-      queryParameter(
-        "limit",
-        { type: "integer", minimum: 1, maximum: 200, default: 50 },
-        "Page size.",
-      ),
-      queryParameter("cursor", { type: "string" }, "Cursor of the next page."),
-    ],
-  },
+/** Operation description and query parameters documented beyond the summary. */
+type OperationDetails = {
+  description: string;
+  parameters: Array<ReturnType<typeof queryParameter>>;
 };
+
+type Operation = [path: string, summary: string, dataSchema?: string, details?: OperationDetails];
 
 /** Declares each `{name}` template variable of a path as a required path parameter. */
 function pathParameters(path: string) {
@@ -126,39 +99,59 @@ export function openApiDocument(origin = "http://localhost:8787") {
     },
     servers: [{ url: origin }],
     paths: Object.fromEntries(
-      [
-        [API_PREFIX, "API root and dataset links"],
-        [`${API_PREFIX}/health`, "Service health"],
-        [`${API_PREFIX}/dataset`, "Active dataset metadata"],
-        [`${API_PREFIX}/parties`, "List parties with filters and cursor pagination", "Party[]"],
-        [`${API_PREFIX}/parties/{countryCode}/{partyId}`, "Get a consolidated party", "Party"],
+      (
         [
-          `${API_PREFIX}/parties/{countryCode}/{partyId}/observations`,
-          "List party observations",
-          "Observation[]",
-        ],
-        [`${API_PREFIX}/parties/{countryCode}/{partyId}/conflicts`, "List party conflicts"],
-        [
-          `${API_PREFIX}/parties/{countryCode}/{partyId}/non-idrr-observations`,
-          "List the non-IDRR observations of a party",
-          "NonIdrrObservation[]",
-        ],
-        [`${API_PREFIX}/sources`, "List sources", "Source"],
-        [`${API_PREFIX}/sources/{sourceId}`, "Get a source", "Source"],
-        [`${API_PREFIX}/sources/{sourceId}/parties`, "List parties from a source", "Party[]"],
-        [`${API_PREFIX}/sources/{sourceId}/health`, "Get source health"],
-        [`${API_PREFIX}/conflicts`, "List conflicts"],
-        [`${API_PREFIX}/stats`, "Dataset statistics"],
-        [`${API_PREFIX}/countries/{countryCode}`, "Get a country summary", "CountrySummary"],
-        [`${API_PREFIX}/resolve/{emobilityId}`, "Resolve an e-mobility party identifier"],
-      ].map(([path = "", summary, dataSchema]) => [
+          [API_PREFIX, "API root and dataset links"],
+          [`${API_PREFIX}/health`, "Service health"],
+          [`${API_PREFIX}/dataset`, "Active dataset metadata"],
+          [`${API_PREFIX}/parties`, "List parties with filters and cursor pagination", "Party[]"],
+          [`${API_PREFIX}/parties/{countryCode}/{partyId}`, "Get a consolidated party", "Party"],
+          [
+            `${API_PREFIX}/parties/{countryCode}/{partyId}/observations`,
+            "List party observations",
+            "Observation[]",
+          ],
+          [`${API_PREFIX}/parties/{countryCode}/{partyId}/conflicts`, "List party conflicts"],
+          [
+            `${API_PREFIX}/parties/{countryCode}/{partyId}/non-idrr-observations`,
+            "List the non-IDRR observations of a party",
+            "NonIdrrObservation[]",
+            {
+              description: `${NON_IDRR_OBSERVATIONS} A well-formed party the registry does not hold answers its observations, or an empty list, rather than a 404.`,
+              parameters: [
+                queryParameter("source", { type: "string" }, "Observation source id."),
+                queryParameter("scheme", { type: "string" }, "Identifier scheme."),
+                queryParameter(
+                  "observationType",
+                  { type: "string", enum: [...OBSERVATION_TYPES] },
+                  "Observation type of the source.",
+                ),
+                queryParameter(
+                  "limit",
+                  { type: "integer", minimum: 1, maximum: 200, default: 50 },
+                  "Page size.",
+                ),
+                queryParameter("cursor", { type: "string" }, "Cursor of the next page."),
+              ],
+            },
+          ],
+          [`${API_PREFIX}/sources`, "List sources", "Source"],
+          [`${API_PREFIX}/sources/{sourceId}`, "Get a source", "Source"],
+          [`${API_PREFIX}/sources/{sourceId}/parties`, "List parties from a source", "Party[]"],
+          [`${API_PREFIX}/sources/{sourceId}/health`, "Get source health"],
+          [`${API_PREFIX}/conflicts`, "List conflicts"],
+          [`${API_PREFIX}/stats`, "Dataset statistics"],
+          [`${API_PREFIX}/countries/{countryCode}`, "Get a country summary", "CountrySummary"],
+          [`${API_PREFIX}/resolve/{emobilityId}`, "Resolve an e-mobility party identifier"],
+        ] satisfies Operation[]
+      ).map(([path, summary, dataSchema, details]) => [
         path,
         {
           get: {
             summary,
-            ...(OPERATION_DETAILS[path] && { description: OPERATION_DETAILS[path].description }),
-            ...((path.includes("{") || OPERATION_DETAILS[path]) && {
-              parameters: [...pathParameters(path), ...(OPERATION_DETAILS[path]?.parameters ?? [])],
+            ...(details && { description: details.description }),
+            ...((path.includes("{") || details) && {
+              parameters: [...pathParameters(path), ...(details?.parameters ?? [])],
             }),
             responses: {
               "200": successResponse(dataSchema),
@@ -281,7 +274,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
           required: ["url", "observationType", "jurisdictions", "supportedRoles"],
           properties: {
             url: { type: ["string", "null"], format: "uri" },
-            observationType: { type: "string", enum: OBSERVATION_TYPES },
+            observationType: { type: "string", enum: [...OBSERVATION_TYPES] },
             jurisdictions: { type: "array", items: { type: "string" } },
             supportedRoles: {
               type: ["array", "null"],
@@ -567,7 +560,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
               description:
                 "The source's level for an assignment; SECONDARY for a cross-register listing.",
             },
-            observationType: { type: "string", enum: OBSERVATION_TYPES },
+            observationType: { type: "string", enum: [...OBSERVATION_TYPES] },
             observationKind: {
               type: ["string", "null"],
               enum: ["ASSIGNMENT", "CROSS_REGISTER_LISTING", null],
@@ -637,7 +630,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
                 sourceId: { type: "string" },
                 name: { type: "string" },
                 authorityLevel: { type: "string", enum: AUTHORITY_LEVELS },
-                observationType: { type: "string", enum: OBSERVATION_TYPES },
+                observationType: { type: "string", enum: [...OBSERVATION_TYPES] },
                 sourceRecordId: nullableString,
                 sourceValue: { type: "string" },
                 sourceUrl: { type: "string" },

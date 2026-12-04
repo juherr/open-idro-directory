@@ -13,3 +13,14 @@ export const CACHE_CONTROL = {
   default: "public, max-age=3600, stale-while-revalidate=86400",
   error: "no-store",
 };
+
+/** Observation types of a source, shared by query validation and the OpenAPI document. */
+export const OBSERVATION_TYPES = [
+  "OFFICIAL_ASSIGNMENT",
+  "OFFICIAL_DIRECTORY_ENTRY",
+  "LEGACY_ASSIGNMENT",
+  "NETWORK_REGISTRATION",
+  "INFRASTRUCTURE_OBSERVATION",
+  "SELF_DECLARATION",
+  "COMMUNITY_OBSERVATION",
+] as const;

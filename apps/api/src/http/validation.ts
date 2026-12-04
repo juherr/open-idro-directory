@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { OBSERVATION_TYPES } from "../domain/constants.js";
 import { parseEmobilityIdentifierInput } from "../domain/identifier.js";
 import { ApiError } from "./errors.js";
 
@@ -72,7 +73,7 @@ export const nonIdrrObservationQuerySchema = paginationSchema
   .extend({
     source: z.string().min(1).max(80).optional(),
     scheme: z.string().min(1).max(80).optional(),
-    observationType: z.string().min(1).max(80).optional(),
+    observationType: z.enum(OBSERVATION_TYPES).optional(),
   })
   .strict();
 

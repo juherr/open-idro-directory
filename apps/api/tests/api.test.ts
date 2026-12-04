@@ -559,6 +559,14 @@ describe("non-IDRR observations (#184)", () => {
     expect(body.error.code).toBe("INVALID_QUERY");
   });
 
+  it("rejects an observation type outside the documented enum", async () => {
+    const response = await request(`${route}?observationType=RUMOUR`);
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("INVALID_QUERY");
+  });
+
   describe("on SQLite", () => {
     const rows: NonIdrrObservationRow[] = [
       nonIdrrObservation,

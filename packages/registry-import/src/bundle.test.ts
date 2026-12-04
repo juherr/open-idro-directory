@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { E2E_FIXTURE, writeE2eDataset } from "../../../tests/e2e/fixtures/dataset.js";
 import {
   buildImportBundle,
+  toConflicts,
   toImportSql,
   toObservations,
   toRegistryRows,
@@ -503,6 +504,41 @@ describe("issuing confirmation and observation kinds", () => {
         observation_kind: "CROSS_REGISTER_LISTING",
         observing_jurisdiction: "SE",
       },
+    ]);
+  });
+});
+
+describe("conflict rows", () => {
+  const ieTii = summary("ie-tii", ["IE"]);
+  const plEipa = summary("pl-eipa", ["PL"]);
+  const official = record("ie-tii", "IE", "CKE", { official: true });
+  const conflict = (category: string, sourceId: string, observationKey: string) => ({
+    category,
+    sourceId,
+    observationKey,
+    officialKey: "ie-tii:IE:CKE:CPO",
+    message: `${category} from ${sourceId}`,
+  });
+
+  it("imports only conflicts raised by a source sources.json describes", () => {
+    // ie-tii-dxp is an observation source: it stays out of sources.json, and
+    // two of its conflicts can share one observationKey (#183, #184).
+    const rows = toConflicts(
+      {
+        generatedAt: "2026-12-04T00:00:00.000Z",
+        conflicts: [
+          conflict("OCPI_VS_EMI3_CONFUSION", "ie-tii-dxp", "ie-tii-dxp:IE:CKE:CPO"),
+          conflict("IDENTIFIER_HOLDER_MISMATCH", "ie-tii-dxp", "ie-tii-dxp:IE:CKE:CPO"),
+          conflict("IDENTIFIER_HOLDER_MISMATCH", "pl-eipa", "pl-eipa:IE:CKE:CPO"),
+        ],
+      },
+      [official],
+      [ieTii, plEipa],
+      "release-1",
+    );
+
+    expect(rows.map((row) => [row.key, row.conflict_type])).toEqual([
+      ["pl-eipa:IE:CKE:CPO", "IDENTIFIER_HOLDER_MISMATCH"],
     ]);
   });
 });

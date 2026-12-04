@@ -2,6 +2,20 @@ import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import type { ValidationIssue } from "../domain/validation-issue.js";
 
+/**
+ * Whether the rows a source rejected exceed its `maxParseErrorRatio`: parse
+ * errors over all rows read (accepted plus rejected), strictly above the
+ * limit. No row read is no ratio.
+ */
+export function exceedsParseErrorRatio(
+  source: SourceDefinition,
+  acceptedRows: number,
+  parseErrors: number,
+): boolean {
+  const totalRows = acceptedRows + parseErrors;
+  return totalRows > 0 && parseErrors / totalRows > source.publication.safety.maxParseErrorRatio;
+}
+
 export function checkSafetyThresholds(
   source: SourceDefinition,
   previous: NormalizedRegistryRecord[],
@@ -41,8 +55,7 @@ export function checkSafetyThresholds(
   ) {
     issues.push(error("MASS_CHANGE", `${changed.length} of ${previous.length} records changed.`));
   }
-  const totalRows = current.length + parseErrors;
-  if (totalRows > 0 && parseErrors / totalRows > source.publication.safety.maxParseErrorRatio) {
+  if (exceedsParseErrorRatio(source, current.length, parseErrors)) {
     issues.push(error("PARSE_ERROR_THRESHOLD", `${parseErrors} parse errors exceeded threshold.`));
   }
   if (looksLikeFallback(rawBody)) {

@@ -27,6 +27,25 @@ describe("validation", () => {
     expect(issues[0]?.message).toContain("Allowed up to");
   });
 
+  it("flags parse errors strictly above the source's ratio, and only then", async () => {
+    const source = await loadSourceDefinition("fr-afirev");
+    const limit = source.publication.safety.maxParseErrorRatio;
+    // 1 error in 1 / limit rows sits exactly at the limit.
+    const atLimitRows = Math.round(1 / limit);
+    const current = Array.from({ length: atLimitRows - 1 }, (_, index) =>
+      sampleRecord(`A${String(index).padStart(2, "0")}`),
+    );
+    const flagged = (records: NormalizedRegistryRecord[], errors: number) =>
+      checkSafetyThresholds(source, records, records, errors, '{"data":[]}').some(
+        (issue) => issue.code === "PARSE_ERROR_THRESHOLD",
+      );
+
+    expect(flagged([], 0)).toBe(false);
+    expect(flagged(current, 1)).toBe(false);
+    expect(flagged(current.slice(1), 1)).toBe(true);
+    expect(flagged([], 1)).toBe(true);
+  });
+
   it("allows small absolute deletions even when the ratio is high", async () => {
     const source = await loadSourceDefinition("fr-afirev");
     const previous = [sampleRecord("A"), sampleRecord("B"), sampleRecord("C")];

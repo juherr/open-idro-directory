@@ -3,6 +3,7 @@ import type { ObservationConnectorFactory } from "../connectors/connector.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import { preserveRawSnapshot, rawSnapshotDir } from "../infrastructure/filesystem/raw-snapshot.js";
 import { userAgentFor } from "../infrastructure/http/http-client.js";
+import { exceedsParseErrorRatio } from "../validation/safety-thresholds.js";
 import type { LoadedObservations, ObservationLoaderFactory } from "./observation-collection.js";
 
 export interface ObservationLoadingOptions {
@@ -40,13 +41,12 @@ export function createObservationLoaderFactory(
         if (parsed.records.length === 0 && parsed.errors.length > 0) {
           throw new Error(`${target.id}: ${parsed.errors.map((e) => e.message).join("; ")}`);
         }
-        const totalRows = parsed.records.length + parsed.errors.length;
-        const maxRatio = target.publication.safety.maxParseErrorRatio;
-        if (totalRows > 0 && parsed.errors.length / totalRows > maxRatio) {
+        if (exceedsParseErrorRatio(target, parsed.records.length, parsed.errors.length)) {
+          const totalRows = parsed.records.length + parsed.errors.length;
           const ratio = Number((parsed.errors.length / totalRows).toFixed(3));
           throw new Error(
             `${target.id}: ${parsed.errors.length} parse errors in ${totalRows} rows ` +
-              `(ratio ${ratio}) exceed maxParseErrorRatio ${maxRatio}`,
+              `(ratio ${ratio}) exceed maxParseErrorRatio ${target.publication.safety.maxParseErrorRatio}`,
           );
         }
         await preserveRawSnapshot(result, rawDir);

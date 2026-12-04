@@ -13,6 +13,7 @@ import {
   type IdentifierScheme,
   type SourceAssessment,
 } from "../../domain/identifier-observation.js";
+import { compareStrings } from "../../domain/string-order.js";
 import { getText } from "../../infrastructure/http/http-client.js";
 import { parseDxpSnapshot } from "./dxp.parser.js";
 import type { DxpCpoRecord } from "./dxp.types.js";
@@ -90,7 +91,7 @@ export class TiiDxpConnector implements ObservationSourceConnector<DxpCpoRecord>
         );
       }
     }
-    observations.sort((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+    observations.sort((left, right) => compareStrings(left.key, right.key));
     return { observations, warnings: [], errors: [] };
   }
 

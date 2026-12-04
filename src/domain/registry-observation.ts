@@ -5,6 +5,7 @@ import {
   type SourceDefinition,
   type SourceJurisdictionScope,
 } from "./source-definition.js";
+import { compareStrings } from "./string-order.js";
 
 /**
  * What a source's record of `countryCode` is: an assignment when the source
@@ -134,9 +135,9 @@ export function crossRegisterListings(
   }
   return [...listings.values()].sort(
     (left, right) =>
-      compare(left.registryId, right.registryId) ||
-      compare(left.sourceValue, right.sourceValue) ||
-      compare(left.countryCode, right.countryCode),
+      compareStrings(left.registryId, right.registryId) ||
+      compareStrings(left.sourceValue, right.sourceValue) ||
+      compareStrings(left.countryCode, right.countryCode),
   );
 }
 
@@ -155,9 +156,5 @@ function latest(current: string | undefined, candidate: string) {
 }
 
 function smallest(current: string | undefined, candidate: string) {
-  return current !== undefined && compare(current, candidate) <= 0 ? current : candidate;
-}
-
-function compare(left: string, right: string) {
-  return left < right ? -1 : left > right ? 1 : 0;
+  return current !== undefined && compareStrings(current, candidate) <= 0 ? current : candidate;
 }

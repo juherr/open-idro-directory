@@ -1,4 +1,5 @@
 import type { ObservationParseOutput } from "../connector.js";
+import { compareStrings } from "../../domain/string-order.js";
 import type { ValidationIssue } from "../../domain/validation-issue.js";
 import type { DxpCpoRecord } from "./dxp.types.js";
 
@@ -65,9 +66,7 @@ export function parseDxpSnapshot(body: string): ObservationParseOutput<DxpCpoRec
       raw: { idro_id: rawId, legal_entity_name: legalEntityName, trading_name: tradingName },
     });
   }
-  records.sort((left, right) =>
-    left.idroId < right.idroId ? -1 : left.idroId > right.idroId ? 1 : 0,
-  );
+  records.sort((left, right) => compareStrings(left.idroId, right.idroId));
   return { records, warnings, errors };
 }
 

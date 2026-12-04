@@ -1,6 +1,7 @@
 import type { IdentifierObservation } from "../domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
+import { compareStrings } from "../domain/string-order.js";
 
 const DXP_SOURCE_ID = "ie-tii-dxp";
 const REGISTER_SOURCE_ID = "ie-tii";
@@ -153,8 +154,8 @@ export function reconcileIeDxp(input: IeDxpReconciliationInput) {
     (left, right) =>
       IE_DXP_RECONCILIATION_CATEGORIES.indexOf(left.category) -
         IE_DXP_RECONCILIATION_CATEGORIES.indexOf(right.category) ||
-      compare(left.idroId, right.idroId) ||
-      compare(left.locationPartyId ?? "", right.locationPartyId ?? ""),
+      compareStrings(left.idroId, right.idroId) ||
+      compareStrings(left.locationPartyId ?? "", right.locationPartyId ?? ""),
   );
   const counts = Object.fromEntries(
     IE_DXP_RECONCILIATION_CATEGORIES.map((category) => [
@@ -229,8 +230,4 @@ function compareNames(
 
 function stringOrNull(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-function compare(left: string, right: string) {
-  return left < right ? -1 : left > right ? 1 : 0;
 }

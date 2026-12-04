@@ -1,6 +1,11 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { createHash } from "node:crypto";
 
+/** The User-Agent every source fetch sends, naming the repository owner. */
+export function userAgentFor(owner?: string): string {
+  return `open-idro-directory/0.1 (+https://github.com/${owner ?? "OWNER"}/open-idro-directory)`;
+}
+
 export interface HttpClientOptions {
   timeoutMs: number;
   retries: number;

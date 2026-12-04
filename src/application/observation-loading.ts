@@ -3,6 +3,7 @@ import type { ObservationConnectorFactory } from "../connectors/connector.js";
 import type { IdentifierObservation } from "../domain/identifier-observation.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import { preserveRawSnapshot, rawSnapshotDir } from "../infrastructure/filesystem/raw-snapshot.js";
+import { userAgentFor } from "../infrastructure/http/http-client.js";
 import type { ObservationLoaderFactory } from "./observation-collection.js";
 
 export interface ObservationLoadingOptions {
@@ -22,7 +23,7 @@ export function createObservationLoaderFactory(
 ): ObservationLoaderFactory {
   const createConnector = options.createConnector ?? createObservationConnector;
   const rawDir = rawSnapshotDir(options.dataDir);
-  const userAgent = `open-idro-directory/0.1 (+https://github.com/${options.owner ?? "OWNER"}/open-idro-directory)`;
+  const userAgent = userAgentFor(options.owner);
   return (source) => {
     const connector = createConnector(source);
     if (!connector) return undefined;

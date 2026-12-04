@@ -6,6 +6,7 @@ import {
   rawSnapshotDir,
   readCurrentSnapshotMetadata,
 } from "../infrastructure/filesystem/raw-snapshot.js";
+import { userAgentFor } from "../infrastructure/http/http-client.js";
 
 export interface SourceFetchFailure {
   status: "failed";
@@ -37,7 +38,7 @@ export async function fetchSources(sources: SourceDefinition[], options: FetchSo
   );
   const rawDir = rawSnapshotDir(options.dataDir);
   const createConnector = options.createConnector ?? createRegistryConnector;
-  const userAgent = `open-idro-directory/0.1 (+https://github.com/${options.owner ?? "OWNER"}/open-idro-directory)`;
+  const userAgent = userAgentFor(options.owner);
   const results: SourceFetchOutcome[] = [];
   for (const source of selected) {
     const connector = createConnector(source);

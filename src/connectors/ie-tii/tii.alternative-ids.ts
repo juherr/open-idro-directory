@@ -3,6 +3,7 @@ import {
   type IdentifierObservation,
 } from "../../domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../../domain/registry-record.js";
+import { compareStrings } from "../../domain/string-order.js";
 
 const SOURCE_ID = "ie-tii";
 
@@ -65,7 +66,5 @@ export function registerAlternativePartyIdObservations(
       });
     }
   }
-  return observations.sort((left, right) =>
-    left.key < right.key ? -1 : left.key > right.key ? 1 : 0,
-  );
+  return observations.sort((left, right) => compareStrings(left.key, right.key));
 }

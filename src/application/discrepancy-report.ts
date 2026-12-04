@@ -17,6 +17,7 @@ import {
   sourceJurisdictions,
   type SourceDefinition,
 } from "../domain/source-definition.js";
+import { compareStrings } from "../domain/string-order.js";
 
 /** The categories, in the order findings and counts are listed. */
 export const DISCREPANCY_CATEGORIES = [
@@ -219,7 +220,7 @@ export function buildDiscrepancyReport(input: DiscrepancyReportInput): Discrepan
       ids = coveringSources(country)
         .filter((source) => role === undefined || source.registry.supportedRoles.includes(role))
         .map((source) => source.id)
-        .sort(compare);
+        .sort(compareStrings);
       coveringIds.set(key, ids);
     }
     return ids;
@@ -228,7 +229,7 @@ export function buildDiscrepancyReport(input: DiscrepancyReportInput): Discrepan
   const drafts: Draft[] = [];
   const known = input.records
     .filter((record) => sourceById.has(record.source.registryId))
-    .sort((left, right) => compare(left.key, right.key));
+    .sort((left, right) => compareStrings(left.key, right.key));
   // Presence-free: a tombstone of an issuing register still counts, which is
   // what yields removals.
   const issuingRecords = new Set(
@@ -390,7 +391,7 @@ export function buildDiscrepancyReport(input: DiscrepancyReportInput): Discrepan
     const recordCount = input.records.filter(
       (record) => record.source.registryId === source.id,
     ).length;
-    for (const country of [...new Set(sourceJurisdictions(source))].sort(compare)) {
+    for (const country of [...new Set(sourceJurisdictions(source))].sort(compareStrings)) {
       drafts.push({
         category: `SOURCE_${state}`,
         severity: isIssuingRegister(source) ? "medium" : "low",
@@ -655,9 +656,9 @@ function uniqueEvidence(evidence: DiscrepancyEvidence[]) {
   return [...byText]
     .sort(
       ([leftText, left], [rightText, right]) =>
-        compare(left.registryId, right.registryId) ||
-        compare(left.recordKey ?? "", right.recordKey ?? "") ||
-        compare(leftText, rightText),
+        compareStrings(left.registryId, right.registryId) ||
+        compareStrings(left.recordKey ?? "", right.recordKey ?? "") ||
+        compareStrings(leftText, rightText),
     )
     .map(([, entry]) => entry);
 }
@@ -666,12 +667,12 @@ function compareFindings(left: DiscrepancyFinding, right: DiscrepancyFinding) {
   return (
     compareNullable(left.countryCode, right.countryCode) ||
     compareNullable(left.issuingRegistryId, right.issuingRegistryId) ||
-    compare(left.observedRegistryId, right.observedRegistryId) ||
+    compareStrings(left.observedRegistryId, right.observedRegistryId) ||
     DISCREPANCY_CATEGORIES.indexOf(left.category) -
       DISCREPANCY_CATEGORIES.indexOf(right.category) ||
-    compare(identifierKey(left), identifierKey(right)) ||
-    compare(JSON.stringify(left.evidence), JSON.stringify(right.evidence)) ||
-    compare(left.summary, right.summary)
+    compareStrings(identifierKey(left), identifierKey(right)) ||
+    compareStrings(JSON.stringify(left.evidence), JSON.stringify(right.evidence)) ||
+    compareStrings(left.summary, right.summary)
   );
 }
 
@@ -684,9 +685,5 @@ function compareNullable(left: string | null, right: string | null) {
   if (left === right) return 0;
   if (left === null) return 1;
   if (right === null) return -1;
-  return compare(left, right);
-}
-
-function compare(left: string, right: string) {
-  return left < right ? -1 : left > right ? 1 : 0;
+  return compareStrings(left, right);
 }

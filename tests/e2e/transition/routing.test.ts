@@ -20,6 +20,14 @@ describe("upstreamFor", () => {
     expect(upstreamFor("/countries/fr/", { build: "b" })).toBe("astro-b");
     expect(upstreamFor("/_astro/page.js", { build: "b" })).toBe("astro-b");
   });
+
+  it("sends /_astro/* alone to the assets build when one is set (version skew, #168)", () => {
+    const skew = { build: "a", assets: "b" } as const;
+    expect(upstreamFor("/_astro/page.js", skew)).toBe("astro-b");
+    expect(upstreamFor("/explore/", skew)).toBe("astro-a");
+    expect(upstreamFor("/styles.css", skew)).toBe("astro-a");
+    expect(upstreamFor("/api/v1/health", skew)).toBe("api");
+  });
 });
 
 describe("transitionPorts", () => {

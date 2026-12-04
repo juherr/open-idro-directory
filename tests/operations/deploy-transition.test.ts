@@ -260,10 +260,18 @@ describe("judgeAsset", () => {
 });
 
 describe("judgeOldAsset", () => {
-  it("never fails", () => {
-    expect(judgeOldAsset("/_astro/old.js", 200).level).toBe("info");
-    expect(judgeOldAsset("/_astro/old.js", 404).level).toBe("info");
-    expect(judgeOldAsset("/_astro/old.js", 404).message).toContain("404");
+  // The deploy carries the previous release's assets (#168): HTML a browser
+  // got before the deploy must still find its scripts after it.
+  it("passes an asset of the previous deploy that still answers 200", () => {
+    const finding = judgeOldAsset("/_astro/old.js", 200);
+    expect(finding.level).toBe("pass");
+    expect(finding.subject).toBe("/_astro/old.js (previous deploy)");
+  });
+
+  it.each([404, 500])("fails an asset of the previous deploy that answers %i", (status) => {
+    const finding = judgeOldAsset("/_astro/old.js", status);
+    expect(finding.level).toBe("fail");
+    expect(finding.message).toContain(String(status));
   });
 });
 

@@ -9,11 +9,19 @@ export type Upstream = "api" | `astro-${AstroBuild}`;
 export interface TransitionState {
   /** The website build the web routes serve. */
   build: AstroBuild;
+  /**
+   * The build that answers `/_astro/*` when it differs from `build`: a
+   * location still on the old version served the HTML, the new one serves
+   * its scripts (version skew during a deploy, #168).
+   */
+  assets?: AstroBuild;
 }
 
 /** The local server that answers `path`. */
-export function upstreamFor(path: string, { build }: TransitionState): Upstream {
-  return routeOwner(path) === "api" ? "api" : `astro-${build}`;
+export function upstreamFor(path: string, { build, assets }: TransitionState): Upstream {
+  if (routeOwner(path) === "api") return "api";
+  if (assets !== undefined && path.startsWith("/_astro/")) return `astro-${assets}`;
+  return `astro-${build}`;
 }
 
 export type TransitionPorts = Record<"proxy" | Upstream, number>;

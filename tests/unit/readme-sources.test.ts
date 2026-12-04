@@ -5,7 +5,10 @@ import {
   renderSupportedSourcesTable,
   replaceSupportedSourcesTable,
 } from "../../src/documentation/readme-sources.js";
-import { loadSourceDefinitions } from "../../src/infrastructure/filesystem/source-loader.js";
+import {
+  loadSourceDefinition,
+  loadSourceDefinitions,
+} from "../../src/infrastructure/filesystem/source-loader.js";
 
 describe("README supported sources", () => {
   it("renders reuse terms from source descriptors", async () => {
@@ -38,6 +41,14 @@ describe("README supported sources", () => {
     const table = renderSupportedSourcesTable(await loadSourceDefinitions());
 
     expect(table).not.toContain("ie-tii-dxp");
+  });
+
+  it("rejects an observation source", async () => {
+    const dxp = await loadSourceDefinition("ie-tii-dxp");
+
+    expect(() => renderSupportedSourcesTable([dxp])).toThrow(
+      /renderSupportedSourcesTable takes registry sources only.*ie-tii-dxp/,
+    );
   });
 
   it("replaces only the generated table between stable markers", async () => {

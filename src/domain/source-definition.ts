@@ -209,6 +209,35 @@ export function isRegistrySource(source: Pick<SourceDefinition, "registry">): bo
   return type === "OFFICIAL_ASSIGNMENT" || type === "OFFICIAL_DIRECTORY_ENTRY";
 }
 
+type SourceKindProbe = Pick<SourceDefinition, "id" | "registry">;
+
+/**
+ * Throws unless every source is a registry source. Guards the registry
+ * boundaries (build, fetch, `sources.json`, README) against a caller that
+ * hands them the whole catalog instead of the registry sources.
+ */
+export function assertRegistrySources(sources: readonly SourceKindProbe[], boundary: string): void {
+  const strays = sources.filter((source) => !isRegistrySource(source));
+  if (strays.length > 0) {
+    throw new Error(
+      `${boundary} takes registry sources only; got observation sources: ${strays.map((source) => source.id).join(", ")}`,
+    );
+  }
+}
+
+/** Throws unless every source is an observation source. */
+export function assertObservationSources(
+  sources: readonly SourceKindProbe[],
+  boundary: string,
+): void {
+  const strays = sources.filter(isRegistrySource);
+  if (strays.length > 0) {
+    throw new Error(
+      `${boundary} takes observation sources only; got registry sources: ${strays.map((source) => source.id).join(", ")}`,
+    );
+  }
+}
+
 /** Whether the source is a register its authority is appointed to keep. */
 export function isIssuingRegister(source: SourceDefinition): boolean {
   return isAuthoritative(source) && isRegistrySource(source);

@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { assertRegistrySources, type SourceDefinition } from "../domain/source-definition.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { toSourceMetadata } from "../infrastructure/serialization/serializers.js";
 
@@ -12,6 +12,7 @@ export async function refreshSourceMetadata(
   sources: SourceDefinition[],
   outputDir = fromRoot("data"),
 ) {
+  assertRegistrySources(sources, "refreshSourceMetadata");
   const path = `${outputDir}/sources.json`;
   const existing = JSON.parse(await readFile(path, "utf8")) as ExistingSourceSummary[];
   const healthById = new Map(existing.map((source) => [source.id, source.health]));

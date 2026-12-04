@@ -71,6 +71,14 @@ describe("buildRegistry", () => {
     });
   });
 
+  // Observation sources never enter the registry build: a caller that
+  // forgets the split catalog fails here instead of publishing them.
+  it("rejects an observation source", async () => {
+    await expect(buildRegistry([await loadSourceDefinition("ie-tii-dxp")])).rejects.toThrow(
+      /buildRegistry takes registry sources only.*ie-tii-dxp/,
+    );
+  });
+
   it("refuses a filter that matches no enabled source", async () => {
     await withWorkspace(async ({ build }) => {
       // Otherwise the run rebuilds nothing, republishes everything, and reports

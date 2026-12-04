@@ -1,6 +1,6 @@
 import { createConnector as createRegistryConnector } from "../connectors/index.js";
 import type { ConnectorFactory, FetchResult } from "../connectors/connector.js";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { assertRegistrySources, type SourceDefinition } from "../domain/source-definition.js";
 import {
   preserveRawSnapshot,
   rawSnapshotDir,
@@ -28,6 +28,7 @@ export function isFetchFailure(outcome: SourceFetchOutcome): outcome is SourceFe
 }
 
 export async function fetchSources(sources: SourceDefinition[], options: FetchSourcesOptions = {}) {
+  assertRegistrySources(sources, "fetchSources");
   const retrievedAt = new Date().toISOString();
   const selected = sources.filter(
     (source) => source.publication.enabled && (!options.sourceId || source.id === options.sourceId),

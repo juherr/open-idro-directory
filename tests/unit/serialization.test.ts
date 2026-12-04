@@ -4,7 +4,10 @@ import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { buildRegistry } from "../../src/application/build-registry.js";
 import { refreshSourceMetadata } from "../../src/application/refresh-source-metadata.js";
-import { loadSourceDefinitions } from "../../src/infrastructure/filesystem/source-loader.js";
+import {
+  loadSourceDefinition,
+  loadSourceDefinitions,
+} from "../../src/infrastructure/filesystem/source-loader.js";
 
 describe("deterministic generation", () => {
   it("generates byte-identical registry data from the same raw fixture", async () => {
@@ -86,6 +89,20 @@ describe("deterministic generation", () => {
 
       expect(summaries.map((summary) => summary.id)).toContain("ie-tii");
       expect(summaries.map((summary) => summary.id)).not.toContain("ie-tii-dxp");
+    } finally {
+      await rm(outputDir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects an observation source in the refreshed source metadata", async () => {
+    const outputDir = await mkdtemp(join(tmpdir(), "open-idro-source-metadata-"));
+    try {
+      await writeFile(join(outputDir, "sources.json"), "[]\n");
+
+      await expect(
+        refreshSourceMetadata([await loadSourceDefinition("ie-tii-dxp")], outputDir),
+      ).rejects.toThrow(/refreshSourceMetadata takes registry sources only.*ie-tii-dxp/);
+      expect(await readFile(join(outputDir, "sources.json"), "utf8")).toBe("[]\n");
     } finally {
       await rm(outputDir, { recursive: true, force: true });
     }

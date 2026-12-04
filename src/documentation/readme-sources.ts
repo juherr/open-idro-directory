@@ -1,4 +1,4 @@
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { assertRegistrySources, type SourceDefinition } from "../domain/source-definition.js";
 
 export const SUPPORTED_SOURCES_START = "<!-- BEGIN GENERATED SUPPORTED SOURCES -->";
 export const SUPPORTED_SOURCES_END = "<!-- END GENERATED SUPPORTED SOURCES -->";
@@ -134,6 +134,7 @@ const PENDING_SOURCES: PendingSourcePresentation[] = [
 ];
 
 export function renderSupportedSourcesTable(sources: SourceDefinition[]): string {
+  assertRegistrySources(sources, "renderSupportedSourcesTable");
   const sourceById = new Map(sources.map((source) => [source.id, source]));
   const configuredIds = new Set(SOURCE_PRESENTATIONS.map((presentation) => presentation.id));
 

@@ -287,6 +287,20 @@ describe("observation collection", () => {
     expect(collection.failures).toEqual({ "ie-tii-dxp": "HTTP 429 while fetching dxp" });
   });
 
+  // A register is never read as an observation source: a caller that hands
+  // collectObservations the whole catalog fails instead of loading it.
+  it("rejects a registry source", async () => {
+    const loaded: string[] = [];
+
+    await expect(
+      collectObservations([observationSource("public-ocpi"), sampleSource()], (source) => {
+        loaded.push(source.id);
+        return async () => ({ observations: [], issues: [] });
+      }),
+    ).rejects.toThrow(/collectObservations takes observation sources only.*fr-afirev/);
+    expect(loaded).toEqual([]);
+  });
+
   it("only loads the enabled sources", async () => {
     const loaded: string[] = [];
     const disabled = observationSource("disabled-ocpi");

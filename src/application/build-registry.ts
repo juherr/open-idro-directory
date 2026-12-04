@@ -15,7 +15,7 @@ import {
 } from "../domain/identifier-provenance.js";
 import { withPublishedObservations } from "../domain/registry-observation.js";
 import type { SourceBuildResult } from "../domain/source-result.js";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { assertRegistrySources, type SourceDefinition } from "../domain/source-definition.js";
 import { rawSnapshotDir, readCurrentSnapshot } from "../infrastructure/filesystem/raw-snapshot.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import {
@@ -52,6 +52,7 @@ export interface BuildOptions {
 }
 
 export async function buildRegistry(sources: SourceDefinition[], options: BuildOptions = {}) {
+  assertRegistrySources(sources, "buildRegistry");
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const dataDir = options.dataDir ?? fromRoot("data");
   const outputDir = options.outputDir ?? dataDir;

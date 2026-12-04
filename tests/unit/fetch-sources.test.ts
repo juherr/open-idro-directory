@@ -60,6 +60,25 @@ describe("fetchSources", () => {
       await rm(dataDir, { recursive: true, force: true });
     }
   });
+
+  it("rejects an observation source", async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), "open-idro-fetch-"));
+    const fetched: string[] = [];
+    try {
+      await expect(
+        fetchSources([await loadSourceDefinition("ie-tii-dxp")], {
+          dataDir,
+          createConnector: (source) => {
+            fetched.push(source.id);
+            return stubConnector(source.id, '{"records":[]}');
+          },
+        }),
+      ).rejects.toThrow(/fetchSources takes registry sources only.*ie-tii-dxp/);
+      expect(fetched).toEqual([]);
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
 });
 
 function stubConnector(sourceId: string, body: string): RegistryConnector {

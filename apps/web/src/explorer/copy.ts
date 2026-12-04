@@ -27,6 +27,8 @@ export type ExplorerCommonCopy = {
   countryFilterLabel: string;
   roleFilterLabel: string;
   statusFilterLabel: string;
+  /** The accessible name of the search box, which the placeholder is not. */
+  searchLabel: string;
   results: string;
   loading: string;
   emptyTitle: string;
@@ -116,6 +118,7 @@ const en: ExplorerCopy = {
     countryFilterLabel: "Country",
     roleFilterLabel: "Roles",
     statusFilterLabel: "Status",
+    searchLabel: "Search operators and identifiers",
     results: "operators shown",
     loading: "Loading...",
     emptyTitle: "No results",
@@ -176,6 +179,7 @@ const fr: ExplorerCopy = {
     countryFilterLabel: "Pays",
     roleFilterLabel: "Rôles",
     statusFilterLabel: "Statut",
+    searchLabel: "Rechercher des opérateurs et des identifiants",
     results: "opérateurs affichés",
     loading: "Chargement...",
     emptyTitle: "Aucun résultat",

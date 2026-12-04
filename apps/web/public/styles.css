@@ -721,10 +721,13 @@ button {
   border-top: 1px solid rgba(1, 53, 92, 0.08);
 }
 
+/* The explorer's footer follows its main.content.wide: it keeps the column of
+   that content box and the spacing it had inside it (64px - 60px of the main's
+   bottom padding above, 8px + 60px below). */
 .site-footer.inset {
-  width: 100%;
-  margin-top: 64px;
-  padding: 28px 0 8px;
+  width: min(calc(100% - 56px), 1184px);
+  margin-top: 4px;
+  padding: 28px 0 68px;
 }
 
 .footer-inner {
@@ -1502,6 +1505,10 @@ button {
   .site-footer {
     padding-right: 18px;
     padding-left: 18px;
+  }
+
+  .site-footer.inset {
+    width: calc(100% - 36px);
   }
 
   .brand-name {

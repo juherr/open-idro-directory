@@ -50,6 +50,16 @@ describe("country error page", () => {
     );
   });
 
+  it("has one banner, one main and one contentinfo landmark", () => {
+    const html = renderErrorPage({ status: 404, message: "Route not found.", requestId: "r" });
+
+    expect(html.match(/<header class="topbar">/g)).toHaveLength(1);
+    expect(html.match(/<main[ >]/g)).toHaveLength(1);
+    expect(html.match(/<footer[ >]/g)).toHaveLength(1);
+    expect(html.indexOf('<header class="topbar">')).toBeLessThan(html.indexOf("<main"));
+    expect(html.indexOf("</main>")).toBeLessThan(html.indexOf("<footer"));
+  });
+
   it("escapes the message and the request id", () => {
     const html = renderErrorPage({
       status: 503,

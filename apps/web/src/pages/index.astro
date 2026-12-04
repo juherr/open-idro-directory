@@ -18,43 +18,42 @@ const stats = statsView(LANDING_FALLBACK, lang);
 ---
 
 <BaseLayout lang={lang} head={head}>
-  <header class="hero">
-    <div class="live-pill">
-      <span class="pulse" aria-hidden="true"></span>
-      <span data-i18n="kicker">{t.kicker}</span>
-    </div>
-    <h1 class="hero-title" data-i18n="heroTitle">{t.heroTitle}</h1>
-    <p class="hero-subtitle" data-i18n="heroSub">{t.heroSub}</p>
-    <form class="search-form" id="landing-search">
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#5a6b7b"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="11" cy="11" r="7"></circle>
-        <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
-      </svg>
-      <input
-        id="landing-query"
-        type="text"
-        autocomplete="off"
-        data-i18n-placeholder="searchPlaceholder"
-        placeholder={t.searchPlaceholder}
-      />
-      <button class="primary-button" type="submit" data-i18n="searchBtn">{t.searchBtn}</button>
-    </form>
-    <div class="chips">
-      <span class="chips-label" data-i18n="chipsLabel">{t.chipsLabel}</span>
-      <span id="popular-chips" set:html={chipsHtml(lang)} />
-    </div>
-  </header>
-
   <main>
+    <header class="hero">
+      <div class="live-pill">
+        <span class="pulse" aria-hidden="true"></span>
+        <span data-i18n="kicker">{t.kicker}</span>
+      </div>
+      <h1 class="hero-title" data-i18n="heroTitle">{t.heroTitle}</h1>
+      <p class="hero-subtitle" data-i18n="heroSub">{t.heroSub}</p>
+      <form class="search-form" id="landing-search">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#5a6b7b"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7"></circle>
+          <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+        </svg>
+        <input
+          id="landing-query"
+          type="text"
+          autocomplete="off"
+          data-i18n-placeholder="searchPlaceholder"
+          placeholder={t.searchPlaceholder}
+        />
+        <button class="primary-button" type="submit" data-i18n="searchBtn">{t.searchBtn}</button>
+      </form>
+      <div class="chips">
+        <span class="chips-label" data-i18n="chipsLabel">{t.chipsLabel}</span>
+        <span id="popular-chips" set:html={chipsHtml(lang)} />
+      </div>
+    </header>
     <section class="content" aria-labelledby="stats-title">
       <h2 id="stats-title" hidden>{C.statsHeading}</h2>
       <div class="stats-card">

@@ -8,7 +8,7 @@ describe("navModel", () => {
     const nav = navModel("landing");
 
     expect(nav.wide).toBe(false);
-    expect(nav.footerInLayout).toBe(true);
+    expect(nav.insetFooter).toBe(false);
     expect(nav.header).toEqual([
       { href: "/explore/", key: "explore" },
       { href: "#pays", key: "countries" },
@@ -21,7 +21,7 @@ describe("navModel", () => {
     const nav = navModel("explorer");
 
     expect(nav.wide).toBe(true);
-    expect(nav.footerInLayout).toBe(false);
+    expect(nav.insetFooter).toBe(true);
     expect(nav.header).toEqual([
       { href: "/", key: "home" },
       { key: "explore", current: true },

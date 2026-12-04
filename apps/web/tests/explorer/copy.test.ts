@@ -74,6 +74,19 @@ describe("explorerCopy", () => {
     },
   );
 
+  it.each(["global", "country"] as const)(
+    "names the search box in each language, apart from its placeholder (%s)",
+    (kind) => {
+      expect(explorerCopy(kind, "en").searchLabel).toBe("Search operators and identifiers");
+      expect(explorerCopy(kind, "fr").searchLabel).toBe(
+        "Rechercher des opérateurs et des identifiants",
+      );
+      for (const lang of languages) {
+        expect(explorerCopy(kind, lang).searchLabel).not.toBe(explorerCopy(kind, lang).placeholder);
+      }
+    },
+  );
+
   it("keeps the global panel labels untranslated, as the legacy page does", () => {
     for (const lang of languages) {
       expect(explorerCopy("global", lang).close).toBe(EXPLORER_CONSTANTS.close);

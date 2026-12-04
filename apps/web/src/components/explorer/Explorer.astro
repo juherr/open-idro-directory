@@ -4,7 +4,6 @@
 // scope. The global explorer is served in French, as the legacy page; its
 // script then applies the stored or browser language. A country explorer
 // speaks the language of its page and stays hidden until its script runs.
-// The page's footer goes in the slot, inside <main>, as the legacy page has it.
 import { explorerScopeAttributes, type ExplorerProps } from "../../explorer/contract.ts";
 import { EXPLORER_CONSTANTS as C, explorerCopy } from "../../explorer/copy.ts";
 import {
@@ -80,6 +79,7 @@ const columns = ["colId", "colName", "colCountry", "colStatus", "colRoles"] as c
           id="query"
           type="text"
           autocomplete="off"
+          aria-label={t.searchLabel}
           placeholder={t.placeholder}
           {...isGlobal ? { "data-i18n-placeholder": "placeholder" } : {}}
         />
@@ -179,7 +179,6 @@ const columns = ["colId", "colName", "colCountry", "colStatus", "colRoles"] as c
     <button class="load-more" type="button" id="load-more" {...i18n("more")}>{t.more}</button>
   </div>
 
-  <slot />
   {!isGlobal && <DetailPanel copy={t} i18n={i18n} />}
 </Root>
 {isGlobal && <DetailPanel copy={t} i18n={i18n} />}

@@ -1,5 +1,4 @@
 ---
-import SiteFooter from "../../components/SiteFooter.astro";
 import Explorer from "../../components/explorer/Explorer.astro";
 import { EXPLORER_CONSTANTS as C } from "../../explorer/copy.ts";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -13,7 +12,5 @@ const lang = "fr";
 ---
 
 <BaseLayout lang={lang} head={head} nav="explorer">
-  <Explorer scope={{ kind: "global" }}>
-    <SiteFooter lang={lang} variant="explorer" />
-  </Explorer>
+  <Explorer scope={{ kind: "global" }} />
 </BaseLayout>

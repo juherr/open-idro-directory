@@ -10,7 +10,9 @@ import {
   withPublishedObservations,
 } from "../domain/registry-observation.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
+import type { SourceBuildResult } from "../domain/source-result.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
+import { TII_REGISTER_DATE_KEY } from "../connectors/ie-tii/tii.types.js";
 import { currentDetections } from "./invalid-record-history.js";
 
 const execFileAsync = promisify(execFile);
@@ -94,15 +96,76 @@ export function runFindings(
   };
 }
 
+/** The published edition of a register: its date and the file(s) it came from. */
+export interface RegistryEdition {
+  date: string | null;
+  urls: string[];
+}
+
+export interface EditionChange {
+  previous: RegistryEdition;
+  current: RegistryEdition;
+}
+
+/**
+ * The record metadata keys that date a register edition. Only the Irish
+ * register publishes one, and a new edition otherwise only shows as every
+ * record "updated".
+ */
+const EDITION_DATE_KEYS = [TII_REGISTER_DATE_KEY];
+
+/**
+ * The change of edition between the published and the new records, or null
+ * when it is the same edition or the source's records carry no edition date.
+ */
+export function editionChange(
+  previous: readonly NormalizedRegistryRecord[],
+  current: readonly NormalizedRegistryRecord[],
+): EditionChange | null {
+  const before = registryEdition(previous);
+  const after = registryEdition(current);
+  if (before.date === null && after.date === null) return null;
+  if (before.date === after.date && before.urls.join() === after.urls.join()) return null;
+  return { previous: before, current: after };
+}
+
+function registryEdition(records: readonly NormalizedRegistryRecord[]): RegistryEdition {
+  let date: string | null = null;
+  for (const record of records) {
+    for (const key of EDITION_DATE_KEYS) {
+      const value = record.metadata[key];
+      // ISO dates compare in calendar order as strings.
+      if (typeof value === "string" && (date === null || value > date)) date = value;
+    }
+  }
+  return { date, urls: [...new Set(records.map((record) => record.source.sourceUrl))].toSorted() };
+}
+
 export interface ChangeReportEntry {
   sourceId: string;
   diff: RegistryDiff;
   findings?: SourceFindings;
+  edition?: EditionChange | null;
 }
 
 export interface SourceFailure {
   sourceId: string;
   error: string;
+}
+
+/** A source that fetched its descriptor URL because it could not find its current file. */
+export interface DiscoveryFallback {
+  sourceId: string;
+  message: string;
+}
+
+/** The discovery fallbacks the connectors reported, as `*_DISCOVERY_FAILED` warnings. */
+export function discoveryFallbacks(results: readonly SourceBuildResult[]): DiscoveryFallback[] {
+  return results.flatMap((result) =>
+    result.warnings
+      .filter((warning) => warning.code.endsWith("_DISCOVERY_FAILED"))
+      .map((warning) => ({ sourceId: result.sourceId, message: warning.message })),
+  );
 }
 
 export interface RenderedChangeReport {
@@ -117,6 +180,7 @@ export async function writeChangeReport(
   sourceIds: string[],
   failures: SourceFailure[] = [],
   findings: RunFindings = { rows: [], crossRegisterListings: [] },
+  fallbacks: DiscoveryFallback[] = [],
 ) {
   const unreadableBySource = Map.groupBy(findings.rows, (row) => row.registryId);
   const listingsBySource = Map.groupBy(findings.crossRegisterListings, (row) => row.registryId);
@@ -130,12 +194,13 @@ export async function writeChangeReport(
   const entries: ChangeReportEntry[] = sourceIds.map((sourceId) => ({
     sourceId,
     diff: diffRecords(previous.get(sourceId) ?? [], current.get(sourceId) ?? []),
+    edition: editionChange(previous.get(sourceId) ?? [], current.get(sourceId) ?? []),
     findings: {
       unreadable: unreadableBySource.get(sourceId) ?? [],
       crossRegisterListings: listingsBySource.get(sourceId) ?? [],
     },
   }));
-  const { full, prBody } = renderChangeReports(entries, failures);
+  const { full, prBody } = renderChangeReports(entries, failures, fallbacks);
   await writeFile(fromRoot("build", "change-summary.md"), full);
   await writeFile(fromRoot("build", "change-summary-pr.md"), prBody);
 }
@@ -143,6 +208,7 @@ export async function writeChangeReport(
 export function renderChangeReports(
   entries: ChangeReportEntry[],
   failures: SourceFailure[] = [],
+  fallbacks: DiscoveryFallback[] = [],
 ): RenderedChangeReport {
   const fullSections = [];
   const summarySections = [];
@@ -153,8 +219,15 @@ export function renderChangeReports(
     fullSections.push(section);
     summarySections.push(section);
   }
-  for (const { sourceId, diff, findings = NO_FINDINGS } of entries) {
-    const summary = renderSummarySection(sourceId, diff, findings);
+  // A fallback fetched a file nobody checked was current: an older edition is
+  // refused, but a same-date or unreadable one is not, so it needs a look.
+  if (fallbacks.length > 0) {
+    const section = `${renderFallbackSection(fallbacks)}\n`;
+    fullSections.push(section);
+    summarySections.push(section);
+  }
+  for (const { sourceId, diff, findings = NO_FINDINGS, edition = null } of entries) {
+    const summary = renderSummarySection(sourceId, diff, findings, edition);
     fullSections.push(`${summary}\n\n${renderDetailsSection(diff, findings)}\n`);
     summarySections.push(`${summary}\n`);
   }
@@ -175,10 +248,33 @@ treating their data as current.
 ${failures.map((failure) => `| ${failure.sourceId} | ${failure.error} |`).join("\n")}`;
 }
 
-function renderSummarySection(sourceId: string, diff: RegistryDiff, findings: SourceFindings) {
+function renderFallbackSection(fallbacks: DiscoveryFallback[]) {
+  return `## Discovery fallbacks
+
+These sources could not find their current file and fetched the URL of their
+descriptor instead. Check that it is still the latest edition.
+
+| Source | Warning |
+| --- | --- |
+${fallbacks.map((fallback) => `| ${fallback.sourceId} | ${fallback.message} |`).join("\n")}`;
+}
+
+function renderEdition(edition: RegistryEdition) {
+  return `${edition.date ?? "undated"} (${edition.urls.join(", ") || "no records"})`;
+}
+
+function renderSummarySection(
+  sourceId: string,
+  diff: RegistryDiff,
+  findings: SourceFindings,
+  edition: EditionChange | null,
+) {
+  const editionLine = edition
+    ? `- Edition: ${renderEdition(edition.previous)} -> ${renderEdition(edition.current)}\n`
+    : "";
   return `## ${sourceId}
 
-- Previous records: ${diff.previous}
+${editionLine}- Previous records: ${diff.previous}
 - Current records: ${diff.current}
 - Added: ${diff.added.length}
 - Updated: ${diff.updated.length}

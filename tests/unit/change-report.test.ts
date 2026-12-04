@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   diffRecords,
+  discoveryFallbacks,
+  editionChange,
   renderChangeReports,
   runFindings,
 } from "../../src/application/change-report.js";
@@ -122,6 +124,89 @@ describe("change report findings", () => {
   });
 });
 
+describe("change report edition", () => {
+  function tiiRecord(registerDate: string | null, sourceUrl: string): NormalizedRegistryRecord {
+    const record = sampleRecord("2026-12-05T00:00:00.000Z", "ie-tii:IE:BLK:CPO");
+    return {
+      ...record,
+      source: { ...record.source, registryId: "ie-tii", sourceUrl },
+      metadata: { tiiRegisterDate: registerDate },
+    };
+  }
+
+  it("reads the previous and the new register date and URL", () => {
+    expect(
+      editionChange(
+        [tiiRecord("2026-11-09", "https://www.zevi.ie/a.pdf")],
+        [tiiRecord("2026-11-30", "https://www.zevi.ie/b.pdf")],
+      ),
+    ).toEqual({
+      previous: { date: "2026-11-09", urls: ["https://www.zevi.ie/a.pdf"] },
+      current: { date: "2026-11-30", urls: ["https://www.zevi.ie/b.pdf"] },
+    });
+  });
+
+  it("reports a first register date as an edition change", () => {
+    expect(
+      editionChange(
+        [tiiRecord(null, "https://www.zevi.ie/a.pdf")],
+        [tiiRecord("2026-11-30", "https://www.zevi.ie/a.pdf")],
+      ),
+    ).toEqual({
+      previous: { date: null, urls: ["https://www.zevi.ie/a.pdf"] },
+      current: { date: "2026-11-30", urls: ["https://www.zevi.ie/a.pdf"] },
+    });
+  });
+
+  it("reports nothing when the edition is the same", () => {
+    const record = tiiRecord("2026-11-30", "https://www.zevi.ie/b.pdf");
+
+    expect(editionChange([record], [record])).toBeNull();
+  });
+
+  // Sources without a dated edition keep their report as it was, even when a
+  // file URL changes.
+  it("reports nothing for a source whose records carry no register date", () => {
+    expect(
+      editionChange(
+        [sampleRecord("2026-12-05T00:00:00.000Z")],
+        [
+          {
+            ...sampleRecord("2026-12-05T00:00:00.000Z"),
+            source: {
+              ...sampleRecord("2026-12-05T00:00:00.000Z").source,
+              sourceUrl: "https://example.test/new",
+            },
+          },
+        ],
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("change report discovery fallbacks", () => {
+  it("takes the discovery warnings of the build results", () => {
+    const result = (sourceId: string, code: string) => ({
+      sourceId,
+      records: [],
+      warnings: [{ severity: "warning" as const, code, message: `${code} message` }],
+      errors: [],
+      retrievedAt: null,
+      checksum: null,
+      stale: false,
+      latestError: null,
+      lastSuccessfulRetrieval: null,
+    });
+
+    expect(
+      discoveryFallbacks([
+        result("ie-tii", "TII_REGISTER_DISCOVERY_FAILED"),
+        result("dk-fstyr", "DK_DUPLICATE_IDENTIFIER"),
+      ]),
+    ).toEqual([{ sourceId: "ie-tii", message: "TII_REGISTER_DISCOVERY_FAILED message" }]);
+  });
+});
+
 describe("change report rendering", () => {
   it("keeps the record-level tables in the full report but omits them from the PR body", () => {
     const { full, prBody } = renderChangeReports([
@@ -217,6 +302,56 @@ describe("change report rendering", () => {
 
     expect(full).not.toContain("Failed sources");
     expect(prBody).not.toContain("Failed sources");
+  });
+
+  it("states a change of edition in both reports", () => {
+    const { full, prBody } = renderChangeReports([
+      {
+        sourceId: "ie-tii",
+        diff: { previous: 1, current: 1, added: [], updated: [], removed: [], unchanged: 1 },
+        edition: {
+          previous: { date: "2026-11-09", urls: ["https://www.zevi.ie/a.pdf"] },
+          current: { date: "2026-11-30", urls: ["https://www.zevi.ie/b.pdf"] },
+        },
+      },
+    ]);
+
+    for (const report of [full, prBody]) {
+      expect(report).toContain(
+        "- Edition: 2026-11-09 (https://www.zevi.ie/a.pdf) -> 2026-11-30 (https://www.zevi.ie/b.pdf)",
+      );
+    }
+  });
+
+  it("reports discovery fallbacks first, in both reports", () => {
+    const { full, prBody } = renderChangeReports(
+      [
+        {
+          sourceId: "ie-tii",
+          diff: { previous: 1, current: 1, added: [], updated: [], removed: [], unchanged: 1 },
+        },
+      ],
+      [],
+      [{ sourceId: "ie-tii", message: "The register could not be discovered." }],
+    );
+
+    for (const report of [full, prBody]) {
+      expect(report).toContain("## Discovery fallbacks");
+      expect(report).toContain("| ie-tii | The register could not be discovered. |");
+      expect(report.indexOf("## Discovery fallbacks")).toBeLessThan(report.indexOf("## ie-tii"));
+    }
+  });
+
+  it("omits the edition line and the fallback section when nothing changed", () => {
+    const { full } = renderChangeReports([
+      {
+        sourceId: "fr-afirev",
+        diff: { previous: 1, current: 1, added: [], updated: [], removed: [], unchanged: 1 },
+      },
+    ]);
+
+    expect(full).not.toContain("Edition:");
+    expect(full).not.toContain("Discovery fallbacks");
   });
 
   it("caps the PR body well under GitHub's 65,536-character body limit", () => {

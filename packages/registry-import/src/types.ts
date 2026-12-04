@@ -22,6 +22,8 @@ export interface DatasetReleaseRow {
   record_count: number;
   source_count: number;
   importer_version: string;
+  /** See `computeImportFingerprint` in `bundle.ts`. */
+  import_fingerprint: string;
 }
 
 export interface AuthorityRow {
@@ -194,6 +196,7 @@ export interface ImportManifest {
   generatedAt: string;
   datasetReleaseId: string;
   datasetChecksum: string;
+  importFingerprint: string;
   importerVersion: string;
   files: Record<string, { sha256: string; rows: number }>;
   recordCount: number;

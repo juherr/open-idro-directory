@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { E2E_FIXTURE, writeE2eDataset } from "../../../tests/e2e/fixtures/dataset.js";
 import {
   buildImportBundle,
+  computeImportFingerprint,
+  type ImportBundle,
   toConflicts,
   toImportSql,
   toObservations,
@@ -232,6 +234,161 @@ describe("Cloudflare import bundle", () => {
     } finally {
       await rm(workDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("import fingerprint", () => {
+  const commitA = { sha: "a".repeat(40), ref: "main" };
+  const commitB = { sha: "b".repeat(40), ref: "main" };
+
+  async function withE2eData<T>(run: (dataDir: string) => Promise<T>): Promise<T> {
+    const workDir = await mkdtemp(resolve(tmpdir(), "registry-import-fingerprint-"));
+    try {
+      const dataDir = resolve(workDir, "data");
+      await writeE2eDataset(dataDir);
+      return await run(dataDir);
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  }
+
+  it("is the same for the same data built at two commits", async () => {
+    const [a, b] = await withE2eData(async (dataDir) => [
+      await buildImportBundle({ dataDir, commit: commitA }),
+      await buildImportBundle({ dataDir, commit: commitB }),
+    ]);
+
+    expect(a.release.id).not.toBe(b.release.id);
+    expect(a.release.git_commit_sha).not.toBe(b.release.git_commit_sha);
+    expect(a.release.import_fingerprint).toMatch(/^[0-9a-f]{64}$/);
+    expect(b.release.import_fingerprint).toBe(a.release.import_fingerprint);
+    expect(a.manifest.importFingerprint).toBe(a.release.import_fingerprint);
+    expect(computeImportFingerprint(a)).toBe(a.release.import_fingerprint);
+  });
+
+  it("changes when a record of the dataset changes", async () => {
+    const [before, after] = await withE2eData(async (dataDir) => {
+      const before = await buildImportBundle({ dataDir, commit: commitA });
+      const path = resolve(dataDir, "registry.json");
+      const records = JSON.parse(await readFile(path, "utf8")) as Array<{
+        organization: { name: string };
+      }>;
+      records[0]!.organization.name = "Renamed operator";
+      await writeFile(path, JSON.stringify(records));
+      return [before, await buildImportBundle({ dataDir, commit: commitA })];
+    });
+
+    expect(after.release.import_fingerprint).not.toBe(before.release.import_fingerprint);
+  });
+
+  // Each change below alters a row the import writes, or the statistics it
+  // derives, without touching the release identity.
+  const changes: Array<[string, (bundle: ImportBundle) => ImportBundle]> = [
+    [
+      "a source",
+      (bundle) => ({
+        ...bundle,
+        sources: bundle.sources.map((row, index) =>
+          index === 0 ? { ...row, name: `${row.name} (renamed)` } : row,
+        ),
+      }),
+    ],
+    [
+      "an authority",
+      (bundle) => ({
+        ...bundle,
+        authorities: bundle.authorities.map((row, index) =>
+          index === 0 ? { ...row, notes: "changed" } : row,
+        ),
+      }),
+    ],
+    [
+      "a party",
+      (bundle) => ({
+        ...bundle,
+        parties: bundle.parties.map((row, index) =>
+          index === 0 ? { ...row, preferred_name: "Renamed party" } : row,
+        ),
+      }),
+    ],
+    [
+      "the conflicts",
+      (bundle) => ({
+        ...bundle,
+        conflicts: [
+          {
+            key: "conflict-1",
+            party_key: bundle.parties[0]!.key,
+            role: "CPO",
+            conflict_type: "NAME_MISMATCH",
+            severity: "LOW",
+            summary: "names differ",
+            details_json: "{}",
+            source_ids_json: "[]",
+            detected_at: "2026-12-01T00:00:00.000Z",
+            dataset_release_id: bundle.release.id,
+          },
+        ],
+      }),
+    ],
+    [
+      "the non-IDRR observations",
+      (bundle) => ({
+        ...bundle,
+        nonIdrrObservations: [
+          {
+            ...({} as ImportBundle["nonIdrrObservations"][number]),
+            key: "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:site-1",
+            dataset_release_id: bundle.release.id,
+          },
+        ],
+      }),
+    ],
+    [
+      "the statistics (an observation's role)",
+      (bundle) => ({
+        ...bundle,
+        observations: bundle.observations.map((row, index) =>
+          index === 0 ? { ...row, role: row.role === "CPO" ? "EMSP" : "CPO" } : row,
+        ),
+      }),
+    ],
+    [
+      "the generation time",
+      (bundle) => ({
+        ...bundle,
+        release: { ...bundle.release, generated_at: "2030-01-01T00:00:00.000Z" },
+      }),
+    ],
+    [
+      "the importer version",
+      (bundle) => ({ ...bundle, release: { ...bundle.release, importer_version: "9.9.9" } }),
+    ],
+    [
+      "the schema version",
+      (bundle) => ({ ...bundle, release: { ...bundle.release, schema_version: "9.9.9" } }),
+    ],
+  ];
+
+  it.each(changes)("changes when %s changes", async (_, change) => {
+    const bundle = await withE2eData((dataDir) => buildImportBundle({ dataDir, commit: commitA }));
+
+    expect(computeImportFingerprint(change(bundle))).not.toBe(bundle.release.import_fingerprint);
+  });
+
+  it("is stored on the active release by the import SQL", async () => {
+    const bundle = await withE2eData((dataDir) => buildImportBundle({ dataDir, commit: commitA }));
+    const db = await migratedDatabase();
+
+    db.exec(toImportSql(bundle));
+
+    const row = db
+      .prepare(
+        "SELECT r.import_fingerprint AS fingerprint FROM active_dataset a " +
+          "JOIN dataset_releases r ON r.id = a.dataset_release_id",
+      )
+      .get() as { fingerprint: string | null };
+    expect(row.fingerprint).toBe(bundle.release.import_fingerprint);
   });
 });
 
@@ -473,7 +630,11 @@ describe("non-IDRR observations", () => {
     );
 
     expect(withObservations.nonIdrrObservations).toHaveLength(2);
-    expect(withObservations.release).toEqual(without.release);
+    // The import writes the observations, so only the fingerprint moves.
+    expect(withObservations.release).toEqual({
+      ...without.release,
+      import_fingerprint: expect.not.stringMatching(`^${without.release.import_fingerprint}$`),
+    });
     expect(withObservations.parties).toEqual(without.parties);
     expect(withObservations.partyRoles).toEqual(without.partyRoles);
     expect(withObservations.observations).toEqual(without.observations);

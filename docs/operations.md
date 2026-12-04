@@ -393,6 +393,27 @@ routes attached in Cloudflare, so check those after the deletion:
   other three scripts, then run the site smoke test
   (`--expect=astro`).
 
+### Skipped D1 imports
+
+The import rewrites every D1 table, about 177,600 rows written per run. After
+the migrations, `deploy-api.yml` compares the import fingerprint of the active
+release with the bundle's (`scripts/ci/import-scope.ts`, see
+`docs/d1-import.md`) and skips `import:remote` when they match: the step
+"Decide the import scope" logs `Skip the import: the active release already
+holds this dataset (fingerprint <sha256>).` and the import step shows as
+skipped. A code-only deploy then keeps the previous release: its id
+(`<generatedAt>-<sha12>`) and `git_commit_sha` name the commit of the last
+import, not the deployed commit, which the Worker's tag names.
+
+The step imports when the fingerprints differ, when the active release has no
+fingerprint, when there is no active release, and when the query fails (fail
+closed). To import anyway, for example to repair the database by hand, dispatch
+the workflow with `force_import`:
+
+```bash
+gh workflow run deploy-api.yml --ref main -f force_import=true
+```
+
 ### Rolling back code
 
 Each deploy tags the Worker version with its commit, and the next run of
@@ -412,7 +433,8 @@ gh workflow run deploy-web.yml --ref <branch or tag> -f allow_older=true   # or 
 
 The run uses the workflow file of that ref, so the ref must already declare
 the `allow_older` input. For the API, an older commit also re-runs its D1
-migrations and imports its dataset. A rollback in the Cloudflare dashboard or
+migrations and imports its dataset unless the active release already holds it
+("Skipped D1 imports" below). A rollback in the Cloudflare dashboard or
 a manual `wrangler deploy` needs no flag, but the next run then compares
 against what Cloudflare serves.
 

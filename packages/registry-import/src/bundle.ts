@@ -108,11 +108,23 @@ export interface ImportBundle {
   manifest: ImportManifest;
 }
 
+/** The rows `toImportSql` writes: the bundle without its manifest. */
+export type ImportRows = Omit<ImportBundle, "manifest">;
+
+/** The commit a bundle is built at; read from `git` when not given. */
+export interface BundleCommit {
+  sha: string;
+  ref: string;
+}
+
 /**
  * Builds the bundle from the generated datasets in `dataDir` (the
  * repository's `data/` by default; the browser suite passes its fixture).
  */
-export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?: string } = {}) {
+export async function buildImportBundle({
+  dataDir = defaultDataDir,
+  commit,
+}: { dataDir?: string; commit?: BundleCommit } = {}) {
   const records = await readRegistryRecords(dataDir);
   const sources = (await readJson(resolve(dataDir, "sources.json"))) as SourceSummary[];
   const stats = (await readJson(resolve(dataDir, "stats.json"))) as StatsSummary;
@@ -129,8 +141,8 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     rawObservationSnapshot === undefined
       ? { sources: [], observations: [] }
       : parseNonIdrrObservationSnapshot(rawObservationSnapshot);
-  const gitCommitSha = git(["rev-parse", "HEAD"]);
-  const gitRef = git(["rev-parse", "--abbrev-ref", "HEAD"]);
+  const gitCommitSha = commit?.sha ?? git(["rev-parse", "HEAD"]);
+  const gitRef = commit?.ref ?? git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const generatedAt = stats.generatedAt;
   const datasetChecksum = sha256(JSON.stringify(records));
   const datasetReleaseId = `${generatedAt.replace(/[-:.TZ]/g, "").slice(0, 14)}-${gitCommitSha.slice(0, 12)}`;
@@ -139,18 +151,30 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
   const sourceRows = toSources(sources, datasetReleaseId);
   const conflicts = toConflicts(conflictsReport, records, sources, datasetReleaseId);
   const nonIdrrObservations = toNonIdrrObservations(observationSnapshot, datasetReleaseId);
-  const release: DatasetReleaseRow = {
-    id: datasetReleaseId,
-    git_commit_sha: gitCommitSha,
-    git_ref: gitRef,
-    generated_at: generatedAt,
-    imported_at: deterministicImportTimestamp,
-    dataset_checksum: datasetChecksum,
-    schema_version: API_SCHEMA_VERSION,
-    record_count: records.length,
-    source_count: sources.length,
-    importer_version: IMPORTER_VERSION,
+  const rows: ImportRows = {
+    release: {
+      id: datasetReleaseId,
+      git_commit_sha: gitCommitSha,
+      git_ref: gitRef,
+      generated_at: generatedAt,
+      imported_at: deterministicImportTimestamp,
+      dataset_checksum: datasetChecksum,
+      schema_version: API_SCHEMA_VERSION,
+      record_count: records.length,
+      source_count: sources.length,
+      importer_version: IMPORTER_VERSION,
+      import_fingerprint: "",
+    },
+    authorities: authorityRows,
+    sources: sourceRows,
+    parties,
+    partyRoles,
+    observations,
+    conflicts,
+    nonIdrrObservations,
   };
+  const importFingerprint = computeImportFingerprint(rows);
+  const release: DatasetReleaseRow = { ...rows.release, import_fingerprint: importFingerprint };
   const files = {
     "release.json": JSON.stringify(release, null, 2) + "\n",
     "authorities.ndjson": toNdjson(authorityRows),
@@ -168,6 +192,7 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     generatedAt,
     datasetReleaseId,
     datasetChecksum,
+    importFingerprint,
     importerVersion: IMPORTER_VERSION,
     files: Object.fromEntries(
       Object.entries(files).map(([fileName, body]) => [
@@ -178,17 +203,44 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     recordCount: records.length,
     sourceCount: sources.length,
   };
-  return {
-    release,
-    authorities: authorityRows,
-    sources: sourceRows,
-    parties,
-    partyRoles,
-    observations,
-    conflicts,
-    nonIdrrObservations,
-    manifest,
-  };
+  return { ...rows, release, manifest };
+}
+
+/**
+ * The release identity a fingerprint leaves out: it changes with each commit
+ * even when the imported data does not.
+ */
+const NEUTRAL_RELEASE_IDENTITY = {
+  id: "release",
+  git_commit_sha: "commit",
+  import_fingerprint: "fingerprint",
+} as const;
+
+/**
+ * A sha256 of everything the import writes, except the release identity: the
+ * release id (on the release row, on every row through `dataset_release_id`
+ * and in `active_dataset`), its commit and the fingerprint itself. It hashes
+ * the import SQL rendered with neutral values for those, so the importer and
+ * schema versions, the statistics and any table `toImportSql` writes count.
+ * The deploy skips the import when the active release carries the same
+ * fingerprint (#179).
+ */
+export function computeImportFingerprint(rows: ImportRows) {
+  const neutral = Object.fromEntries(
+    Object.entries(rows).map(([name, value]) => [
+      name,
+      Array.isArray(value)
+        ? value.map((row: object) =>
+            "dataset_release_id" in row
+              ? { ...row, dataset_release_id: NEUTRAL_RELEASE_IDENTITY.id }
+              : row,
+          )
+        : value,
+    ]),
+  ) as unknown as ImportRows;
+  return sha256(
+    toImportSql({ ...neutral, release: { ...rows.release, ...NEUTRAL_RELEASE_IDENTITY } }),
+  );
 }
 
 /** Writes the bundle to `outputDir`, `build/cloudflare` by default. */
@@ -542,7 +594,7 @@ export function toNonIdrrObservations(
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
-export function toImportSql(bundle: ImportBundle) {
+export function toImportSql(bundle: ImportRows) {
   const statements = [
     "DELETE FROM active_dataset;",
     "DELETE FROM conflicts;",

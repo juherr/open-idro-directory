@@ -162,6 +162,13 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Changed
 
+- The API deploy no longer re-imports an unchanged dataset into D1: the
+  import stores a fingerprint of everything it writes on the release
+  (migration `0010_release_import_fingerprint.sql`), and a deploy whose
+  bundle has the same fingerprint skips the import. The active release id and
+  its `gitCommitSha` therefore stop changing on code-only deploys: they name
+  the commit of the last import, not the deployed one. A `force_import`
+  dispatch input imports anyway (#179).
 - The source loader now keeps registers and observation sources apart:
   `loadSourceDefinitions()` returns the registers only and
   `loadObservationSourceDefinitions()` the observation sources, such as the

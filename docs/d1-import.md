@@ -18,6 +18,38 @@ Generated files:
 
 The bundle reads `data/registry.json`, `data/sources.json`, `data/stats.json`, and non-IDRR reports. Every registry record becomes an observation. An assignment by the register of the identifier's country carries its source's authority level and observation type; a listing of another country's identifier is `SECONDARY` and `OFFICIAL_DIRECTORY_ENTRY`. Parties and role projections are computed during import generation, not at request time: `highest_authority_level` is the strongest level among a party's or role's observations, and the preferred name comes from an assignment before any listing.
 
+## Import fingerprint (migration 0010)
+
+`apps/api/migrations/0010_release_import_fingerprint.sql` adds
+`dataset_releases.import_fingerprint`. The bundle computes it
+(`computeImportFingerprint` in `packages/registry-import/src/bundle.ts`) as the
+sha256 of `import.sql` rendered with neutral values for the release identity:
+the release id (on the release row, in every row's `dataset_release_id` and in
+`active_dataset`), its commit and the fingerprint itself. Everything else the
+import writes counts: every row of every table, the stored statistics, the
+generation time, the Git ref, the schema version and the importer version. The
+same `data/` built at two commits therefore has the same fingerprint, and any
+change the import would write gives another one. The release row and
+`manifest.json` (`importFingerprint`) carry it.
+
+The API deploy reads the fingerprint of the active release after the
+migrations (`scripts/ci/import-scope.ts`) and skips `import:remote` when it
+matches the bundle's. A skipped import keeps the active release, so its id and
+`git_commit_sha` name the commit of the last import, not the deployed one; the
+deployed commit is the Worker's tag (`docs/cloudflare-deployment.md`). The
+deploy imports when the fingerprints differ, when the active release has none
+(any release imported before migration 0010), when there is no active
+release, when the query fails, and when a dispatch sets `force_import`; see
+`docs/operations.md`. A new table or column filled by `toImportSql` changes
+the fingerprint, so the first deploy after it imports on its own.
+
+To run the decision against the local database of `api:dev`:
+
+```bash
+bun run api:build-import
+bun scripts/ci/import-scope.ts --local
+```
+
 ## Non-IDRR observations (migration 0009)
 
 `apps/api/migrations/0009_non_idrr_observations.sql` adds the

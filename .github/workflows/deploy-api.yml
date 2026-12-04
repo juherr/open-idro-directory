@@ -17,6 +17,12 @@ on:
           version, a gradual rollout, a commit missing from or off the history)
         type: boolean
         default: false
+      force_import:
+        description: >-
+          Import the dataset into D1 even when the active release already
+          holds it (same import fingerprint)
+        type: boolean
+        default: false
   workflow_run:
     workflows:
       - CI
@@ -102,8 +108,23 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: bun run --cwd apps/api migrate:remote
-      - name: Import active dataset
+      # Skips the import when the active release already carries the import
+      # fingerprint of the bundle built above: a code-only deploy keeps the
+      # previous release id and commit. Imports when the fingerprint differs
+      # or is missing, when it cannot be read, or when force_import is set.
+      - name: Decide the import scope
+        id: import-scope
         if: steps.scope.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FORCE_IMPORT: ${{ inputs.force_import }}
+        run: |
+          flags=()
+          if [ "$FORCE_IMPORT" = true ]; then flags+=(--force); fi
+          bun scripts/ci/import-scope.ts "${flags[@]}"
+      - name: Import active dataset
+        if: steps.scope.outputs.deploy == 'true' && steps.import-scope.outputs.import == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

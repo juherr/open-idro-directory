@@ -15,8 +15,10 @@ export const tiiRowSchema = z.object({
 
 /**
  * How the fetched edition was chosen, kept in the snapshot so the build reports
- * a fallback. `reason` holds no timestamp: the snapshot checksum must only
- * change with the register.
+ * a fallback. The snapshot checksum hashes the edition URL, the PDF and this
+ * discovery block, so it also changes when discovery switches between
+ * `discovered` and `fallback` or the fallback reason changes; `reason` holds
+ * no timestamp so that an unchanged fallback keeps the same checksum.
  */
 export type TiiRegisterDiscovery =
   | { status: "discovered"; pageUrl: string }

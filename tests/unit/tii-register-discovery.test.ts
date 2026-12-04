@@ -242,7 +242,11 @@ describe("TII register edition", () => {
   });
 
   describe("older-edition guard", () => {
-    async function normalizeAgainst(fixture: string, previousRegisterDate: string | undefined) {
+    async function normalizeAgainst(
+      fixture: string,
+      previousRegisterDate: string | undefined,
+      { undated = false } = {},
+    ) {
       const connector = new TiiConnector();
       const source = await loadSourceDefinition("ie-tii");
       const previous = await connector.normalize({
@@ -274,7 +278,9 @@ describe("TII register edition", () => {
       return connector.normalize({
         source,
         retrievedAt: "2026-12-05T00:00:00.000Z",
-        records: parsed.records,
+        records: undated
+          ? parsed.records.map((record) => ({ ...record, registerDate: null }))
+          : parsed.records,
         previous: published,
       });
     }
@@ -305,6 +311,28 @@ describe("TII register edition", () => {
     // is nothing to compare, so the first publication after this change sets it.
     it("accepts any edition when the published records carry no register date", async () => {
       expect((await normalizeAgainst(NOVEMBER_FIXTURE, undefined)).errors).toEqual([]);
+    });
+
+    // Without a date the fetched edition cannot be shown to be current, and
+    // the descriptor fallback can point at a superseded one.
+    it("fails an undated edition when the published one is dated", async () => {
+      const result = await normalizeAgainst(LATEST_FIXTURE, "2026-11-30", { undated: true });
+
+      expect(result.errors).toEqual([
+        {
+          severity: "error",
+          code: "TII_UNDATED_EDITION",
+          message:
+            "The fetched Irish IDRO register carries no Last Updated date, while the published edition is dated 2026-11-30; the published records are kept.",
+          sourceId: "ie-tii",
+        },
+      ]);
+    });
+
+    it("accepts an undated edition when the published records carry no register date", async () => {
+      expect((await normalizeAgainst(LATEST_FIXTURE, undefined, { undated: true })).errors).toEqual(
+        [],
+      );
     });
   });
 });

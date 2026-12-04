@@ -251,15 +251,24 @@ async function discoverRegisterUrl(
 
 /**
  * An error when the fetched register is dated before the edition already
- * published, so the build keeps the published records instead of rolling them
- * back: the descriptor fallback can point at a superseded edition. Nothing is
- * compared when either side carries no `Last Updated` date; a missing date is
- * already reported by the parser.
+ * published, or carries no `Last Updated` date while the published edition
+ * does, so the build keeps the published records instead of rolling them back:
+ * the descriptor fallback can point at a superseded edition. Nothing is
+ * compared when the published records carry no date.
  */
 function olderEditionError(input: NormalizeInput<TiiRow>): ValidationIssue | null {
   const fetched = input.records.find((record) => record.registerDate)?.registerDate;
   const published = latestRegisterDate(input.previous ?? []);
-  if (!fetched || !published || fetched >= published) return null;
+  if (!published) return null;
+  if (!fetched) {
+    return {
+      severity: "error",
+      code: "TII_UNDATED_EDITION",
+      message: `The fetched Irish IDRO register carries no Last Updated date, while the published edition is dated ${published}; the published records are kept.`,
+      sourceId: input.source.id,
+    };
+  }
+  if (fetched >= published) return null;
   return {
     severity: "error",
     code: "TII_OLDER_EDITION",

@@ -46,8 +46,6 @@ export type ResultsView =
   /** The query is another country's identifier on a country page: nothing is fetched. */
   | { kind: "foreign-notice"; countryCode: string; emobilityId: string };
 
-type ShownResults = Extract<ResultsView, { kind: "results" }>;
-
 /** The party a direct identifier resolved to, for the resolve banner. */
 export interface ResolvedParty {
   input: string;
@@ -180,13 +178,14 @@ export function createSearchController(seams: SearchSeams): SearchController {
     emit({ resolved, resolveFailed });
   }
 
-  // Requests the page of `results.nextCursor` after the rows of `results`.
-  function appendPage(results: ShownResults & { nextCursor: string }) {
+  // Requests the page of `cursor` after the rows `items` already shown;
+  // `page` stays the last page received while the next one loads.
+  function appendPage(items: readonly Party[], page: readonly Party[], cursor: string) {
     emit({
-      apiPath: scope.buildApiPath(view.state, results.nextCursor) ?? "",
-      results: { ...results, appending: true },
+      apiPath: scope.buildApiPath(view.state, cursor) ?? "",
+      results: { kind: "results", items, page, nextCursor: cursor, appending: true },
     });
-    void fetchPage(generation, results.nextCursor, results.items);
+    void fetchPage(generation, cursor, items);
   }
 
   // Commits nothing until every row is in, and nothing at all for a
@@ -259,7 +258,7 @@ export function createSearchController(seams: SearchSeams): SearchController {
     loadMore: () => {
       const results = view.results;
       if (results.kind !== "results" || !results.nextCursor || results.appending) return;
-      appendPage({ ...results, nextCursor: results.nextCursor });
+      appendPage(results.items, results.page, results.nextCursor);
     },
     retry: () => {
       const results = view.results;
@@ -268,13 +267,7 @@ export function createSearchController(seams: SearchSeams): SearchController {
         run(view.state);
         return;
       }
-      appendPage({
-        kind: "results",
-        items: results.items,
-        page: [],
-        nextCursor: failedCursor,
-        appending: false,
-      });
+      appendPage(results.items, [], failedCursor);
     },
     view: () => view,
     roles: () => roleCache,

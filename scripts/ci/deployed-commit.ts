@@ -142,8 +142,8 @@ export function wranglerIn(cwd: string): WranglerRunner {
     });
 }
 
-/** Everything a failed command printed. */
-function printed(error: unknown): string {
+/** Everything a failed command printed: stderr, then stdout, else its message. */
+export function printed(error: unknown): string {
   const { stdout, stderr, message } = error as {
     stdout?: unknown;
     stderr?: unknown;

@@ -309,7 +309,8 @@ function changedFilesSince(base: string, head: string): string[] | undefined {
   }
 }
 
-function argValue(argv: readonly string[], flag: string): string | undefined {
+/** The value following `flag` in `argv`, if any. */
+export function argValue(argv: readonly string[], flag: string): string | undefined {
   const index = argv.indexOf(flag);
   return index === -1 ? undefined : argv[index + 1];
 }

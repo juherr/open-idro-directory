@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { authorityDefinitionSchema } from "../../src/domain/authority-definition.js";
+import { observationTypeSchema } from "../../src/domain/identifier-observation.js";
 import {
   isAuthoritative,
+  isRegistrySource,
   resolveSourceDefinitions,
   sourceDescriptorSchema,
   sourceJurisdictions,
@@ -259,6 +261,27 @@ describe("resolveSourceDefinitions", () => {
   });
 });
 
+describe("isRegistrySource", () => {
+  it.each(observationTypeSchema.options)("classifies %s", (observationType) => {
+    const [source] = resolveSourceDefinitions(
+      [
+        sourceDescriptorSchema.parse({
+          ...baseDescriptor,
+          reuse: unspecifiedReuse,
+          registry: { ...baseDescriptor.registry, observationType },
+        }),
+      ],
+      [authorityDefinitionSchema.parse(ripreeAuthority)],
+    );
+
+    // Only an assignment or a directory entry published by the register itself
+    // feeds the registry; every other observation is complementary evidence.
+    expect(isRegistrySource(source!)).toBe(
+      observationType === "OFFICIAL_ASSIGNMENT" || observationType === "OFFICIAL_DIRECTORY_ENTRY",
+    );
+  });
+});
+
 describe("the published source catalog", () => {
   it("resolves every descriptor against the authority catalog", async () => {
     const authorities = await loadAuthorityDefinitions();
@@ -288,6 +311,7 @@ describe("the published source catalog", () => {
       "es-ripree": "https://energia.serviciosmin.gob.es/Ripree/ExportarEmpresas/GenerarXml",
       "fr-afirev": "https://api.afirev.fr/public/prefixes",
       "gb-evroam": "https://evroam.org.uk/_functions/getRegister",
+      "ie-tii-dxp": "https://dxp.tii.ie/ocpi/static",
       "lt-vialietuva": "https://ev.vialietuva.lt/ocpi/2.3.0/locations",
       "lv-lvceli": "https://www.transportdata.gov.lv/api/v1/content/en/idro?_format=json",
       "pl-eipa": "https://eipa.udt.gov.pl/list/csv",
@@ -297,11 +321,15 @@ describe("the published source catalog", () => {
     });
   });
 
-  it("keeps every published source authoritative for its registry", async () => {
+  it("keeps every published register authoritative for its registry", async () => {
     const sources = await loadSourceDefinitions();
-    expect(sources.every((source) => isAuthoritative(source))).toBe(true);
     expect(
-      sources.every((source) => source.registry.observationType === "OFFICIAL_ASSIGNMENT"),
+      sources.filter((source) => !isRegistrySource(source)).map((source) => source.id),
+    ).toEqual(["ie-tii-dxp"]);
+    const registers = sources.filter(isRegistrySource);
+    expect(registers.every((source) => isAuthoritative(source))).toBe(true);
+    expect(
+      registers.every((source) => source.registry.observationType === "OFFICIAL_ASSIGNMENT"),
     ).toBe(true);
   });
 

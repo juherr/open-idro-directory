@@ -67,6 +67,26 @@ describe("out-of-jurisdiction report", () => {
     });
   });
 
+  it("never names an observation source of the same authority as the appointed register", async () => {
+    const sources = await loadSourceDefinitions();
+    const register = sources.find((source) => source.id === "ie-tii")!;
+    const observed = {
+      ...register,
+      id: "ie-tii-dxp",
+      registry: { ...register.registry, observationType: "INFRASTRUCTURE_OBSERVATION" as const },
+    };
+
+    const report = buildOutOfJurisdictionReport(
+      [await listing("gb-evroam", "IE*ABC")],
+      [observed, ...sources],
+      RUN,
+    );
+
+    expect(report.registers[0]?.identifiers[0]?.administeredBy).toMatchObject({
+      registryId: "ie-tii",
+    });
+  });
+
   it("leaves the appointed registry empty for a country this directory does not cover", async () => {
     const sources = await loadSourceDefinitions();
 

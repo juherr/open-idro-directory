@@ -2,7 +2,7 @@ import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { AuthorityDefinition } from "../domain/authority-definition.js";
 import { crossRegisterListings } from "../domain/registry-observation.js";
 import {
-  isAuthoritative,
+  isIssuingRegister,
   sourceJurisdictions,
   type SourceDefinition,
 } from "../domain/source-definition.js";
@@ -78,7 +78,7 @@ export function buildOutOfJurisdictionReport(
 
 function appointedRegisterFor(countryCode: string, sources: SourceDefinition[]) {
   const appointed = sources.find(
-    (source) => isAuthoritative(source) && coversJurisdiction(source, countryCode),
+    (source) => isIssuingRegister(source) && coversJurisdiction(source, countryCode),
   );
   return appointed ? { registryId: appointed.id, authority: appointed.authority } : null;
 }

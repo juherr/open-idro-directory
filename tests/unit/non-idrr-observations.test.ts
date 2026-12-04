@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createNonIdrrReportPayloads } from "../../src/application/non-idrr-reports.js";
 import {
+  collectObservations,
+  type ObservationCollection,
+  type ObservationLoader,
+} from "../../src/application/observation-collection.js";
+import {
   makeObservationKey,
   type IdentifierObservation,
 } from "../../src/domain/identifier-observation.js";
@@ -59,7 +64,7 @@ describe("non-IDRR observations", () => {
   it("generates deterministic empty reports without changing official source semantics", async () => {
     const reports = await createNonIdrrReportPayloads(
       [sampleSource()],
-      [],
+      collected([]),
       "2026-06-15T00:00:00.000Z",
     );
 
@@ -74,6 +79,7 @@ describe("non-IDRR observations", () => {
         observationType: "OFFICIAL_ASSIGNMENT",
         observationCount: 0,
         status: "current",
+        latestError: null,
       },
     ]);
   });
@@ -87,7 +93,7 @@ describe("non-IDRR observations", () => {
 
     const reports = await createNonIdrrReportPayloads(
       [sampleSource()],
-      [observation],
+      collected([observation]),
       "2026-06-15T00:00:00.000Z",
       [sampleOfficialRecord()],
     );
@@ -110,16 +116,228 @@ describe("non-IDRR observations", () => {
   });
 });
 
+// #183: the TII DXP (jurisdiction IE) shows Weev's locations under GB-WNI.
+// gb-evroam:GB:WNI is another holder's INACTIVE tombstone; an observation is
+// only compared with the official records of its own source's jurisdiction.
+describe("non-IDRR reports scoped to the observing source's jurisdiction", () => {
+  const dxp = { ...observationSource("ie-tii-dxp"), authority: jurisdictionAuthority("IE") };
+  const ieTii = { ...sampleSource(), id: "ie-tii", authority: jurisdictionAuthority("IE") };
+  const gbEvroam = { ...sampleSource(), id: "gb-evroam", authority: jurisdictionAuthority("GB") };
+  const sources = [dxp, ieTii, gbEvroam];
+  const tombstone = officialRecord("gb-evroam", "GB", "WNI", "Weev.ie Ltd", "INACTIVE");
+
+  it("raises no conflict against another jurisdiction's register", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "GB", "WNI", "Weev");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [tombstone, officialRecord("ie-tii", "IE", "WNI", "Weev", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toEqual([]);
+    expect(reports.overlapReport.overlap).toEqual([]);
+    expect(reports.additionsReport.additions).toMatchObject([
+      { category: "INFRASTRUCTURE_USAGE", countryCode: "GB", partyId: "WNI" },
+    ]);
+  });
+
+  it("still compares with the register of its own jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "IE", "EPO", "ePower");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("ie-tii", "IE", "EPO", "ePower", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toMatchObject([
+      { category: "OCPI_VS_EMI3_CONFUSION", officialKey: "ie-tii:IE:EPO:CPO" },
+    ]);
+  });
+
+  it("ignores a record its register holds outside the observing jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "IE", "EPO", "ePower");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("gb-evroam", "IE", "EPO", "Someone else", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toEqual([]);
+    expect(reports.additionsReport.additions).toMatchObject([{ category: "INFRASTRUCTURE_USAGE" }]);
+  });
+
+  // A record whose register has no descriptor falls back to the observing
+  // source's jurisdiction, so a missing descriptor cannot let another
+  // jurisdiction's holder (the gb-evroam:GB:WNI tombstone) back in.
+  it("compares with an undescribed register's record in the observing jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "IE", "EPO", "ePower");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("undescribed", "IE", "EPO", "ePower", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toMatchObject([
+      { category: "OCPI_VS_EMI3_CONFUSION", officialKey: "undescribed:IE:EPO:CPO" },
+    ]);
+  });
+
+  it("ignores an undescribed register's record outside the observing jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "GB", "WNI", "Weev");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("undescribed", "GB", "WNI", "Weev.ie Ltd", "INACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toEqual([]);
+    expect(reports.additionsReport.additions).toMatchObject([{ category: "INFRASTRUCTURE_USAGE" }]);
+  });
+});
+
+// #183: an observation source that cannot be read this run (HTTP 429 or 5xx,
+// invalid JSON, an unexpected envelope, invalid observations) must not cost
+// the run its other reports, nor fail `directory:non-idrr`.
+describe("observation collection", () => {
+  const healthy = sampleObservation({
+    scheme: "OCPI_PARTY_ID",
+    observationType: "INFRASTRUCTURE_OBSERVATION",
+    authorityLevel: "SECONDARY",
+  });
+
+  it.each([
+    ["an HTTP 429", () => Promise.reject(new Error("HTTP 429 while fetching dxp"))],
+    ["an HTTP 503", () => Promise.reject(new Error("HTTP 503 while fetching dxp"))],
+    ["invalid JSON", () => Promise.reject(new SyntaxError("Unexpected token < in JSON"))],
+    ["a non-Error throw", () => Promise.reject("unexpected envelope")],
+    [
+      "invalid observations",
+      () =>
+        Promise.resolve({
+          observations: [
+            sampleObservation({
+              sourceId: "ie-tii-dxp",
+              scheme: "OCPI_PARTY_ID",
+              observationType: "OFFICIAL_ASSIGNMENT",
+              authorityLevel: "AUTHORITATIVE",
+            }),
+          ],
+          issues: [],
+        }),
+    ],
+  ])("reports a source stale after %s and keeps the others", async (_name, failing) => {
+    const sources = [
+      sampleSource(),
+      observationSource("public-ocpi"),
+      observationSource("ie-tii-dxp"),
+    ];
+    const loaders: Record<string, ObservationLoader> = {
+      "public-ocpi": async () => ({ observations: [healthy], issues: [] }),
+      "ie-tii-dxp": failing,
+    };
+
+    const collection = await collectObservations(sources, (source) => loaders[source.id]);
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collection,
+      "2026-06-15T00:00:00.000Z",
+      [sampleOfficialRecord()],
+    );
+
+    expect(collection.succeededSourceIds).toEqual(["public-ocpi"]);
+    expect(collection.observations).toEqual([healthy]);
+    expect(reports.sourceHealthReport.sources).toEqual([
+      expect.objectContaining({ sourceId: "fr-afirev", status: "current", latestError: null }),
+      expect.objectContaining({
+        sourceId: "ie-tii-dxp",
+        status: "stale",
+        observationCount: 0,
+        latestError: expect.stringMatching(/./),
+      }),
+      expect.objectContaining({
+        sourceId: "public-ocpi",
+        status: "current",
+        observationCount: 1,
+        latestError: null,
+      }),
+    ]);
+    expect(reports.additionsReport.additions.map((addition) => addition.sourceId)).toEqual([
+      "public-ocpi",
+    ]);
+    expect(reports.conflictsReport.conflicts.map((conflict) => conflict.sourceId)).toEqual([
+      "public-ocpi",
+    ]);
+  });
+
+  it("names the failure in latestError", async () => {
+    const collection = await collectObservations(
+      [observationSource("ie-tii-dxp")],
+      () => () => Promise.reject(new Error("HTTP 429 while fetching dxp")),
+    );
+
+    expect(collection.failures).toEqual({ "ie-tii-dxp": "HTTP 429 while fetching dxp" });
+  });
+
+  it("only loads enabled observation sources", async () => {
+    const loaded: string[] = [];
+    const disabled = observationSource("disabled-ocpi");
+    disabled.publication.enabled = false;
+
+    const collection = await collectObservations(
+      [sampleSource(), disabled, observationSource("public-ocpi")],
+      (source) => async () => {
+        loaded.push(source.id);
+        return { observations: [], issues: [] };
+      },
+    );
+
+    expect(loaded).toEqual(["public-ocpi"]);
+    expect(collection).toEqual({
+      observations: [],
+      succeededSourceIds: ["public-ocpi"],
+      failures: {},
+      rowIssues: { "public-ocpi": [] },
+    });
+  });
+});
+
+function collected(observations: IdentifierObservation[]): ObservationCollection {
+  return { observations, succeededSourceIds: [], failures: {}, rowIssues: {} };
+}
+
+function observationSource(id: string): SourceDefinition {
+  const source = sampleSource();
+  return {
+    ...source,
+    id,
+    name: id,
+    registry: { ...source.registry, observationType: "INFRASTRUCTURE_OBSERVATION" },
+    publication: { ...source.publication, connector: id },
+  };
+}
+
 function sampleObservation(
   overrides: Pick<IdentifierObservation, "scheme"> & {
+    sourceId?: string;
     observationType: IdentifierObservation["source"]["observationType"];
     authorityLevel: IdentifierObservation["source"]["authorityLevel"];
   },
 ): IdentifierObservation {
   const sourceValue = "FR-ABC";
+  const sourceId = overrides.sourceId ?? "public-ocpi";
   return {
     key: makeObservationKey({
-      sourceId: "public-ocpi",
+      sourceId,
       scheme: overrides.scheme,
       countryCode: "FR",
       partyId: "ABC",
@@ -135,7 +353,7 @@ function sampleObservation(
     status: "ACTIVE",
     organization: { name: "Example", legalName: null, website: null },
     source: {
-      sourceId: "public-ocpi",
+      sourceId,
       authorityLevel: overrides.authorityLevel,
       observationType: overrides.observationType,
       sourceRecordId: null,
@@ -148,6 +366,62 @@ function sampleObservation(
     },
     confidence: { score: 0.5, reasons: ["test fixture"] },
     metadata: {},
+  };
+}
+
+function jurisdictionAuthority(jurisdiction: string): SourceDefinition["authority"] {
+  return { ...sampleSource().authority, id: jurisdiction, jurisdictions: [jurisdiction] };
+}
+
+function locatedObservation(
+  sourceId: string,
+  countryCode: string,
+  partyId: string,
+  name: string,
+): IdentifierObservation {
+  const base = sampleObservation({
+    sourceId,
+    scheme: "OCPI_PARTY_ID",
+    observationType: "INFRASTRUCTURE_OBSERVATION",
+    authorityLevel: "SECONDARY",
+  });
+  const sourceValue = `${countryCode}-${partyId}`;
+  return {
+    ...base,
+    key: makeObservationKey({
+      sourceId,
+      scheme: "OCPI_PARTY_ID",
+      countryCode,
+      partyId,
+      role: "CPO",
+      sourceRecordId: null,
+      sourceValue,
+    }),
+    countryCode,
+    partyId,
+    normalizedValue: `${countryCode}${partyId}`,
+    organization: { name, legalName: null, website: null },
+    source: { ...base.source, sourceValue },
+  };
+}
+
+function officialRecord(
+  registryId: string,
+  countryCode: string,
+  partyId: string,
+  name: string,
+  status: NormalizedRegistryRecord["status"],
+): NormalizedRegistryRecord {
+  const base = sampleOfficialRecord();
+  return {
+    ...base,
+    key: `${registryId}:${countryCode}:${partyId}:CPO`,
+    countryCode,
+    partyId,
+    eMobilityId: `${countryCode}${partyId}`,
+    status,
+    organization: { name, legalName: null, website: null },
+    source: { ...base.source, registryId },
   };
 }
 

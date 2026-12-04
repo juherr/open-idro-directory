@@ -446,3 +446,93 @@ Observation records explicitly store:
 
 OCPI `country_code + party_id`, eMI3 IDs, and EVSE prefixes are separate schemes.
 They must not be merged unless an explicit equivalence source provides evidence.
+
+### Observation Sources
+
+A descriptor whose `registry.observationType` is `OFFICIAL_ASSIGNMENT` or
+`OFFICIAL_DIRECTORY_ENTRY` is a registry source (`isRegistrySource`). Any other
+type (`INFRASTRUCTURE_OBSERVATION` for the TII DXP, `ie-tii-dxp`) makes it an
+observation source. Observation sources are not fetched by `directory fetch`,
+not built into `data/registry.*`, and not listed in `data/sources.json`.
+`non-idrr:reports` reads each enabled one through its observation connector
+and feeds its observations to the reports below. The `ie-tii-dxp` source is
+the first one enabled.
+
+### Generic Reports
+
+`non-idrr-additions.json`, `non-idrr-conflicts.json` and
+`non-idrr-overlap.json` each carry `generatedAt`, their entries, and
+`attributions`: the reuse terms of every source whose observations fed the
+run, as `{ sourceId, notice, licence, licenceUrl }`. A report fed by the DXP
+thus carries TII's CC BY 4.0 notice.
+
+An observation is compared only with the official records of its own
+jurisdiction: records whose register shares a jurisdiction with the observing
+source and whose country code lies in that source's jurisdictions. The TII DXP
+showing `GB-WNI` is therefore not compared with `gb-evroam:GB:WNI`, another
+holder. An observation from a source that is not described falls back to the
+unscoped comparison.
+
+`source-health.json` lists the described sources with a `status` of
+`current`, `stale` or `disabled`. An observation source that could not be
+read, or whose observations failed validation, is `stale`, and `latestError`
+holds the error message; the command still exits 0 and the other sources are
+reported normally. A source fails too when its row errors exceed
+`safety.maxParseErrorRatio`; below it, `rowIssues` lists the messages of the
+rows it rejected and of its parse warnings (`[]` for every other source).
+
+### IE DXP Reconciliation
+
+`data/reports/ie-dxp-reconciliation.json` compares the TII DXP with the Irish
+IDRO register (`ie-tii` CPO records only):
+
+```json
+{
+  "generatedAt": "2026-12-04T11:00:00.000Z",
+  "retrievedAt": "2026-12-04T10:00:00.000Z",
+  "sourceId": "ie-tii-dxp",
+  "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+  "registerSourceId": "ie-tii",
+  "attribution": {
+    "notice": "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0",
+    "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode"
+  },
+  "counts": {
+    "IDRO_ID_CONFIRMED": 11,
+    "IDRO_ID_NOT_IN_REGISTER": 1,
+    "ALTERNATIVE_ID_CORROBORATED": 2,
+    "ALTERNATIVE_ID_UNDECLARED": 0,
+    "REGISTER_CPO_NOT_IN_DXP": 5,
+    "NAME_DIFFERS": 2
+  },
+  "items": []
+}
+```
+
+Each item carries its `category`, the `idroId` (`CC-XXX`), the
+`locationPartyId` for the alternative ID categories, the `registerKey`, the
+DXP and register views of the operator, the observation keys used as
+`evidence`, the `nameComparisons`, and a `note`. The categories:
+
+- `IDRO_ID_CONFIRMED`: the DXP's IDRO identifier is in the register;
+- `IDRO_ID_NOT_IN_REGISTER`: it is not;
+- `ALTERNATIVE_ID_CORROBORATED`: a party ID the CPO uses on its locations is
+  one of the register's "other known OCPI party IDs" for that CPO;
+- `ALTERNATIVE_ID_UNDECLARED`: a location party ID the register does not
+  declare for it;
+- `REGISTER_CPO_NOT_IN_DXP`: a register CPO the DXP does not show;
+  informational, since absence from the DXP is not deregistration;
+- `NAME_DIFFERS`: the legal or trading names differ after normalizing case,
+  punctuation and legal-form suffixes; informational.
+
+The report is rewritten only when the DXP was read in the run and the
+published registry holds at least one `ie-tii` CPO record. Otherwise the file
+on disk is left as it is, and the command's summary line says why.
+
+### Publication
+
+Observations and the reports built from them stay in `data/reports/`. They
+are not imported into D1 and not served by the API: the import keeps only the
+conflicts raised by a source listed in `sources.json`. Exposing them is
+[#184](https://github.com/juherr/open-idro-directory/issues/184).

@@ -133,6 +133,63 @@ describe("buildRegistry", () => {
     );
   });
 
+  // #183: a complementary source of the issuing authority (the TII DXP)
+  // observes infrastructure. Adding it must leave every published record,
+  // issuing block, source summary and report exactly as they were.
+  it.each([{ sourceId: undefined }, { sourceId: "ie-tii" }])(
+    "builds the same registry with an observation source of the issuing authority (source: $sourceId)",
+    async ({ sourceId }) => {
+      const evroam = await loadSourceDefinition("gb-evroam");
+      const listing = await new EvroamConnector().normalize({
+        source: evroam,
+        retrievedAt: GENERATED_AT,
+        records: [{ title: "Blink Charge UK Ltd", operatorIdIE: "IE*BLK" }],
+      });
+      const official = assignedThisRun("ie-tii", "IE", "AAA");
+      const connectors: Record<string, NormalizedRegistryRecord[]> = {
+        "ie-tii": [official],
+        "gb-evroam": listing.records,
+      };
+      const files = ["registry.json", "sources.json", join("reports", "discrepancies.json")];
+      if (!sourceId) files.push(join("reports", "out-of-jurisdiction.json"));
+      const outputs: unknown[] = [];
+      for (const observed of [false, true]) {
+        await withWorkspace(
+          async ({ build, outputDir, sources }) => {
+            const dxp = observationSourceOf(sources.find((source) => source.id === "ie-tii")!);
+            const result = await build({
+              ...(sourceId ? { sourceId } : {}),
+              sources: observed ? [...sources, dxp] : sources,
+              createConnector: (source) => {
+                if (source.id === dxp.id) throw new Error("No registry connector for DXP.");
+                return connectorReturning(connectors[source.id] ?? [])();
+              },
+            });
+            outputs.push({
+              records: result.records,
+              resultIds: result.results.map((entry) => entry.sourceId).toSorted(),
+              rebuilt: result.rebuiltSourceIds,
+              files: await Promise.all(
+                files.map((file) => readFile(join(outputDir, file), "utf8")),
+              ),
+            });
+            if (!observed) {
+              // The fixture must hold an identifier the observation source
+              // could flip: an IE CPO the register does not list.
+              expect(issuingByIdentifier(result.records)).toMatchObject({
+                "IE:AAA:CPO": { confirmation: "CONFIRMED" },
+                "IE:BLK:CPO": { confirmation: "NOT_FOUND" },
+              });
+            }
+          },
+          { sourceIds: ["ie-tii", "gb-evroam"], published: [official, ...listing.records] },
+        );
+      }
+
+      expect(outputs[1]).toEqual(outputs[0]);
+    },
+  );
+
   // Issue #91, scenarios 4 and 5: absence from the issuing register is not
   // invalidity, and the issuing register is left as it is.
   it("publishes a PL identifier another register lists while the Polish register does not", async () => {
@@ -887,6 +944,21 @@ function issuingOf(records: NormalizedRegistryRecord[], key: string) {
 
 function issuingByIdentifier(records: NormalizedRegistryRecord[]) {
   return Object.fromEntries(records.map((record) => [identifierRoleKey(record), record.issuing]));
+}
+
+/** An enabled infrastructure observation source of the same authority. */
+function observationSourceOf(register: SourceDefinition): SourceDefinition {
+  return {
+    ...register,
+    id: `${register.id}-dxp`,
+    name: `${register.name} DXP`,
+    registry: {
+      ...register.registry,
+      observationType: "INFRASTRUCTURE_OBSERVATION",
+      supportedRoles: ["CPO"],
+    },
+    publication: { ...register.publication, connector: `${register.id}-dxp`, enabled: true },
+  };
 }
 
 function withObservationBlock(

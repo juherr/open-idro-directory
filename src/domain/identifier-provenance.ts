@@ -6,7 +6,7 @@ import type {
 } from "./registry-record.js";
 import { observationOf } from "./registry-observation.js";
 import {
-  isAuthoritative,
+  isIssuingRegister,
   sourceJurisdictions,
   type SourceDefinition,
 } from "./source-definition.js";
@@ -39,7 +39,7 @@ export function identifierRoleKey(
  * What the issuing registers say about each identifier and role present in
  * `records`, keyed by `identifierRoleKey`.
  *
- * The issuing registers of `CC:PID:ROLE` are the authoritative sources,
+ * The issuing registers of `CC:PID:ROLE` are the authoritative register sources,
  * enabled or not, whose effective jurisdictions include `CC` and whose
  * register publishes `ROLE`. One of them confirms the identifier when it holds
  * an assignment of it that its latest retrieval still listed, whatever the
@@ -60,7 +60,7 @@ export function classifyIdentifierProvenance(
     let covering = coveringByCountry.get(country);
     if (!covering) {
       covering = sources.filter(
-        (source) => isAuthoritative(source) && sourceJurisdictions(source).includes(country),
+        (source) => isIssuingRegister(source) && sourceJurisdictions(source).includes(country),
       );
       coveringByCountry.set(country, covering);
     }

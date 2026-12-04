@@ -77,6 +77,9 @@ registry.
   observations and official records.
 - `data/reports/non-idrr-overlap.json`: complementary observations already present
   in official records.
+- `data/reports/ie-dxp-reconciliation.json`: TII Data Exchange Platform CPO
+  evidence reconciled with the Irish IDRO register (CC BY 4.0, Transport
+  Infrastructure Ireland); see `docs/data-model.md`.
 - `data/reports/out-of-jurisdiction.json`: cross-register listings, the
   identifiers each register publishes for a country it does not cover, with the
   registry appointed for that country.

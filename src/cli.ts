@@ -10,7 +10,8 @@ import {
   writeChangeReport,
   type SourceFailure,
 } from "./application/change-report.js";
-import { buildNonIdrrReports } from "./application/non-idrr-reports.js";
+import { formatNonIdrrSummary, runNonIdrrReports } from "./application/non-idrr-run.js";
+import { createObservationLoaderFactory } from "./application/observation-loading.js";
 import { updateCountryRoleHistory } from "./application/stats-history.js";
 import { refreshSourceMetadata } from "./application/refresh-source-metadata.js";
 import type { SourceBuildResult } from "./domain/source-result.js";
@@ -152,15 +153,19 @@ program.command("stats:history").action(async () =>
   }),
 );
 
-program.command("non-idrr:reports").action(async () =>
-  run(async () => {
-    const sources = await loadSourceDefinitions();
-    const reports = await buildNonIdrrReports(sources);
-    console.log(
-      `Generated non-IDRR reports with ${reports.additions.length} addition(s), ${reports.conflicts.length} conflict(s), and ${reports.overlap.length} overlap record(s).`,
-    );
-  }),
-);
+program
+  .command("non-idrr:reports")
+  .option("--owner <owner>", "GitHub repository owner for User-Agent")
+  .action(async (options) =>
+    run(async () => {
+      const sources = await loadSourceDefinitions();
+      const reports = await runNonIdrrReports({
+        sources,
+        loaderFor: createObservationLoaderFactory(compactOptions({ owner: options.owner })),
+      });
+      console.log(formatNonIdrrSummary(reports));
+    }),
+  );
 
 await program.parseAsync();
 

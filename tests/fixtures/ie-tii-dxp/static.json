@@ -1,0 +1,855 @@
+{
+  "cpo": [
+    {
+      "idro_id": "IE-EPO",
+      "legal_entity_name": "Hall Power Ltd",
+      "trading_name": "ePower",
+      "locations": [
+        {
+          "id": "35492516-6802-11e9-9606-42010a840003",
+          "country_code": "IE",
+          "party_id": "EPO",
+          "name": "ePower EV Charging Irish Rail - Tralee",
+          "address": "John Joe Sheehy Rd",
+          "city": "Tralee",
+          "postal_code": "V92X201",
+          "state": "",
+          "country": "IRL",
+          "coordinates": {
+            "latitude": "52.270935",
+            "longitude": "-9.699812"
+          },
+          "related_locations": [],
+          "parking_type": "ON_STREET",
+          "directions": [],
+          "operator": {
+            "name": "ePower",
+            "website": "https://www.epower.ie/",
+            "logo": null
+          },
+          "suboperator": null,
+          "owner": {
+            "name": "ePower",
+            "website": "https://www.epower.ie/",
+            "logo": null
+          },
+          "facilities": [],
+          "time_zone": "Europe/London",
+          "opening_times": {
+            "twentyfourseven": true,
+            "exceptional_openings": [],
+            "exceptional_closings": []
+          },
+          "charging_when_closed": true,
+          "energy_mix": {
+            "is_green_energy": false,
+            "energy_sources": [],
+            "environ_impact": [],
+            "supplier_name": null,
+            "energy_product_name": null
+          },
+          "last_updated": "2026-12-04T08:59:31Z",
+          "evses": [
+            {
+              "uid": "991",
+              "evse_id": "IE*EPO*EeP7057*1",
+              "capabilities": [
+                "CHARGING_PREFERENCES_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER",
+                "TOKEN_GROUP_CAPABLE"
+              ],
+              "connectors": [
+                {
+                  "id": "991",
+                  "standard": "IEC_62196_T2_COMBO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 920,
+                  "max_amperage": 375,
+                  "max_electric_power": 120000,
+                  "tariff_ids": [
+                    "cb2031e4300cd7cbaa48ce5b48b2f87f"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:01:41Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "Irish Rail - Tra",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-03T19:01:41Z"
+            },
+            {
+              "uid": "990",
+              "evse_id": "IE*EPO*EeP7057*2",
+              "capabilities": [
+                "CHARGING_PREFERENCES_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER",
+                "TOKEN_GROUP_CAPABLE"
+              ],
+              "connectors": [
+                {
+                  "id": "990",
+                  "standard": "CHADEMO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 920,
+                  "max_amperage": 375,
+                  "max_electric_power": 120000,
+                  "tariff_ids": [
+                    "cb2031e4300cd7cbaa48ce5b48b2f87f"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:01:41Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "Irish Rail - Tra",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-03T19:01:41Z"
+            }
+          ]
+        },
+        {
+          "id": "3d7d2048-4590-11f1-8fb2-42010aa400b8",
+          "country_code": "IE",
+          "party_id": "EPO",
+          "name": "ePower EV Charging BCD Engineering",
+          "address": "Railway Road",
+          "city": "Charleville",
+          "postal_code": "P56 EY76",
+          "state": "",
+          "country": "IRL",
+          "coordinates": {
+            "latitude": "52.350616",
+            "longitude": "-8.660409"
+          },
+          "related_locations": [],
+          "parking_type": "ON_STREET",
+          "directions": [],
+          "operator": {
+            "name": "ePower",
+            "website": "https://www.epower.ie/",
+            "logo": null
+          },
+          "suboperator": null,
+          "owner": {
+            "name": "ePower",
+            "website": "https://www.epower.ie/",
+            "logo": null
+          },
+          "facilities": [],
+          "time_zone": "Europe/London",
+          "opening_times": {
+            "twentyfourseven": true,
+            "exceptional_openings": [],
+            "exceptional_closings": []
+          },
+          "charging_when_closed": true,
+          "energy_mix": {
+            "is_green_energy": false,
+            "energy_sources": [],
+            "environ_impact": [],
+            "supplier_name": null,
+            "energy_product_name": null
+          },
+          "last_updated": "2026-12-03T19:04:37Z",
+          "evses": [
+            {
+              "uid": "253907",
+              "evse_id": "IE*EPO*E278348*1",
+              "capabilities": [
+                "CHARGING_PREFERENCES_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER",
+                "TOKEN_GROUP_CAPABLE"
+              ],
+              "connectors": [
+                {
+                  "id": "253907",
+                  "standard": "IEC_62196_T2_COMBO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 950,
+                  "max_amperage": 133,
+                  "max_electric_power": 47000,
+                  "tariff_ids": [
+                    "8a3016b1b24ef1b8c1013a2c9dfe2590"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:00:59Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "BCD Engineering",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-03T19:00:59Z"
+            },
+            {
+              "uid": "253908",
+              "evse_id": "IE*EPO*E278348*2",
+              "capabilities": [
+                "CHARGING_PREFERENCES_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER",
+                "TOKEN_GROUP_CAPABLE"
+              ],
+              "connectors": [
+                {
+                  "id": "253908",
+                  "standard": "IEC_62196_T2_COMBO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 950,
+                  "max_amperage": 133,
+                  "max_electric_power": 47000,
+                  "tariff_ids": [
+                    "8a3016b1b24ef1b8c1013a2c9dfe2590"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:00:59Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "BCD Engineering",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-03T19:00:59Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "idro_id": "IE-EZO",
+      "legal_entity_name": "EZO Charging Limited",
+      "trading_name": "EZO",
+      "locations": [
+        {
+          "id": "22c7228a-a29e-11ef-b8b0-42010aa400b8",
+          "country_code": "IE",
+          "party_id": "EGO",
+          "name": "Belmullet",
+          "address": "Church St. Car Park 00",
+          "city": "Belmullet",
+          "postal_code": "F26 HN70",
+          "state": "",
+          "country": "IRL",
+          "coordinates": {
+            "latitude": "54.223055",
+            "longitude": "-9.988572"
+          },
+          "related_locations": [],
+          "parking_type": null,
+          "directions": [],
+          "operator": {
+            "name": "EZO",
+            "website": "https://ezo.ie/",
+            "logo": null
+          },
+          "suboperator": {
+            "name": "EZO",
+            "website": "https://ezo.ie/",
+            "logo": null
+          },
+          "owner": {
+            "name": "EZO",
+            "website": "https://ezo.ie/",
+            "logo": null
+          },
+          "facilities": [],
+          "time_zone": "Europe/Dublin",
+          "opening_times": {
+            "twentyfourseven": true,
+            "exceptional_openings": [],
+            "exceptional_closings": []
+          },
+          "charging_when_closed": true,
+          "energy_mix": null,
+          "last_updated": "2026-12-04T13:36:32Z",
+          "evses": [
+            {
+              "uid": "14175225",
+              "evse_id": "IEEGOE0375*01*2",
+              "capabilities": [
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "2",
+                  "standard": "IEC_62196_T2_COMBO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 400,
+                  "max_amperage": 125,
+                  "max_electric_power": null,
+                  "tariff_ids": [
+                    "a3f11e7260680fcbe50b07fc9e3dc003"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:02:18Z"
+                }
+              ],
+              "floor_level": "0",
+              "coordinates": null,
+              "physical_reference": "1",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T13:36:32Z"
+            },
+            {
+              "uid": "14175224",
+              "evse_id": "IEEGOE0375*01*1",
+              "capabilities": [
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "1",
+                  "standard": "IEC_62196_T2_COMBO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 400,
+                  "max_amperage": 125,
+                  "max_electric_power": null,
+                  "tariff_ids": [
+                    "a3f11e7260680fcbe50b07fc9e3dc003"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:02:18Z"
+                }
+              ],
+              "floor_level": "0",
+              "coordinates": null,
+              "physical_reference": "1",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T13:36:16Z"
+            }
+          ]
+        },
+        {
+          "id": "59a5a4d4-e95a-11ec-95d4-42010aa40fc0",
+          "country_code": "IE",
+          "party_id": "EGO",
+          "name": "Talbot Hotel",
+          "address": "Stillorgan Road 1",
+          "city": "Blackrock",
+          "postal_code": "A94 V6K5",
+          "state": "",
+          "country": "IRL",
+          "coordinates": {
+            "latitude": "53.294757",
+            "longitude": "-6.201981"
+          },
+          "related_locations": [],
+          "parking_type": null,
+          "directions": [],
+          "operator": {
+            "name": "EZO",
+            "website": "https://ezo.ie/",
+            "logo": null
+          },
+          "suboperator": {
+            "name": "EZO",
+            "website": "https://ezo.ie/",
+            "logo": null
+          },
+          "owner": {
+            "name": "Talbot Hotel Group",
+            "website": null,
+            "logo": null
+          },
+          "facilities": [],
+          "time_zone": "Europe/Dublin",
+          "opening_times": {
+            "twentyfourseven": true,
+            "exceptional_openings": [],
+            "exceptional_closings": []
+          },
+          "charging_when_closed": true,
+          "energy_mix": {
+            "is_green_energy": false,
+            "energy_sources": [],
+            "environ_impact": [],
+            "supplier_name": null,
+            "energy_product_name": null
+          },
+          "last_updated": "2026-12-04T15:49:50Z",
+          "evses": [
+            {
+              "uid": "7840682",
+              "evse_id": "IEEGOE0298*02*1",
+              "capabilities": [
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "1",
+                  "standard": "IEC_62196_T2",
+                  "format": "SOCKET",
+                  "power_type": "AC_3_PHASE",
+                  "max_voltage": 230,
+                  "max_amperage": 32,
+                  "max_electric_power": null,
+                  "tariff_ids": [
+                    "4d820e26abc3d2944c4e0027d889eb68"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:00:51Z"
+                }
+              ],
+              "floor_level": "0",
+              "coordinates": null,
+              "physical_reference": "2",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T15:49:50Z"
+            },
+            {
+              "uid": "7840681",
+              "evse_id": "IEEGOE0298*01*1",
+              "capabilities": [
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "1",
+                  "standard": "IEC_62196_T2",
+                  "format": "SOCKET",
+                  "power_type": "AC_3_PHASE",
+                  "max_voltage": 230,
+                  "max_amperage": 32,
+                  "max_electric_power": null,
+                  "tariff_ids": [
+                    "4d820e26abc3d2944c4e0027d889eb68"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-12-03T19:00:51Z"
+                }
+              ],
+              "floor_level": "0",
+              "coordinates": null,
+              "physical_reference": "1",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T10:29:45Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "idro_id": "IE-WNI",
+      "legal_entity_name": "Weev Charging Limited",
+      "trading_name": "Weev",
+      "locations": [
+        {
+          "id": "203",
+          "country_code": "GB",
+          "party_id": "WNI",
+          "name": "Ardee River Car Park",
+          "address": "Bridge Street Townparks",
+          "city": "Ardee",
+          "postal_code": "A92 NHK2",
+          "state": null,
+          "country": "IRL",
+          "coordinates": {
+            "latitude": "53.8539800",
+            "longitude": "-6.5386430"
+          },
+          "related_locations": [],
+          "parking_type": "ON_STREET",
+          "directions": [
+            {
+              "language": "en",
+              "text": "N/A"
+            }
+          ],
+          "operator": {
+            "name": "Weev",
+            "website": null,
+            "logo": null
+          },
+          "suboperator": {
+            "name": "Weev",
+            "website": null,
+            "logo": null
+          },
+          "owner": {
+            "name": "Ardee River Car Park",
+            "website": null,
+            "logo": null
+          },
+          "facilities": [],
+          "time_zone": "Europe/London",
+          "opening_times": {
+            "twentyfourseven": true,
+            "exceptional_openings": [],
+            "exceptional_closings": []
+          },
+          "charging_when_closed": true,
+          "energy_mix": {
+            "is_green_energy": false,
+            "energy_sources": [],
+            "environ_impact": [],
+            "supplier_name": null,
+            "energy_product_name": null
+          },
+          "last_updated": "2026-12-04T16:03:01Z",
+          "evses": [
+            {
+              "uid": "451",
+              "evse_id": "GB*WNI*EWN309*2",
+              "capabilities": [
+                "TOKEN_GROUP_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "451",
+                  "standard": "IEC_62196_T2_COMBO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 415,
+                  "max_amperage": 120,
+                  "max_electric_power": 50000,
+                  "tariff_ids": [
+                    "b10e183c07369865d4468096c5f81644"
+                  ],
+                  "terms_and_conditions": "https://weev.ie/terms-and-conditions",
+                  "last_updated": "2026-12-04T00:05:38Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "WN309",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T16:02:21Z"
+            },
+            {
+              "uid": "450",
+              "evse_id": "GB*WNI*EWN309*1",
+              "capabilities": [
+                "TOKEN_GROUP_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "450",
+                  "standard": "CHADEMO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 415,
+                  "max_amperage": 120,
+                  "max_electric_power": 50000,
+                  "tariff_ids": [
+                    "b10e183c07369865d4468096c5f81644"
+                  ],
+                  "terms_and_conditions": "https://weev.ie/terms-and-conditions",
+                  "last_updated": "2026-12-04T00:05:38Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "WN309",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T16:03:01Z"
+            }
+          ]
+        },
+        {
+          "id": "377",
+          "country_code": "GB",
+          "party_id": "WNI",
+          "name": "Virginia O'Donoghue's Pharmacy Car Park",
+          "address": "Main Street",
+          "city": "Virginia",
+          "postal_code": "A82 F4A6",
+          "state": null,
+          "country": "IRL",
+          "coordinates": {
+            "latitude": "53.8342300",
+            "longitude": "-7.0825650"
+          },
+          "related_locations": [],
+          "parking_type": "ON_STREET",
+          "directions": [
+            {
+              "language": "en",
+              "text": "N/A"
+            }
+          ],
+          "operator": {
+            "name": "Weev",
+            "website": null,
+            "logo": null
+          },
+          "suboperator": {
+            "name": "Weev",
+            "website": null,
+            "logo": null
+          },
+          "owner": {
+            "name": "Virginia O'Donoghue's Pharmacy",
+            "website": null,
+            "logo": null
+          },
+          "facilities": [],
+          "time_zone": "Europe/London",
+          "opening_times": {
+            "twentyfourseven": true,
+            "exceptional_openings": [],
+            "exceptional_closings": []
+          },
+          "charging_when_closed": true,
+          "energy_mix": {
+            "is_green_energy": false,
+            "energy_sources": [],
+            "environ_impact": [],
+            "supplier_name": null,
+            "energy_product_name": null
+          },
+          "last_updated": "2026-12-04T11:34:04Z",
+          "evses": [
+            {
+              "uid": "599",
+              "evse_id": "GB*WNI*EWN315*2",
+              "capabilities": [
+                "TOKEN_GROUP_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "599",
+                  "standard": "IEC_62196_T2_COMBO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 415,
+                  "max_amperage": 120,
+                  "max_electric_power": 50000,
+                  "tariff_ids": [
+                    "b10e183c07369865d4468096c5f81644"
+                  ],
+                  "terms_and_conditions": "https://weev.ie/terms-and-conditions",
+                  "last_updated": "2026-12-03T16:20:06Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "WN315",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T11:34:04Z"
+            },
+            {
+              "uid": "600",
+              "evse_id": "GB*WNI*EWN315*1",
+              "capabilities": [
+                "TOKEN_GROUP_CAPABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "600",
+                  "standard": "CHADEMO",
+                  "format": "CABLE",
+                  "power_type": "DC",
+                  "max_voltage": 415,
+                  "max_amperage": 120,
+                  "max_electric_power": 50000,
+                  "tariff_ids": [
+                    "b10e183c07369865d4468096c5f81644"
+                  ],
+                  "terms_and_conditions": "https://weev.ie/terms-and-conditions",
+                  "last_updated": "2026-12-03T16:20:06Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": "WN315",
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T11:34:03Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "idro_id": "IE-QPA",
+      "legal_entity_name": "Q-Park Recharge Ireland Ltd.",
+      "trading_name": "Q-Park",
+      "locations": [
+        {
+          "id": "6A3641C8-A7F2-4DA4-BB1F-1D432F48D3B2",
+          "country_code": "IE",
+          "party_id": "QPA",
+          "name": "Q-Park Limerick Henry Street",
+          "address": "Mount Kenneth Place",
+          "city": "Limerick",
+          "postal_code": "V94 P9F4",
+          "state": null,
+          "country": "IRL",
+          "coordinates": {
+            "latitude": "52.660350",
+            "longitude": "-8.633360"
+          },
+          "related_locations": [],
+          "parking_type": "PARKING_GARAGE",
+          "directions": [],
+          "operator": {
+            "name": "Q-Park Ireland",
+            "website": null,
+            "logo": null
+          },
+          "suboperator": {
+            "name": "Q-Park Ireland",
+            "website": null,
+            "logo": null
+          },
+          "owner": {
+            "name": "Q-Park Ireland",
+            "website": null,
+            "logo": null
+          },
+          "facilities": [],
+          "time_zone": "Europe/Dublin",
+          "opening_times": {
+            "twentyfourseven": true,
+            "exceptional_openings": [],
+            "exceptional_closings": []
+          },
+          "charging_when_closed": null,
+          "energy_mix": {
+            "is_green_energy": true,
+            "energy_sources": [
+              {
+                "source": "GENERAL_GREEN",
+                "percentage": 100.0
+              }
+            ],
+            "environ_impact": [],
+            "supplier_name": "Electric Ireland",
+            "energy_product_name": null
+          },
+          "last_updated": "2026-12-04T11:17:34Z",
+          "evses": [
+            {
+              "uid": "IE-QPA-EACE0438285-1",
+              "evse_id": "IEQPAEACE0438285*1",
+              "capabilities": [
+                "CREDIT_CARD_PAYABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "1",
+                  "standard": "IEC_62196_T2",
+                  "format": "CABLE",
+                  "power_type": "AC_3_PHASE",
+                  "max_voltage": 400,
+                  "max_amperage": 16,
+                  "max_electric_power": 11000,
+                  "tariff_ids": [
+                    "EBF39A07-C9A4-4909-907D-257E58BF283C"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-09-01T01:01:55Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": null,
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-02T04:16:12Z"
+            },
+            {
+              "uid": "IE-QPA-EACE0438270-1",
+              "evse_id": "IEQPAEACE0438270*1",
+              "capabilities": [
+                "CREDIT_CARD_PAYABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "1",
+                  "standard": "IEC_62196_T2",
+                  "format": "CABLE",
+                  "power_type": "AC_3_PHASE",
+                  "max_voltage": 400,
+                  "max_amperage": 16,
+                  "max_electric_power": 11000,
+                  "tariff_ids": [
+                    "EBF39A07-C9A4-4909-907D-257E58BF283C"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-09-01T01:01:55Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": null,
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-04T11:17:34Z"
+            },
+            {
+              "uid": "IE-QPA-EACE0438261-1",
+              "evse_id": "IEQPAEACE0438261*1",
+              "capabilities": [
+                "CREDIT_CARD_PAYABLE",
+                "REMOTE_START_STOP_CAPABLE",
+                "RFID_READER"
+              ],
+              "connectors": [
+                {
+                  "id": "1",
+                  "standard": "IEC_62196_T2",
+                  "format": "CABLE",
+                  "power_type": "AC_3_PHASE",
+                  "max_voltage": 400,
+                  "max_amperage": 16,
+                  "max_electric_power": 11000,
+                  "tariff_ids": [
+                    "EBF39A07-C9A4-4909-907D-257E58BF283C"
+                  ],
+                  "terms_and_conditions": null,
+                  "last_updated": "2026-09-01T01:01:55Z"
+                }
+              ],
+              "floor_level": null,
+              "coordinates": null,
+              "physical_reference": null,
+              "directions": [],
+              "parking_restrictions": [],
+              "last_updated": "2026-12-02T04:16:12Z"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

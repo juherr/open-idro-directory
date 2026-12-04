@@ -1,9 +1,14 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 import type { IdentifierObservation, SourceAssessment } from "../domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { sourceJurisdictions, type SourceDefinition } from "../domain/source-definition.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { validateObservations } from "../validation/observation-validator.js";
+import {
+  emptyObservationCollection,
+  type ObservationCollection,
+} from "./observation-collection.js";
 
 export type AdditionCategory =
   | "NEW_IDENTIFIER"
@@ -39,22 +44,34 @@ export interface SourceHealth {
   observationType: string | null;
   assessment: SourceAssessment | null;
   observationCount: number;
-  status: "current" | "disabled" | "rejected" | "not-implemented";
+  /** `stale`: the source could not be read this run, see `latestError`. */
+  status: "current" | "stale" | "disabled" | "rejected" | "not-implemented";
+  latestError: string | null;
+  /**
+   * The rows the source rejected this run without failing, and its parse
+   * warnings: a CPO missing from its observations may be explained here.
+   */
+  rowIssues: string[];
 }
 
 export async function buildNonIdrrReports(
   sources: SourceDefinition[],
-  observations: IdentifierObservation[] = [],
+  collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
+  options: { dataDir?: string; officialRecords?: NormalizedRegistryRecord[] } = {},
 ) {
-  const payloads = await createNonIdrrReportPayloads(sources, observations, generatedAt);
-  const reportsDir = fromRoot("data", "reports");
-  await mkdir(reportsDir, { recursive: true });
-  await writeJson("non-idrr-additions.json", payloads.additionsReport);
-  await writeJson("non-idrr-conflicts.json", payloads.conflictsReport);
-  await writeJson("non-idrr-overlap.json", payloads.overlapReport);
-  await writeJson("source-health.json", payloads.sourceHealthReport);
-  await writeJson("rejected-sources.json", payloads.rejectedSourcesReport);
+  const dataDir = options.dataDir ?? fromRoot("data");
+  const payloads = await createNonIdrrReportPayloads(
+    sources,
+    collection,
+    generatedAt,
+    options.officialRecords ?? (await readOfficialRegistry(dataDir)),
+  );
+  await writeReport(dataDir, "non-idrr-additions.json", payloads.additionsReport);
+  await writeReport(dataDir, "non-idrr-conflicts.json", payloads.conflictsReport);
+  await writeReport(dataDir, "non-idrr-overlap.json", payloads.overlapReport);
+  await writeReport(dataDir, "source-health.json", payloads.sourceHealthReport);
+  await writeReport(dataDir, "rejected-sources.json", payloads.rejectedSourcesReport);
 
   return {
     additions: payloads.additionsReport.additions,
@@ -67,26 +84,22 @@ export async function buildNonIdrrReports(
 
 export async function createNonIdrrReportPayloads(
   sources: SourceDefinition[],
-  observations: IdentifierObservation[] = [],
+  collection: ObservationCollection = emptyObservationCollection,
   generatedAt = new Date().toISOString(),
   officialRecords?: NormalizedRegistryRecord[],
 ) {
+  const { observations } = collection;
   const issues = validateObservations(observations);
   const errors = issues.filter((issue) => issue.severity === "error");
   if (errors.length > 0) throw new Error(errors.map((issue) => issue.message).join("; "));
 
   const records = officialRecords ?? (await readOfficialRegistry());
-  const officialByIdentifier = new Map(
-    records.map((record) => [`${record.countryCode}:${record.partyId}:${record.role}`, record]),
-  );
-  const officialByParty = new Set(
-    records.map((record) => `${record.countryCode}:${record.partyId}`),
-  );
+  const officialFor = officialIndexes(sources, records);
 
   const additions = observations
-    .filter((observation) => !isOfficialOverlap(observation, officialByIdentifier))
+    .filter((observation) => !isOfficialOverlap(observation, officialFor(observation).byIdentifier))
     .map((observation) => ({
-      category: categorizeAddition(observation, officialByParty),
+      category: categorizeAddition(observation, officialFor(observation).byParty),
       observationKey: observation.key,
       sourceId: observation.source.sourceId,
       scheme: observation.scheme,
@@ -97,10 +110,11 @@ export async function createNonIdrrReportPayloads(
     }));
 
   const overlap = observations
-    .filter((observation) => isOfficialOverlap(observation, officialByIdentifier))
+    .filter((observation) => isOfficialOverlap(observation, officialFor(observation).byIdentifier))
     .map((observation) => ({
       observationKey: observation.key,
-      officialKey: officialByIdentifier.get(observationIdentity(observation))?.key ?? null,
+      officialKey:
+        officialFor(observation).byIdentifier.get(observationIdentity(observation))?.key ?? null,
       sourceId: observation.source.sourceId,
       scheme: observation.scheme,
       countryCode: observation.countryCode,
@@ -109,16 +123,68 @@ export async function createNonIdrrReportPayloads(
     }));
 
   const conflicts = observations
-    .flatMap((observation) => detectConflicts(observation, officialByIdentifier))
+    .flatMap((observation) => detectConflicts(observation, officialFor(observation).byIdentifier))
     .sort((a, b) => a.observationKey.localeCompare(b.observationKey));
 
-  const sourceHealth = buildSourceHealth(sources, observations);
+  const sourceHealth = buildSourceHealth(sources, observations, collection);
+  const attributions = sourceAttributions(sources, observations);
   return {
-    additionsReport: { generatedAt, additions },
-    conflictsReport: { generatedAt, conflicts },
-    overlapReport: { generatedAt, overlap },
+    additionsReport: { generatedAt, attributions, additions },
+    conflictsReport: { generatedAt, attributions, conflicts },
+    overlapReport: { generatedAt, attributions, overlap },
     sourceHealthReport: { generatedAt, sources: sourceHealth },
     rejectedSourcesReport: { generatedAt, sources: defaultRejectedSources },
+  };
+}
+
+interface OfficialIndex {
+  byIdentifier: Map<string, NormalizedRegistryRecord>;
+  byParty: Set<string>;
+}
+
+/**
+ * The official records an observation is compared with: those whose register
+ * shares a jurisdiction with the observing source. A register's records
+ * outside its own jurisdiction, and other jurisdictions' registers, are
+ * other holders' (gb-evroam:GB:WNI is not the Weev the TII DXP shows under
+ * GB-WNI). An observation from a source not in `sources` falls back to the
+ * unscoped comparison. A record whose register is not in `sources` is kept
+ * only when its country is in the observing source's jurisdiction, so a
+ * missing register descriptor cannot let another jurisdiction's holder in.
+ */
+function officialIndexes(
+  sources: readonly SourceDefinition[],
+  records: readonly NormalizedRegistryRecord[],
+): (observation: IdentifierObservation) => OfficialIndex {
+  const jurisdictionsOf = new Map(
+    sources.map((source) => [source.id, sourceJurisdictions(source)]),
+  );
+  const cache = new Map<string, OfficialIndex>();
+  return (observation) => {
+    const scope = jurisdictionsOf.get(observation.source.sourceId);
+    const cacheKey = scope ? observation.source.sourceId : "";
+    let index = cache.get(cacheKey);
+    if (!index) {
+      const scoped = records.filter((record) => {
+        if (!scope) return true;
+        const registerScope = jurisdictionsOf.get(record.source.registryId);
+        return registerScope
+          ? registerScope.some((jurisdiction) => scope.includes(jurisdiction)) &&
+              scope.includes(record.countryCode)
+          : scope.includes(record.countryCode);
+      });
+      index = {
+        byIdentifier: new Map(
+          scoped.map((record) => [
+            `${record.countryCode}:${record.partyId}:${record.role}`,
+            record,
+          ]),
+        ),
+        byParty: new Set(scoped.map((record) => `${record.countryCode}:${record.partyId}`)),
+      };
+      cache.set(cacheKey, index);
+    }
+    return index;
   };
 }
 
@@ -221,36 +287,67 @@ function detectConflicts(
 function buildSourceHealth(
   sources: SourceDefinition[],
   observations: IdentifierObservation[],
+  { failures, rowIssues }: Pick<ObservationCollection, "failures" | "rowIssues">,
 ): SourceHealth[] {
   const counts = new Map<string, number>();
   for (const observation of observations) {
     counts.set(observation.source.sourceId, (counts.get(observation.source.sourceId) ?? 0) + 1);
   }
   return sources
+    .map((source): SourceHealth => {
+      const failed = Object.hasOwn(failures, source.id);
+      return {
+        sourceId: source.id,
+        enabled: source.publication.enabled,
+        authorityLevel: source.authority.level,
+        observationType: source.registry.observationType,
+        assessment: null,
+        observationCount: counts.get(source.id) ?? 0,
+        status: !source.publication.enabled ? "disabled" : failed ? "stale" : "current",
+        latestError: failed ? (failures[source.id] ?? null) : null,
+        rowIssues: rowIssues[source.id] ?? [],
+      };
+    })
+    .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
+}
+
+/**
+ * The reuse terms of every source whose observations feed the reports, so a
+ * report carrying CC BY data (the TII DXP) carries its attribution too.
+ */
+function sourceAttributions(
+  sources: readonly SourceDefinition[],
+  observations: readonly IdentifierObservation[],
+) {
+  const observed = new Set(observations.map((observation) => observation.source.sourceId));
+  return sources
+    .filter((source) => observed.has(source.id) && source.reuse.attributionNotice)
     .map((source) => ({
       sourceId: source.id,
-      enabled: source.publication.enabled,
-      authorityLevel: source.authority.level,
-      observationType: source.registry.observationType,
-      assessment: null,
-      observationCount: counts.get(source.id) ?? 0,
-      status: source.publication.enabled ? ("current" as const) : ("disabled" as const),
+      notice: source.reuse.attributionNotice,
+      licence: source.reuse.licence?.name ?? null,
+      licenceUrl: source.reuse.licence?.url ?? null,
     }))
     .sort((a, b) => a.sourceId.localeCompare(b.sourceId));
 }
 
-async function readOfficialRegistry(): Promise<NormalizedRegistryRecord[]> {
+export async function readOfficialRegistry(
+  dataDir = fromRoot("data"),
+): Promise<NormalizedRegistryRecord[]> {
   try {
     return JSON.parse(
-      await readFile(fromRoot("data", "registry.json"), "utf8"),
+      await readFile(path.join(dataDir, "registry.json"), "utf8"),
     ) as NormalizedRegistryRecord[];
   } catch {
     return [];
   }
 }
 
-async function writeJson(fileName: string, body: unknown) {
-  await writeFile(fromRoot("data", "reports", fileName), `${JSON.stringify(body, null, 2)}\n`);
+/** Writes `<dataDir>/reports/<fileName>`, creating the directory if needed. */
+export async function writeReport(dataDir: string, fileName: string, body: unknown) {
+  const reportsDir = path.join(dataDir, "reports");
+  await mkdir(reportsDir, { recursive: true });
+  await writeFile(path.join(reportsDir, fileName), `${JSON.stringify(body, null, 2)}\n`);
 }
 
 const defaultRejectedSources: RejectedSource[] = [

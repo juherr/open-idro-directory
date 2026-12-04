@@ -1,4 +1,4 @@
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
 
 export const SUPPORTED_SOURCES_START = "<!-- BEGIN GENERATED SUPPORTED SOURCES -->";
 export const SUPPORTED_SOURCES_END = "<!-- END GENERATED SUPPORTED SOURCES -->";
@@ -133,7 +133,11 @@ const PENDING_SOURCES: PendingSourcePresentation[] = [
   { name: "Slovakia", coverage: "Coming soon: 🇸🇰", mechanism: "Awaiting IDRR data" },
 ];
 
-export function renderSupportedSourcesTable(sources: SourceDefinition[]): string {
+export function renderSupportedSourcesTable(catalog: SourceDefinition[]): string {
+  // The table lists registers. An observation source (complementary
+  // evidence, such as TII's DXP) would read as a second register for its
+  // country, as it would in sources.json.
+  const sources = catalog.filter(isRegistrySource);
   const sourceById = new Map(sources.map((source) => [source.id, source]));
   const configuredIds = new Set(SOURCE_PRESENTATIONS.map((presentation) => presentation.id));
 

@@ -123,7 +123,7 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
   const { observations, parties, partyRoles } = toRegistryRows(records, sources, datasetReleaseId);
   const authorityRows = toAuthorities(sources, datasetReleaseId);
   const sourceRows = toSources(sources, datasetReleaseId);
-  const conflicts = toConflicts(conflictsReport, records, datasetReleaseId);
+  const conflicts = toConflicts(conflictsReport, records, sources, datasetReleaseId);
   const release: DatasetReleaseRow = {
     id: datasetReleaseId,
     git_commit_sha: gitCommitSha,
@@ -432,14 +432,20 @@ function toSources(sources: SourceSummary[], datasetReleaseId: string) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-function toConflicts(
+export function toConflicts(
   report: ConflictReport,
   records: NormalizedRegistryRecord[],
+  sources: SourceSummary[],
   datasetReleaseId: string,
 ) {
   const byKey = new Map(records.map((record) => [record.key, record]));
+  // Observation sources (the TII DXP) stay out of sources.json, and so out of
+  // D1: their conflicts live in data/reports/ only until #184. One observation
+  // can also raise several conflicts, which would collide on conflicts.key.
+  const registrySourceIds = new Set(sources.map((source) => source.id));
   return (report.conflicts ?? [])
     .flatMap<ConflictRow>((conflict) => {
+      if (!registrySourceIds.has(conflict.sourceId)) return [];
       const official = conflict.officialKey ? byKey.get(conflict.officialKey) : null;
       if (!official) return [];
       return [

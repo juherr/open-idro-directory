@@ -1,3 +1,4 @@
+import { nonIdrrObservationImportSnapshotSchema } from "../../packages/registry-model/src/index.js";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   buildNonIdrrObservationSnapshot,
@@ -235,6 +236,26 @@ describe("non-IDRR observation snapshot", () => {
         observations: [{ ...dxpObservations[0], carriedOver: "yes" }],
       }),
     ).toThrow(/observations\.0\.carriedOver/);
+  });
+
+  it("writes snapshots the D1 import's contract accepts", () => {
+    const snapshot = buildNonIdrrObservationSnapshot({
+      observationSources: [dxp, other],
+      collection: collected(otherObservations, { [dxp.id]: "HTTP 503" }),
+      previous: previousSnapshot(
+        dxpObservations.map((observation) => retarget(observation, dxp.id, PREVIOUS_RUN_AT)),
+      ),
+      generatedAt: GENERATED_AT,
+    });
+    // Round-trip through JSON: the import reads the file, not the object.
+    const parsed = nonIdrrObservationImportSnapshotSchema.safeParse(
+      JSON.parse(JSON.stringify(snapshot)),
+    );
+
+    expect(parsed.error?.issues).toBeUndefined();
+    expect(
+      new Set(parsed.data?.observations.map((observation) => observation.carriedOver)),
+    ).toEqual(new Set([true, false]));
   });
 });
 

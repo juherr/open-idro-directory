@@ -7,6 +7,7 @@ import {
   authorityLevelSchema,
   normalizedRegistryRecordSchema,
   knownObservationOf,
+  nonIdrrObservationImportSnapshotSchema,
   type AuthorityLevel,
   type NormalizedRegistryRecord,
   type ObservationType,
@@ -119,10 +120,12 @@ export async function buildImportBundle({ dataDir = defaultDataDir }: { dataDir?
     resolve(dataDir, "reports/non-idrr-conflicts.json"),
     { conflicts: [] },
   )) as ConflictReport;
-  const observationSnapshot = (await readOptionalJson(
-    resolve(dataDir, "reports/non-idrr-observations.json"),
-    { sources: [], observations: [] },
-  )) as NonIdrrObservationSnapshot;
+  const observationSnapshot = parseNonIdrrObservationSnapshot(
+    await readOptionalJson(resolve(dataDir, "reports/non-idrr-observations.json"), {
+      sources: [],
+      observations: [],
+    }),
+  );
   const gitCommitSha = git(["rev-parse", "HEAD"]);
   const gitRef = git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const generatedAt = stats.generatedAt;
@@ -723,6 +726,23 @@ async function readOptionalJson(path: string, fallback: unknown) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
     throw error;
   }
+}
+
+/**
+ * Validates the non-IDRR snapshot before it is mapped: its SQL replaces the
+ * whole `non_idrr_observations` table, so a malformed file must fail the
+ * import rather than import wrong rows (a missing `carriedOver` read as
+ * fresh, say).
+ */
+function parseNonIdrrObservationSnapshot(raw: unknown): NonIdrrObservationSnapshot {
+  const parsed = nonIdrrObservationImportSnapshotSchema.safeParse(raw);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.message}`)
+      .join("; ");
+    throw new Error(`Malformed non-IDRR observation snapshot: ${details}`);
+  }
+  return parsed.data;
 }
 
 function git(args: string[]) {

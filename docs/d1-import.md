@@ -24,7 +24,11 @@ The bundle reads `data/registry.json`, `data/sources.json`, `data/stats.json`, a
 `non_idrr_observations` table. The bundle fills it from
 `data/reports/non-idrr-observations.json`, the snapshot `directory:non-idrr`
 writes, one row per observation keyed by its observation key; when the file
-is absent the table is emptied and nothing else changes. These rows are kept
+is absent the table is emptied and nothing else changes. A present file is
+validated first against `nonIdrrObservationImportSnapshotSchema`
+(`packages/registry-model`): invalid JSON or a malformed snapshot (a missing
+`carriedOver`, a field of the wrong type) fails the bundle build, listing the
+offending paths, since the import replaces the whole table. These rows are kept
 apart from the registry: they feed no party, role, observation, conflict,
 release statistic or dataset checksum, and the absence of an observation never
 implies a deregistration.

@@ -1,6 +1,7 @@
 import type {
   AuthorityLevel,
   IssuingConfirmation,
+  NonIdrrObservationImportSnapshot,
   ObservationKind,
   ObservationType,
   RegistryRole,
@@ -145,43 +146,9 @@ export interface ConflictRow {
 /**
  * `data/reports/non-idrr-observations.json`, as `directory:non-idrr` writes it
  * (`src/application/non-idrr-observation-snapshot.ts`): only the fields the
- * import reads.
+ * import reads, inferred from `nonIdrrObservationImportSnapshotSchema`.
  */
-export interface NonIdrrObservationSnapshot {
-  generatedAt: string;
-  sources: Array<{
-    sourceId: string;
-    name: string;
-    licence: string | null;
-    licenceUrl: string | null;
-    attributionNotice: string | null;
-  }>;
-  observations: Array<{
-    key: string;
-    scheme: string;
-    countryCode: string | null;
-    partyId: string;
-    normalizedValue: string;
-    role: RegistryRole;
-    status: RegistryStatus;
-    organization: { name: string | null; legalName: string | null; website: string | null };
-    source: {
-      sourceId: string;
-      authorityLevel: AuthorityLevel;
-      observationType: ObservationType;
-      sourceRecordId: string | null;
-      sourceValue: string;
-      sourceUrl: string;
-      evidenceUrl: string | null;
-      firstSeenAt: string;
-      lastSeenAt: string;
-      retrievedAt: string;
-    };
-    confidence: { score: number };
-    /** True when the source failed this run and the observation was carried over. */
-    carriedOver: boolean;
-  }>;
-}
+export type NonIdrrObservationSnapshot = NonIdrrObservationImportSnapshot;
 
 /**
  * An identifier observation of a non-IDRR observation source (#184). It never

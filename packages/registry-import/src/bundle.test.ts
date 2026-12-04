@@ -420,6 +420,36 @@ describe("non-IDRR observations", () => {
     });
   });
 
+  it("fails instead of importing an observation as fresh when carriedOver is missing", async () => {
+    const [first, ...rest] = snapshot.observations;
+    const { carriedOver: _omitted, ...withoutCarriedOver } = first!;
+    const malformed = { ...snapshot, observations: [withoutCarriedOver, ...rest] };
+
+    await expect(
+      withDataset(malformed, (dataDir) => buildImportBundle({ dataDir })),
+    ).rejects.toThrow(/observations\.0\.carriedOver/);
+  });
+
+  it("fails when a snapshot field has the wrong type", async () => {
+    const [first, ...rest] = snapshot.observations;
+    const malformed = {
+      ...snapshot,
+      observations: [{ ...first!, confidence: { score: "0.6" } }, ...rest],
+    };
+
+    await expect(
+      withDataset(malformed, (dataDir) => buildImportBundle({ dataDir })),
+    ).rejects.toThrow(/observations\.0\.confidence\.score/);
+  });
+
+  it("fails when the snapshot has no observations list", async () => {
+    const { observations: _omitted, ...malformed } = snapshot;
+
+    await expect(
+      withDataset(malformed, (dataDir) => buildImportBundle({ dataDir })),
+    ).rejects.toThrow(/Malformed non-IDRR observation snapshot: observations/);
+  });
+
   it("leaves registry parties, statistics and the dataset checksum unchanged", async () => {
     const without = await withDataset(undefined, (dataDir) => buildImportBundle({ dataDir }));
     const withObservations = await withDataset(snapshot, (dataDir) =>

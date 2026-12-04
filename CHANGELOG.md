@@ -261,6 +261,15 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Fixed
 
+- Irish register: `ie-tii` reads the 30 November 2026 edition, now published on
+  zevi.ie, instead of republishing the 19 March edition from tii.ie. It adds
+  eight parties (ASP, EXG, EZV, GOC, IAC, 911, HAC, QPA), and its reuse terms
+  in `sources.json` and the API become the zevi.ie ones (Government copyright,
+  reproduction with acknowledgement). Each record gains
+  `metadata.tiiRegisterDate`, the register's "Last Updated" date. A name cell
+  wrapped above its party ID line is no longer merged into the previous row,
+  and a trading name made only of a company form (`Limited`, `Ltd`) falls back
+  to the legal name.
 - The explorer ignores a search response that arrives after a newer query,
   instead of letting it overwrite the newer results.
 - Conditional requests answered `200` instead of `304` when `If-None-Match`

@@ -169,6 +169,7 @@ describe("EV Roam parser", () => {
           ocpiPartyIds: [],
           isCpo: true,
           isEmsp: true,
+          registerDate: null,
         },
       ],
     });

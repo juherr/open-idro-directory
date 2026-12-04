@@ -659,7 +659,7 @@
       "homepageUrl": "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/"
     },
     "registry": {
-      "url": "https://www.tii.ie/media/pqigaadi/idro-public-register-19-march-2026.pdf",
+      "url": "https://www.zevi.ie/sites/default/files/2026-11/20261130-IDRO-Public-Register.pdf",
       "observationType": "OFFICIAL_ASSIGNMENT",
       "supportedRoles": [
         "CPO",
@@ -674,19 +674,19 @@
       "machineReadableUrl": null,
       "refreshSchedule": "weekly",
       "enabled": true,
-      "verifiedAt": "2026-07-25"
+      "verifiedAt": "2026-12-04"
     },
     "official": true,
     "reuse": {
       "status": "licensed",
       "legalBasis": null,
       "licence": {
-        "name": "CC BY 4.0",
-        "url": "https://www.tii.ie/en/compliance/reuse-of-public-sector-information/"
+        "name": "Government copyright, reproduction with acknowledgement",
+        "url": "https://www.zevi.ie/terms-conditions"
       },
-      "attributionNotice": "Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence",
+      "attributionNotice": "Source: Transport Infrastructure Ireland IDRO public register, published on zevi.ie",
       "redistributionAllowed": true,
-      "notes": "TII's public-sector information policy excludes personal information, third-party rights that TII is not authorized to license, and TII names, crests, logos, and official symbols.\n"
+      "notes": "The register is published on zevi.ie, whose terms state that all material is Government copyright and \"You are free to reproduce material on the Department of Transport website provided that the source is acknowledged.\" That permission \"does not extend to any material on this site, which may be the property of a third party.\" TII's public-sector information policy (https://www.tii.ie/en/compliance/reuse-of-public-sector-information/) licenses the information TII publishes under CC BY 4.0.\n"
     },
     "health": {
       "stale": false,

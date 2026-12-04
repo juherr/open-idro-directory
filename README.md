@@ -26,7 +26,7 @@ registry.
 | Traficom IDRO register (`fi-traficom`) | Supported: 🇫🇮 | Public HTML table from the AFIR ID page | [CC BY 4.0](https://traficom.fi/en/transport-system/geoinformationsmaterial/use-and-licences-data) |
 | Hellenic IDRO (`gr-electrokinisi`) | Supported: 🇬🇷 | Public HTML table from the ID-register page | Undetermined |
 | Hungarian IDRO (`hu-idro`) | Supported: 🇭🇺 | Public HTML list from the members page | Undetermined |
-| TII IDRO Public Register (`ie-tii`) | Supported: 🇮🇪 | Public PDF register | [CC BY 4.0](https://www.tii.ie/en/compliance/reuse-of-public-sector-information/) |
+| TII IDRO Public Register (`ie-tii`) | Supported: 🇮🇪 | Public PDF register | [Government copyright, reproduction with acknowledgement](https://www.zevi.ie/terms-conditions) |
 | LVC IDRO Register (`lv-lvceli`) | Supported: 🇱🇻 | Public Drupal JSON page with embedded HTML table | No explicit reuse terms identified (reviewed 2026-07-10) |
 | Via Lietuva public charging data (`lt-vialietuva`) | Supported: 🇱🇹 | Public OCPI locations endpoint for CPO identifiers | [CC BY 4.0 / ODC-BY](https://ev.vialietuva.lt/atviri-duomenys-1) |
 | EIPA (`pl-eipa`) | Supported: 🇵🇱 | Public CSV export from the registered entities list | Undetermined |

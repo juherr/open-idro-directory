@@ -38,10 +38,10 @@ describe("Cloudflare import bundle", () => {
       expect.objectContaining({
         id: "ie-tii",
         reuse_status: "licensed",
-        reuse_licence_name: "CC BY 4.0",
-        reuse_licence_url: "https://www.tii.ie/en/compliance/reuse-of-public-sector-information/",
+        reuse_licence_name: "Government copyright, reproduction with acknowledgement",
+        reuse_licence_url: "https://www.zevi.ie/terms-conditions",
         reuse_attribution_notice:
-          "Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence",
+          "Source: Transport Infrastructure Ireland IDRO public register, published on zevi.ie",
         reuse_redistribution_allowed: 1,
       }),
     );

@@ -242,6 +242,7 @@ const CASES: RejectionCase[] = [
             ocpiPartyIds: [],
             isCpo: true,
             isEmsp: false,
+            registerDate: null,
           },
         ],
       }),

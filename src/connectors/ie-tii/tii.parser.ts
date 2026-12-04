@@ -14,6 +14,14 @@ export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow
   const errors: ValidationIssue[] = [];
   const text = await snapshotText(body);
   const records: TiiRow[] = [];
+  const registerDate = parseRegisterDate(text);
+  if (!registerDate) {
+    warnings.push({
+      severity: "warning",
+      code: "TII_REGISTER_DATE_MISSING",
+      message: "Irish IDRO public register carries no readable Last Updated date.",
+    });
+  }
 
   for (const row of registryRows(text)) {
     const record = tiiRowSchema.safeParse({
@@ -23,6 +31,7 @@ export async function parseTiiSnapshot(body: string): Promise<ParseOutput<TiiRow
       ocpiPartyIds: parseOcpiPartyIds(row.ocpiPartyIds),
       isCpo: /^yes$/i.test(row.cpo),
       isEmsp: /^yes$/i.test(row.emsp),
+      registerDate,
     });
     if (!record.success) {
       errors.push({
@@ -76,38 +85,59 @@ interface LayoutColumns {
   legalStart: number;
   tradingStart: number;
   idStart: number;
-  cpoStart: number;
 }
 
+/** The name cells of one layout line. */
+interface NameCells {
+  legal: string;
+  trading: string;
+}
+
+const NAME_COLUMNS = ["legal", "trading"] as const;
+
 interface LayoutRow {
-  legalEntityName: string;
-  tradingName: string | null;
+  legal: string[];
+  trading: string[];
   idroIssuedPartyId: string;
   ocpiPartyIds: string;
   cpo: string;
   emsp: string;
 }
 
+const PARTY_ID_PATTERN = /\bIE\s*-\s*[A-Za-z0-9]{3}\b/;
+
+/**
+ * The register's rows, read from the `pdftotext -layout` text.
+ *
+ * A row is anchored on the line carrying its IDRO Issued Party ID. Its name
+ * cells may wrap onto lines above or below that ID line, so the lines between
+ * two ID lines are attributed cell by cell: a wrapped cell goes to the next
+ * row when the next ID line leaves that cell empty, otherwise to the previous
+ * row. Lines with no text in the name columns (the wrapped header cells under
+ * the ID and later columns) carry nothing and are dropped.
+ */
 function registryRows(text: string) {
   const rows: LayoutRow[] = [];
   let columns: LayoutColumns | null = null;
-  let pendingLegal: string[] = [];
-  let pendingTrading: string[] = [];
-  const rawLines = text.replace(/\r/g, "").split("\n");
+  // Wrapped name cells seen since the last ID line, not yet attributed.
+  let wrapped: NameCells[] = [];
 
-  for (let index = 0; index < rawLines.length; index++) {
-    const rawLine = rawLines[index] ?? "";
+  for (const rawLine of text.replace(/\r/g, "").split("\n")) {
     const line = rawLine.replace(/[ \f\v]+/g, " ").trim();
     if (!line || line.startsWith("-- ") || line.startsWith("Last Updated")) continue;
     if (line.includes("Legal Entity Name") && line.includes("Trading Name")) {
+      // A repeated page header closes the rows above it.
+      appendWrapped(rows.at(-1), wrapped);
+      wrapped = [];
       columns = extractColumns(rawLine);
       continue;
     }
-    if (!columns || isIrishHeaderContinuation(line)) continue;
+    if (!columns) continue;
 
-    const idMatch = /\bIE\s*-\s*[A-Za-z0-9]{3}\b/.exec(rawLine);
+    const idMatch = PARTY_ID_PATTERN.exec(rawLine);
     if (!idMatch) {
-      appendContinuation(rawLine, columns, pendingLegal, pendingTrading);
+      const cells = nameCells(rawLine, columns, columns.idStart);
+      if (cells.legal || cells.trading) wrapped.push(cells);
       continue;
     }
 
@@ -118,42 +148,55 @@ function registryRows(text: string) {
       );
     if (!suffixMatch?.groups) continue;
 
-    const legalParts = [
-      ...pendingLegal,
-      rawLine.slice(columns.legalStart, columns.tradingStart).trim(),
-    ].filter(Boolean);
-    const tradingParts = [
-      ...pendingTrading,
-      rawLine.slice(columns.tradingStart, idMatch.index).trim(),
-    ].filter(Boolean);
-
-    while (index + 1 < rawLines.length) {
-      const nextRaw = rawLines[index + 1] ?? "";
-      const next = nextRaw.replace(/[ \f\v]+/g, " ").trim();
-      if (
-        !next ||
-        next.startsWith("-- ") ||
-        next.startsWith("Last Updated") ||
-        /\bIE\s*-\s*[A-Za-z0-9]{3}\b/.test(nextRaw)
-      ) {
-        break;
-      }
-      appendContinuation(nextRaw, columns, legalParts, tradingParts);
-      index++;
-    }
-
-    rows.push({
-      legalEntityName: legalParts.join(" "),
-      tradingName: tradingParts.length > 0 ? tradingParts.join(" ") : null,
+    const own = nameCells(rawLine, columns, idMatch.index);
+    const row: LayoutRow = {
+      legal: [],
+      trading: [],
       idroIssuedPartyId: suffixMatch.groups.id ?? "",
       ocpiPartyIds: suffixMatch.groups.ocpi ?? "",
       cpo: suffixMatch.groups.cpo ?? "",
       emsp: suffixMatch.groups.emsp ?? "",
-    });
-    pendingLegal = [];
-    pendingTrading = [];
+    };
+    const previous = rows.at(-1);
+    for (const cells of wrapped) {
+      for (const column of NAME_COLUMNS) {
+        if (!cells[column]) continue;
+        const owner = own[column] && previous ? previous : row;
+        owner[column].push(cells[column]);
+      }
+    }
+    for (const column of NAME_COLUMNS) {
+      if (own[column]) row[column].push(own[column]);
+    }
+    rows.push(row);
+    wrapped = [];
   }
-  return rows;
+  appendWrapped(rows.at(-1), wrapped);
+
+  return rows.map((row) => ({
+    legalEntityName: row.legal.join(" "),
+    tradingName: row.trading.length > 0 ? row.trading.join(" ") : null,
+    idroIssuedPartyId: row.idroIssuedPartyId,
+    ocpiPartyIds: row.ocpiPartyIds,
+    cpo: row.cpo,
+    emsp: row.emsp,
+  }));
+}
+
+function appendWrapped(row: LayoutRow | undefined, wrapped: readonly NameCells[]) {
+  if (!row) return;
+  for (const cells of wrapped) {
+    for (const column of NAME_COLUMNS) {
+      if (cells[column]) row[column].push(cells[column]);
+    }
+  }
+}
+
+function nameCells(rawLine: string, columns: LayoutColumns, end: number): NameCells {
+  return {
+    legal: rawLine.slice(columns.legalStart, columns.tradingStart).trim(),
+    trading: rawLine.slice(columns.tradingStart, end).trim(),
+  };
 }
 
 function extractColumns(header: string): LayoutColumns {
@@ -161,31 +204,34 @@ function extractColumns(header: string): LayoutColumns {
     legalStart: Math.max(0, header.indexOf("Legal Entity Name")),
     tradingStart: header.indexOf("Trading Name"),
     idStart: header.indexOf("IDRO"),
-    cpoStart: header.indexOf("CPO"),
   };
 }
 
-function appendContinuation(
-  rawLine: string,
-  columns: LayoutColumns,
-  legalParts: string[],
-  tradingParts: string[],
-) {
-  const firstTextIndex = rawLine.search(/\S/);
-  if (firstTextIndex < 0) return;
-  if (firstTextIndex >= columns.tradingStart && firstTextIndex < columns.idStart) {
-    tradingParts.push(rawLine.slice(columns.tradingStart, columns.idStart).trim());
-  } else if (firstTextIndex < columns.tradingStart || firstTextIndex >= columns.cpoStart) {
-    legalParts.push(rawLine.slice(columns.legalStart, columns.tradingStart).trim());
-  }
-}
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
 
-function isIrishHeaderContinuation(line: string) {
-  return (
-    line === "Issued accessible recharging infrastructure in" ||
-    line === "Party ID Ireland through TII’s DXP (where" ||
-    line === "different from IDRO Issued Party ID)"
-  );
+/** The `Last Updated: 09-November-2026` date as `2026-11-09`, or null. */
+function parseRegisterDate(text: string) {
+  const match = /Last Updated:\s*(\d{1,2})-([A-Za-z]+)-(\d{4})/.exec(text);
+  if (!match) return null;
+  const month = MONTHS.indexOf((match[2] ?? "").toLowerCase()) + 1;
+  if (month === 0) return null;
+  const iso = `${match[3]}-${String(month).padStart(2, "0")}-${(match[1] ?? "").padStart(2, "0")}`;
+  // Rejects a day the month does not have, such as 31-February.
+  const parsed = new Date(`${iso}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(iso) ? iso : null;
 }
 
 function parseOcpiPartyIds(value: string) {

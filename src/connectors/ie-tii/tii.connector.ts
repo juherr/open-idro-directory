@@ -22,7 +22,8 @@ import {
 import { parseTiiSnapshot } from "./tii.parser.js";
 import type { TiiRow } from "./tii.types.js";
 
-const SOURCE_HOSTS = ["www.tii.ie"];
+// TII moved the register to zevi.ie with the 9 November 2026 edition.
+const SOURCE_HOSTS = ["www.tii.ie", "www.zevi.ie"];
 
 export class TiiConnector implements RegistryConnector<TiiRow> {
   readonly sourceId = "ie-tii";
@@ -83,6 +84,15 @@ export class TiiConnector implements RegistryConnector<TiiRow> {
     const seen = new Set<string>();
 
     for (const sourceRecord of input.records) {
+      const tradingName = displayableTradingName(sourceRecord.tradingName);
+      if (sourceRecord.tradingName && !tradingName) {
+        warnings.push({
+          severity: "warning",
+          code: "TII_TRADING_NAME_SUFFIX_ONLY",
+          message: `Irish IDRO party ${sourceRecord.idroIssuedPartyId} has trading name "${sourceRecord.tradingName}", only a company form; its legal name "${sourceRecord.legalEntityName}" is used instead.`,
+          sourceId: input.source.id,
+        });
+      }
       const identifiers = [
         ...(sourceRecord.isCpo
           ? [{ role: "CPO" as const, sourceValue: sourceRecord.idroIssuedPartyId }]
@@ -125,7 +135,7 @@ export class TiiConnector implements RegistryConnector<TiiRow> {
           role: identifier.role satisfies RegistryRole,
           status: "ACTIVE" as const,
           organization: {
-            name: sourceRecord.tradingName ?? sourceRecord.legalEntityName,
+            name: tradingName ?? sourceRecord.legalEntityName,
             legalName: sourceRecord.legalEntityName,
             website: null,
           },
@@ -144,6 +154,7 @@ export class TiiConnector implements RegistryConnector<TiiRow> {
             tiiLegalEntityName: sourceRecord.legalEntityName,
             tiiTradingName: sourceRecord.tradingName,
             tiiOcpiPartyIds: sourceRecord.ocpiPartyIds.join(";"),
+            tiiRegisterDate: sourceRecord.registerDate,
           },
         });
       }
@@ -157,4 +168,14 @@ function parseIrishIdentifier(value: string) {
   const match = /^(IE)([A-Z0-9]{3})$/i.exec(value.trim());
   if (!match) return null;
   return { countryCode: "IE", partyId: (match[2] ?? "").toUpperCase() };
+}
+
+/**
+ * The trading name, unless it is only a company form such as `Limited`: the
+ * register sometimes prints the last word of a clipped cell, which names no
+ * one.
+ */
+function displayableTradingName(tradingName: string | null) {
+  if (!tradingName || /^(limited|ltd\.?)$/i.test(tradingName.trim())) return null;
+  return tradingName;
 }

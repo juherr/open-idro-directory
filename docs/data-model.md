@@ -493,7 +493,9 @@ latest `source.retrievedAt` of its observations in the snapshot, `null` when
 it has none. Each observation is an identifier observation plus
 `carriedOver`.
 
-When a source cannot be read (`status: "stale"`), its observations are taken
+When a source cannot be read (`status: "stale"`), including an enabled source
+with no observation connector (`No observation connector for <id>`), its
+observations are taken
 verbatim from the previous snapshot and marked `carriedOver: true`. Their
 `source.retrievedAt` stays the date of the run that last read them, so a
 source carried over twice is not rejuvenated. A stale source with no previous

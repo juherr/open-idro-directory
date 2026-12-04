@@ -44,9 +44,10 @@ export const emptyObservationCollection: ObservationCollection = {
 };
 
 /**
- * Reads every enabled observation source that has a loader, one at a time.
- * A source whose loader throws, or returns observations that fail
- * validation, is recorded in `failures` and contributes nothing; the others
+ * Reads every enabled observation source, one at a time. A source with no
+ * loader, whose loader throws, or whose observations fail validation is
+ * recorded in `failures` and contributes nothing: it was not read, so it
+ * turns stale rather than disappearing from the reports. The others
  * are still read. Never throws for a source's sake, so one upstream outage
  * cannot fail the run; it throws only when handed a registry source.
  */
@@ -61,9 +62,9 @@ export async function collectObservations(
   const rowIssues: Record<string, string[]> = {};
   for (const source of sources) {
     if (!source.publication.enabled) continue;
-    const load = loaderFor(source);
-    if (!load) continue;
     try {
+      const load = loaderFor(source);
+      if (!load) throw new Error(`No observation connector for ${source.id}`);
       const loaded = await load(source);
       const errors = validateObservations(loaded.observations).filter(
         (issue) => issue.severity === "error",

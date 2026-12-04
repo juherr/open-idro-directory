@@ -189,6 +189,31 @@ describe("non-IDRR reports run", () => {
     ]);
   });
 
+  it("carries the previous observations of a source with no connector", async () => {
+    await run(dxpLoader);
+
+    const result = await run(() => undefined, LATER_RUN_AT);
+
+    const error = "No observation connector for ie-tii-dxp";
+    expect(result.staleSources).toEqual({ "ie-tii-dxp": error });
+    const snapshot = await readReport("non-idrr-observations.json");
+    expect(snapshot.sources).toEqual([
+      expect.objectContaining({ sourceId: "ie-tii-dxp", status: "stale" }),
+    ]);
+    expect(snapshot.observations).toHaveLength(dxpObservations.length);
+    expect(
+      snapshot.observations.every(
+        (observation: { carriedOver: boolean }) => observation.carriedOver,
+      ),
+    ).toBe(true);
+    expect((await readReport("non-idrr-additions.json")).staleSources).toEqual([
+      { sourceId: "ie-tii-dxp", error, lastObservedAt: RETRIEVED_AT },
+    ]);
+    expect((await readReport("source-health.json")).sources).toEqual([
+      expect.objectContaining({ sourceId: "ie-tii-dxp", status: "stale", latestError: error }),
+    ]);
+  });
+
   it("recomputes carried conflicts against the current register", async () => {
     const holderMismatches = async () =>
       (await readReport("non-idrr-conflicts.json")).conflicts.filter(

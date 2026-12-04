@@ -293,6 +293,23 @@ describe("observation collection", () => {
     expect(collection.failures).toEqual({ "ie-tii-dxp": "HTTP 429 while fetching dxp" });
   });
 
+  // A source with no loader was not read: it is a failure, so the snapshot
+  // carries its previous observations instead of dropping them.
+  it("records an enabled source with no loader as a failure", async () => {
+    const collection = await collectObservations(
+      [observationSource("ie-tii-dxp"), observationSource("public-ocpi")],
+      (source) =>
+        source.id === "public-ocpi" ? async () => ({ observations: [], issues: [] }) : undefined,
+    );
+
+    expect(collection).toEqual({
+      observations: [],
+      succeededSourceIds: ["public-ocpi"],
+      failures: { "ie-tii-dxp": "No observation connector for ie-tii-dxp" },
+      rowIssues: { "public-ocpi": [] },
+    });
+  });
+
   // A register is never read as an observation source: a caller that hands
   // collectObservations the whole catalog fails instead of loading it.
   it("rejects a registry source", async () => {

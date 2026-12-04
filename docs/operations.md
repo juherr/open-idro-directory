@@ -376,7 +376,8 @@ version can still miss its scripts in that window, since the previous
 version's manifest cannot gain the new files. Covering it needs a two-phase
 deploy (both releases' assets first, the HTML second), not adopted.
 `bun run web:e2e:transition` covers the carried direction (HTML of build A,
-every `/_astro/*` from build B).
+every `/_astro/*` from build B), with build B carrying build A's scripts
+through this same script, run against build A's local server.
 
 ### Rollback
 

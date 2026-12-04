@@ -1,35 +1,22 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   normalizeOrganizationName,
   reconcileIeDxp,
   type IeDxpReconciliationInput,
 } from "../../src/application/ie-dxp-reconciliation.js";
-import { createTiiDxpConnector } from "../../src/connectors/ie-tii-dxp/index.js";
 import { registerAlternativePartyIdObservations } from "../../src/connectors/ie-tii/index.js";
 import type { IdentifierObservation } from "../../src/domain/identifier-observation.js";
 import type { NormalizedRegistryRecord } from "../../src/domain/registry-record.js";
 import type { SourceDefinition } from "../../src/domain/source-definition.js";
-import { loadSourceDefinition } from "../../src/infrastructure/filesystem/source-loader.js";
+import { DXP_RETRIEVED_AT as RETRIEVED_AT, loadDxpFixture } from "./support/ie-tii-dxp.js";
 
-const RETRIEVED_AT = "2026-12-04T10:00:00.000Z";
 const GENERATED_AT = "2026-12-04T11:00:00.000Z";
 
 let source: SourceDefinition;
 let dxpObservations: IdentifierObservation[];
 
 beforeAll(async () => {
-  source = await loadSourceDefinition("ie-tii-dxp");
-  const body = await readFile(path.join("tests", "fixtures", "ie-tii-dxp", "static.json"), "utf8");
-  const connector = createTiiDxpConnector();
-  const parsed = await connector.parse({ source, body, retrievedAt: RETRIEVED_AT });
-  const normalized = await connector.normalize({
-    source,
-    records: parsed.records,
-    retrievedAt: RETRIEVED_AT,
-  });
-  dxpObservations = normalized.observations;
+  ({ source, observations: dxpObservations } = await loadDxpFixture());
 });
 
 // The fixture holds EPO, EZO (locations under IE-EGO), WNI (under GB-WNI)

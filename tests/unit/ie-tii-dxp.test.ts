@@ -3,13 +3,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { createObservationLoaderFactory } from "../../src/application/observation-loading.js";
-import { createTiiDxpConnector } from "../../src/connectors/ie-tii-dxp/index.js";
 import type { SourceDefinition } from "../../src/domain/source-definition.js";
 import { loadSourceDefinition } from "../../src/infrastructure/filesystem/source-loader.js";
 import { validateObservations } from "../../src/validation/observation-validator.js";
+import { DXP_FIXTURE as FIXTURE, observeDxp } from "./support/ie-tii-dxp.js";
 
-const FIXTURE = path.join("tests", "fixtures", "ie-tii-dxp", "static.json");
-const RETRIEVED_AT = "2026-12-04T10:00:00.000Z";
 const DXP_URL = "https://dxp.tii.ie/ocpi/static";
 
 let source: SourceDefinition;
@@ -24,16 +22,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function observe(snapshot = body) {
-  const connector = createTiiDxpConnector();
-  const parsed = await connector.parse({ source, body: snapshot, retrievedAt: RETRIEVED_AT });
-  const normalized = await connector.normalize({
-    source,
-    records: parsed.records,
-    retrievedAt: RETRIEVED_AT,
-  });
-  return { parsed, normalized };
-}
+const observe = (snapshot = body) => observeDxp(source, snapshot);
 
 describe("ie-tii-dxp descriptor", () => {
   it("is an enabled CPO-only infrastructure observation source of a secondary authority", () => {

@@ -3,6 +3,16 @@ import { describe, expect, it } from "vitest";
 import { TiiConnector } from "../../src/connectors/ie-tii/tii.connector.js";
 import { parseTiiSnapshot } from "../../src/connectors/ie-tii/tii.parser.js";
 import { loadSourceDefinition } from "../../src/infrastructure/filesystem/source-loader.js";
+import { classifyIdentifierProvenance } from "../../src/domain/identifier-provenance.js";
+import { observedSource } from "../../src/domain/registry-observation.js";
+import {
+  makeRegistryKey,
+  type NormalizedRegistryRecord,
+} from "../../src/domain/registry-record.js";
+import type { SourceDefinition } from "../../src/domain/source-definition.js";
+
+const MARCH_FIXTURE = "tests/fixtures/ie-tii/idro-public-register.json";
+const NOVEMBER_FIXTURE = "tests/fixtures/ie-tii/idro-public-register-2026-11-09.json";
 
 describe("TII parser", () => {
   it("parses the captured public register fixture", async () => {
@@ -23,6 +33,85 @@ describe("TII parser", () => {
       legalEntityName: "Source EV Ireland Limited",
       tradingName: "Source EV Ireland Limited",
     });
+  });
+
+  it("parses the 9 November 2026 register", async () => {
+    const result = await parseTiiSnapshot(await readFile(NOVEMBER_FIXTURE, "utf8"));
+
+    expect(result.errors).toEqual([]);
+    expect(result.records.map((record) => record.idroIssuedPartyId)).toEqual([
+      "IEASP",
+      "IEAPG",
+      "IEBLK",
+      "IECAR",
+      "IECKE",
+      "IEESB",
+      "IEEXG",
+      "IEEZO",
+      "IEEZV",
+      "IEGET",
+      "IEGOC",
+      "IEEPO",
+      "IEIAC",
+      "IEICP",
+      "IEIOY",
+      "IELDL",
+      "IEMXL",
+      "IE911",
+      "IEHAC",
+      "IEQPA",
+      "IESIE",
+      "IETSL",
+      "IEEST",
+      "IEWNI",
+    ]);
+    const byId = new Map(result.records.map((record) => [record.idroIssuedPartyId, record]));
+    expect(byId.get("IEASP")).toMatchObject({
+      legalEntityName: "Allspark Limited",
+      tradingName: "Allspark Limited",
+      ocpiPartyIds: [],
+      isCpo: false,
+      isEmsp: true,
+    });
+    expect(byId.get("IEAPG")).toMatchObject({
+      legalEntityName: "Applegreen Electric IRL Service Areas Ltd",
+      tradingName: "Applegreen Electric",
+      isCpo: true,
+      isEmsp: false,
+    });
+    // Upstream clips Source EV's trading name to its last word.
+    expect(byId.get("IESIE")).toMatchObject({
+      legalEntityName: "Source EV Ireland Limited",
+      tradingName: "Limited",
+    });
+    expect(byId.get("IETSL")).toMatchObject({
+      legalEntityName: "Tesla Motors Ireland Limited",
+      tradingName: "Tesla Motors Ireland Limited",
+      ocpiPartyIds: [],
+      isCpo: true,
+      isEmsp: false,
+    });
+    expect(byId.get("IEEZO")?.ocpiPartyIds).toEqual(["IEEGO"]);
+    expect(byId.get("IEWNI")?.ocpiPartyIds).toEqual(["GBWNI"]);
+  });
+
+  it("keeps the March register rows whose cells wrap around the ID line", async () => {
+    const result = await parseTiiSnapshot(await readFile(MARCH_FIXTURE, "utf8"));
+
+    expect(result.records.map((record) => record.legalEntityName)).toEqual([
+      "Applegreen Electric IRL Service Areas Ltd",
+      "Blink Charge Ireland Ltd",
+      "EZO Charging Limited",
+      "Source EV Ireland Limited",
+      "Weev Charging Limited",
+    ]);
+    expect(result.records.map((record) => record.tradingName)).toEqual([
+      "Applegreen Electric",
+      "Blink Charging",
+      "EZO",
+      "Source EV Ireland Limited",
+      "Weev",
+    ]);
   });
 
   it("normalizes CPO and EMSP rows", async () => {
@@ -83,5 +172,81 @@ function tiiRow(idroIssuedPartyId: string) {
     ocpiPartyIds: [],
     isCpo: true,
     isEmsp: false,
+  };
+}
+
+describe("TII alternative OCPI party IDs", () => {
+  it("keeps them in metadata, never as records", async () => {
+    const records = await normalizedNovemberRecords();
+
+    const keys = records.map((record) => record.key);
+    expect(keys.filter((key) => key.includes("IE:EGO"))).toEqual([]);
+    expect(keys.filter((key) => key.includes(":GB:"))).toEqual([]);
+    expect(
+      records.filter((record) => record.source.observation?.kind === "CROSS_REGISTER_LISTING"),
+    ).toEqual([]);
+    expect(recordFor(records, "ie-tii:IE:EZO:CPO").metadata.tiiOcpiPartyIds).toBe("IEEGO");
+    expect(recordFor(records, "ie-tii:IE:WNI:CPO").metadata.tiiOcpiPartyIds).toBe("GBWNI");
+  });
+
+  it("gives no issuing confirmation to the GB identifiers they name", async () => {
+    const tiiRecords = await normalizedNovemberRecords();
+    const ieTii = await loadSourceDefinition("ie-tii");
+    const gbEvroam = await loadSourceDefinition("gb-evroam");
+    // GB-WNI is Weev's EV Roam identifier; GB-EGO belongs to EasyGo, another
+    // holder than EZO, whose alternative ID is IE-EGO.
+    const evroamRecords = ["WNI", "EGO"].map((partyId) =>
+      evroamRecord(gbEvroam, recordFor(tiiRecords, "ie-tii:IE:WNI:CPO"), partyId),
+    );
+
+    const classification = classifyIdentifierProvenance(
+      [...tiiRecords, ...evroamRecords],
+      [ieTii, gbEvroam],
+      { "ie-tii": "CURRENT", "gb-evroam": "CURRENT" },
+    );
+
+    expect(classification.get("GB:WNI:CPO")?.confirmedBy).toEqual(["gb-evroam"]);
+    expect(classification.get("GB:EGO:CPO")?.confirmedBy).toEqual(["gb-evroam"]);
+    expect(classification.get("IE:EGO:CPO")).toBeUndefined();
+    expect(classification.get("IE:WNI:CPO")?.confirmedBy).toEqual(["ie-tii"]);
+  });
+});
+
+async function normalizedNovemberRecords() {
+  const source = await loadSourceDefinition("ie-tii");
+  const connector = new TiiConnector();
+  const parsed = await parseTiiSnapshot(await readFile(NOVEMBER_FIXTURE, "utf8"));
+  const result = await connector.normalize({
+    source,
+    retrievedAt: "2026-12-04T00:00:00.000Z",
+    records: parsed.records,
+  });
+  return result.records;
+}
+
+function recordFor(records: readonly NormalizedRegistryRecord[], key: string) {
+  const record = records.find((candidate) => candidate.key === key);
+  if (!record) throw new Error(`Missing record ${key}`);
+  return record;
+}
+
+function evroamRecord(
+  source: SourceDefinition,
+  template: NormalizedRegistryRecord,
+  partyId: string,
+): NormalizedRegistryRecord {
+  return {
+    ...template,
+    key: makeRegistryKey(source.id, "GB", partyId, "CPO"),
+    countryCode: "GB",
+    partyId,
+    eMobilityId: `GB${partyId}`,
+    source: {
+      ...template.source,
+      registryId: source.id,
+      sourceRecordId: `GB${partyId}`,
+      ...observedSource(source, "GB"),
+    },
+    metadata: {},
   };
 }

@@ -7,14 +7,16 @@ const IDRO_ID = /^([A-Z]{2})[-*]([A-Z0-9]{3})$/;
 
 /**
  * Reads the CPO envelope of the DXP `/ocpi/static` feed. Throws when the body
- * is not JSON or has no `cpo` array; a CPO whose `idro_id` is malformed or
- * repeated is rejected as a row error. Only the CPO names, the party IDs of
- * its locations and their operator websites are read.
+ * is not JSON, has no `cpo` array, or an empty one: an empty feed is a source
+ * anomaly, not every Irish CPO leaving the DXP. A CPO whose `idro_id` is
+ * malformed or repeated is rejected as a row error. Only the CPO names, the
+ * party IDs of its locations and their operator websites are read.
  */
 export function parseDxpSnapshot(body: string): ObservationParseOutput<DxpCpoRecord> {
   const envelope: unknown = JSON.parse(body);
   const cpos = isObject(envelope) ? envelope.cpo : undefined;
   if (!Array.isArray(cpos)) throw new Error("DXP static feed has no `cpo` array.");
+  if (cpos.length === 0) throw new Error("DXP static feed has an empty `cpo` array.");
 
   const records: DxpCpoRecord[] = [];
   const warnings: ValidationIssue[] = [];

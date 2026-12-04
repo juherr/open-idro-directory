@@ -59,6 +59,7 @@ describe("ie-tii-dxp parser", () => {
   it.each([
     ["a missing envelope", "{}"],
     ["a non-array envelope", '{"cpo":{}}'],
+    ["an empty envelope", '{"cpo":[]}'],
     ["invalid JSON", "<html>rate limited</html>"],
   ])("rejects %s", async (_, snapshot) => {
     const { parsed } = await observe(snapshot);

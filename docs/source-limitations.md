@@ -45,7 +45,7 @@ connectors that aggregate multiple resources.
 | `gr-electrokinisi`     | HTML table                    | Greek CPO and EMSP identifiers                                        | No structured export has been identified. The connector depends on server-rendered table markup.                                                                                                                                                                                                                                                                                                                             |
 | `hr-croidro`           | HTML table                    | Croatian CPO and MSP identifiers                                      | The connector parses the search page markup, so markup changes can break extraction. The CSV export the page links is not used: without the page's session cookie it returns its header row alone, and it drops the `HR-` prefix and the non-ASCII letters of organization names. Rows are normalized as `ACTIVE` because the source does not expose a lifecycle status.                                                     |
 | `hu-idro`              | HTML list                     | Hungarian CPO and MSP identifiers                                     | The connector skips entries whose role label is unknown and depends on server-rendered markup.                                                                                                                                                                                                                                                                                                                               |
-| `ie-tii`               | PDF register                  | Irish CPO and eMSP identifiers                                        | TII is the appointed IDRO and publishes the authoritative register under CC BY 4.0. Extraction requires Poppler `pdftotext`; PDF layout or filename changes can break parsing or retrieval.                                                                                                                                                                                                                                  |
+| `ie-tii`               | PDF register                  | Irish CPO and eMSP identifiers                                        | TII is the appointed IDRO and publishes the authoritative register on zevi.ie (see Irish Register). Extraction requires Poppler `pdftotext`; PDF layout or filename changes can break parsing or retrieval.                                                                                                                                                                                                                  |
 | `lt-vialietuva`        | OCPI locations API            | Lithuanian CPO identifiers observed in charging locations             | The connector derives CPO party IDs from location records and does not provide an eMSP register. Multiple locations collapse into one CPO record.                                                                                                                                                                                                                                                                            |
 | `lv-lvceli`            | JSON response containing HTML | Latvian CPO and EMSP identifiers                                      | The API wraps the register as an HTML table inside JSON. Table markup changes can break extraction.                                                                                                                                                                                                                                                                                                                          |
 | `pl-eipa`              | Semicolon-delimited CSV       | Polish CPO and EMSP identifiers                                       | Current export rows are normalized as `ACTIVE` because the source does not expose a lifecycle status.                                                                                                                                                                                                                                                                                                                        |
@@ -76,6 +76,37 @@ role-specific workbooks.
 
 The registry does not merge organizations by name. Overlapping claims from
 different sources retain separate source records and provenance.
+
+## Irish Register
+
+The `ie-tii` connector reads the PDF edition dated 9 November 2026. Each record
+carries that date in `metadata.tiiRegisterDate`, read from the register's
+"Last Updated" line; an edition without it still parses, with a
+`TII_REGISTER_DATE_MISSING` warning.
+
+- **Hosting.** From that edition the register is published on zevi.ie instead
+  of tii.ie, and reused under the zevi.ie terms: Government copyright,
+  reproduction allowed with acknowledgement of the source, third-party material
+  excluded. TII's CC BY 4.0 policy covers the information TII publishes itself.
+- **No stable URL.** Each edition has its own dated file name and no listing
+  page links to the latest one, so the descriptor URL is updated by hand
+  (follow-up [#185](https://github.com/juherr/open-idro-directory/issues/185)).
+- **Clipped trading name.** The register prints Source EV's trading name as
+  `Limited`, the last word of a clipped cell. A trading name that is only a
+  company form (`Limited`, `Ltd`, `Ltd.`) is not used as the organization name:
+  the record falls back to the legal entity name, keeps the raw value in
+  `metadata.tiiTradingName`, and the build warns with
+  `TII_TRADING_NAME_SUFFIX_ONLY`.
+- **Wrapped cells.** Names may wrap above or below the line that carries the
+  party ID. The parser attributes each wrapped cell to the next row when that
+  row leaves the cell empty, otherwise to the previous one.
+- **Alternative IDs.** The "Other known OCPI Party IDs" column (`IE-EGO` for
+  EZO, `GB-WNI` for Weev) stays in `metadata.tiiOcpiPartyIds`. It creates no
+  record and confirms no GB identifier.
+
+`tests/unit/tii-parser.test.ts` covers both captured editions
+(`tests/fixtures/ie-tii/`), the date, the trading-name fallback and the
+alternative IDs.
 
 ## Operational Dependencies
 

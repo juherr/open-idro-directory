@@ -15,7 +15,7 @@ This repository is a TypeScript pipeline for aggregating e-mobility IDRO registr
 - `apps/api/`: read-only Cloudflare Worker (Hono + D1) serving `/api/v1`, `/docs` and `/openapi.json`; any other path answers a JSON 404 `ROUTE_NOT_FOUND`. Tests in `apps/api/tests/`. See `docs/api-architecture.md`.
 - `apps/web/`: the Astro website on its own Worker (`open-idro-directory-web`, `@astrojs/cloudflare`), which serves `idro.juherr.dev`: the landing page, the explorer and the country pages (epic #137). It reads the public API only, through the `API` service binding in SSR and same-origin `/api/v1` in the browser, never D1; on `workers.dev` and in `web:dev` it proxies `/api/*`, `/docs` and `/openapi.json` to that binding. Tests in `apps/web/tests/`. See `docs/decisions/0001-astro-web-frontend.md`.
 - `docs/decisions/`: architecture decision records.
-- `packages/registry-import/`: builds the D1 import bundle from `data/`; `packages/registry-model/`: the registry types it shares.
+- `packages/registry-import/`: builds the D1 import bundle from `data/` (see `docs/d1-import.md`); `packages/registry-model/`: the registry types it shares; `packages/api-client/`: the typed client of the public API that `apps/web` uses.
 
 ## Build, Test, and Development Commands
 

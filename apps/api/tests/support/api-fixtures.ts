@@ -2,6 +2,7 @@ import { SCHEMA_VERSION } from "../../src/domain/constants.js";
 import type {
   ConflictRow,
   DatasetRelease,
+  NonIdrrObservationRow,
   ObservationRow,
   PartyRoleRow,
   PartyRow,
@@ -135,6 +136,59 @@ export const conflict: ConflictRow = {
   dataset_release_id: release.id,
 };
 
+/** A non-IDRR observation of the registry party FR:ABC, read from a stale source. */
+export const nonIdrrObservation: NonIdrrObservationRow = {
+  key: "ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:CPO",
+  dataset_release_id: release.id,
+  party_key: party.key,
+  scheme: "EMI3_OPERATOR_ID",
+  country_code: "FR",
+  party_id: "ABC",
+  normalized_value: "FRABC",
+  role: "CPO",
+  status: "ACTIVE",
+  organization_name: "Example Mobility",
+  organization_legal_name: "Example Legal Group",
+  organization_website: "https://example.com",
+  source_id: "ie-tii-dxp",
+  source_name: "TII Data Exchange Platform",
+  authority_level: "SECONDARY",
+  observation_type: "NETWORK_REGISTRATION",
+  source_record_id: "dxp-1",
+  source_value: "FR*ABC",
+  source_url: "https://dxp.example/feed",
+  evidence_url: "https://dxp.example/feed#dxp-1",
+  first_seen_at: "2026-01-01T00:00:00.000Z",
+  last_seen_at: "2026-01-02T00:00:00.000Z",
+  last_observed_at: "2026-01-03T00:00:00.000Z",
+  carried_over: 1,
+  confidence: 0.7,
+  licence: "CC BY 4.0",
+  licence_url: "https://creativecommons.org/licenses/by/4.0/",
+  attribution_notice: "Contains TII data.",
+};
+
+/** A non-IDRR observation of IE:NEW, an identifier the registry does not hold. */
+export const unknownPartyNonIdrrObservation: NonIdrrObservationRow = {
+  ...nonIdrrObservation,
+  key: "ie-tii-dxp:EMI3_OPERATOR_ID:IENEW:CPO",
+  party_key: "IE:NEW",
+  country_code: "IE",
+  party_id: "NEW",
+  normalized_value: "IENEW",
+  organization_name: "New Operator",
+  organization_legal_name: null,
+  organization_website: null,
+  source_value: "IE*NEW",
+  evidence_url: null,
+  carried_over: 0,
+  licence: null,
+  licence_url: null,
+  attribution_notice: null,
+};
+
+export const nonIdrrObservations = [nonIdrrObservation, unknownPartyNonIdrrObservation];
+
 export interface FakeD1Options {
   activeRelease?: DatasetRelease | null;
 }
@@ -193,6 +247,9 @@ function all<T>(sql: string, params: unknown[]): T[] {
     return [party] as T[];
   }
   if (sql.includes("FROM party_roles")) return [role] as T[];
+  // Filters and pagination run against SQLite in api.test.ts; the fake only selects the party.
+  if (sql.includes("FROM non_idrr_observations"))
+    return nonIdrrObservations.filter((row) => params.includes(row.party_key)) as T[];
   if (sql.includes("FROM observations") && sql.includes("GROUP BY country_code"))
     return [{ key: "FR", count: 2 }] as T[];
   if (sql.includes("FROM observations")) return [observation] as T[];

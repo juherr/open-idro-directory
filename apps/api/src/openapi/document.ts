@@ -1,4 +1,4 @@
-import { API_PREFIX, DISCLAIMER, SCHEMA_VERSION } from "../domain/constants.js";
+import { API_PREFIX, DISCLAIMER, OBSERVATION_TYPES, SCHEMA_VERSION } from "../domain/constants.js";
 
 /** `dataSchema` names a component; a `[]` suffix makes it a page of that component. */
 function successResponse(dataSchema?: string) {
@@ -41,16 +41,6 @@ const AUTHORITY_LEVELS = [
   "UNVERIFIED",
 ];
 
-const OBSERVATION_TYPES = [
-  "OFFICIAL_ASSIGNMENT",
-  "OFFICIAL_DIRECTORY_ENTRY",
-  "LEGACY_ASSIGNMENT",
-  "NETWORK_REGISTRATION",
-  "INFRASTRUCTURE_OBSERVATION",
-  "SELF_DECLARATION",
-  "COMMUNITY_OBSERVATION",
-];
-
 const NULL_UNTIL_0006 = "Null until the first import after migration 0006.";
 
 const nullableString = { type: ["string", "null"] };
@@ -73,6 +63,21 @@ const ERROR_RESPONSES: Record<string, Record<string, ReturnType<typeof errorResp
   },
 };
 
+const NON_IDRR_OBSERVATIONS =
+  "Complementary observations of non-IDRR observation sources (such as a national charge point data platform), never merged into registry records: they do not change a party's status, roles or conflicts. `carriedOver` marks a source that was unreadable on the last run, whose rows were kept from an earlier one. The absence of an observation never implies a deregistration.";
+
+function queryParameter(name: string, schema: Record<string, unknown>, description: string) {
+  return { name, in: "query", required: false, schema, description };
+}
+
+/** Operation description and query parameters documented beyond the summary. */
+type OperationDetails = {
+  description: string;
+  parameters: Array<ReturnType<typeof queryParameter>>;
+};
+
+type Operation = [path: string, summary: string, dataSchema?: string, details?: OperationDetails];
+
 /** Declares each `{name}` template variable of a path as a required path parameter. */
 function pathParameters(path: string) {
   return [...path.matchAll(/\{([^}]+)\}/g)].map(([, name]) => ({
@@ -94,32 +99,60 @@ export function openApiDocument(origin = "http://localhost:8787") {
     },
     servers: [{ url: origin }],
     paths: Object.fromEntries(
-      [
-        [API_PREFIX, "API root and dataset links"],
-        [`${API_PREFIX}/health`, "Service health"],
-        [`${API_PREFIX}/dataset`, "Active dataset metadata"],
-        [`${API_PREFIX}/parties`, "List parties with filters and cursor pagination", "Party[]"],
-        [`${API_PREFIX}/parties/{countryCode}/{partyId}`, "Get a consolidated party", "Party"],
+      (
         [
-          `${API_PREFIX}/parties/{countryCode}/{partyId}/observations`,
-          "List party observations",
-          "Observation[]",
-        ],
-        [`${API_PREFIX}/parties/{countryCode}/{partyId}/conflicts`, "List party conflicts"],
-        [`${API_PREFIX}/sources`, "List sources", "Source"],
-        [`${API_PREFIX}/sources/{sourceId}`, "Get a source", "Source"],
-        [`${API_PREFIX}/sources/{sourceId}/parties`, "List parties from a source", "Party[]"],
-        [`${API_PREFIX}/sources/{sourceId}/health`, "Get source health"],
-        [`${API_PREFIX}/conflicts`, "List conflicts"],
-        [`${API_PREFIX}/stats`, "Dataset statistics"],
-        [`${API_PREFIX}/countries/{countryCode}`, "Get a country summary", "CountrySummary"],
-        [`${API_PREFIX}/resolve/{emobilityId}`, "Resolve an e-mobility party identifier"],
-      ].map(([path = "", summary, dataSchema]) => [
+          [API_PREFIX, "API root and dataset links"],
+          [`${API_PREFIX}/health`, "Service health"],
+          [`${API_PREFIX}/dataset`, "Active dataset metadata"],
+          [`${API_PREFIX}/parties`, "List parties with filters and cursor pagination", "Party[]"],
+          [`${API_PREFIX}/parties/{countryCode}/{partyId}`, "Get a consolidated party", "Party"],
+          [
+            `${API_PREFIX}/parties/{countryCode}/{partyId}/observations`,
+            "List party observations",
+            "Observation[]",
+          ],
+          [`${API_PREFIX}/parties/{countryCode}/{partyId}/conflicts`, "List party conflicts"],
+          [
+            `${API_PREFIX}/parties/{countryCode}/{partyId}/non-idrr-observations`,
+            "List the non-IDRR observations of a party",
+            "NonIdrrObservation[]",
+            {
+              description: `${NON_IDRR_OBSERVATIONS} A well-formed party the registry does not hold answers its observations, or an empty list, rather than a 404.`,
+              parameters: [
+                queryParameter("source", { type: "string" }, "Observation source id."),
+                queryParameter("scheme", { type: "string" }, "Identifier scheme."),
+                queryParameter(
+                  "observationType",
+                  { type: "string", enum: [...OBSERVATION_TYPES] },
+                  "Observation type of the source.",
+                ),
+                queryParameter(
+                  "limit",
+                  { type: "integer", minimum: 1, maximum: 200, default: 50 },
+                  "Page size.",
+                ),
+                queryParameter("cursor", { type: "string" }, "Cursor of the next page."),
+              ],
+            },
+          ],
+          [`${API_PREFIX}/sources`, "List sources", "Source"],
+          [`${API_PREFIX}/sources/{sourceId}`, "Get a source", "Source"],
+          [`${API_PREFIX}/sources/{sourceId}/parties`, "List parties from a source", "Party[]"],
+          [`${API_PREFIX}/sources/{sourceId}/health`, "Get source health"],
+          [`${API_PREFIX}/conflicts`, "List conflicts"],
+          [`${API_PREFIX}/stats`, "Dataset statistics"],
+          [`${API_PREFIX}/countries/{countryCode}`, "Get a country summary", "CountrySummary"],
+          [`${API_PREFIX}/resolve/{emobilityId}`, "Resolve an e-mobility party identifier"],
+        ] satisfies Operation[]
+      ).map(([path, summary, dataSchema, details]) => [
         path,
         {
           get: {
             summary,
-            ...(path.includes("{") && { parameters: pathParameters(path) }),
+            ...(details && { description: details.description }),
+            ...((path.includes("{") || details) && {
+              parameters: [...pathParameters(path), ...(details?.parameters ?? [])],
+            }),
             responses: {
               "200": successResponse(dataSchema),
               "304": { description: "Not modified" },
@@ -241,7 +274,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
           required: ["url", "observationType", "jurisdictions", "supportedRoles"],
           properties: {
             url: { type: ["string", "null"], format: "uri" },
-            observationType: { type: "string", enum: OBSERVATION_TYPES },
+            observationType: { type: "string", enum: [...OBSERVATION_TYPES] },
             jurisdictions: { type: "array", items: { type: "string" } },
             supportedRoles: {
               type: ["array", "null"],
@@ -527,7 +560,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
               description:
                 "The source's level for an assignment; SECONDARY for a cross-register listing.",
             },
-            observationType: { type: "string", enum: OBSERVATION_TYPES },
+            observationType: { type: "string", enum: [...OBSERVATION_TYPES] },
             observationKind: {
               type: ["string", "null"],
               enum: ["ASSIGNMENT", "CROSS_REGISTER_LISTING", null],
@@ -542,6 +575,89 @@ export function openApiDocument(origin = "http://localhost:8787") {
             retrievedAt: dateTime,
             metadata: { type: "object" },
             rawRecordChecksum: nullableString,
+          },
+        },
+        NonIdrrObservation: {
+          type: "object",
+          description: `${NON_IDRR_OBSERVATIONS} The licence and attribution are the observation source's own, carried with each row.`,
+          required: [
+            "key",
+            "scheme",
+            "countryCode",
+            "partyId",
+            "normalizedValue",
+            "role",
+            "status",
+            "organization",
+            "source",
+            "lastObservedAt",
+            "carriedOver",
+            "confidence",
+            "licence",
+          ],
+          properties: {
+            key: { type: "string" },
+            scheme: { type: "string" },
+            countryCode: { type: ["string", "null"], pattern: "^[A-Z]{2}$" },
+            partyId: { type: "string" },
+            normalizedValue: { type: "string" },
+            role: { type: "string" },
+            status: { type: "string" },
+            organization: {
+              type: "object",
+              required: ["name", "legalName", "website"],
+              properties: {
+                name: nullableString,
+                legalName: nullableString,
+                website: nullableString,
+              },
+            },
+            source: {
+              type: "object",
+              required: [
+                "sourceId",
+                "name",
+                "authorityLevel",
+                "observationType",
+                "sourceRecordId",
+                "sourceValue",
+                "sourceUrl",
+                "evidenceUrl",
+                "firstSeenAt",
+                "lastSeenAt",
+              ],
+              properties: {
+                sourceId: { type: "string" },
+                name: { type: "string" },
+                authorityLevel: { type: "string", enum: AUTHORITY_LEVELS },
+                observationType: { type: "string", enum: [...OBSERVATION_TYPES] },
+                sourceRecordId: nullableString,
+                sourceValue: { type: "string" },
+                sourceUrl: { type: "string" },
+                evidenceUrl: nullableString,
+                firstSeenAt: dateTime,
+                lastSeenAt: dateTime,
+              },
+            },
+            lastObservedAt: {
+              ...dateTime,
+              description: "When the observation source was last read.",
+            },
+            carriedOver: {
+              type: "boolean",
+              description:
+                "True when the source was unreadable on the last run and this row was kept from an earlier one.",
+            },
+            confidence: { type: "number" },
+            licence: {
+              type: "object",
+              required: ["name", "url", "attributionNotice"],
+              properties: {
+                name: nullableString,
+                url: nullableString,
+                attributionNotice: nullableString,
+              },
+            },
           },
         },
         SourcePublication: {

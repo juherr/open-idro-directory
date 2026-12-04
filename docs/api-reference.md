@@ -22,6 +22,7 @@ Endpoints:
 - `GET /api/v1/parties/{countryCode}/{partyId}`: consolidated party detail.
 - `GET /api/v1/parties/{countryCode}/{partyId}/observations`: source claims for a party.
 - `GET /api/v1/parties/{countryCode}/{partyId}/conflicts`: diagnostics for a party.
+- `GET /api/v1/parties/{countryCode}/{partyId}/non-idrr-observations`: non-IDRR observations of a party, with `source`, `scheme`, `observationType`, `cursor`, `limit`; described below.
 - `GET /api/v1/sources`, `/sources/{sourceId}`, `/sources/{sourceId}/parties`, `/sources/{sourceId}/health`.
 - `GET /api/v1/conflicts`: global conflict list.
 - `GET /api/v1/stats`: aggregate counts.
@@ -96,6 +97,37 @@ replace the observations or the issuing confirmation:
   `/parties` and the grouping by authority level in `/stats`.
 - `preferredName` now prefers an assignment over a cross-register listing, so a
   party may change name where a listing was more recent than the assignment.
+
+## Non-IDRR Observations
+
+`GET /api/v1/parties/{countryCode}/{partyId}/non-idrr-observations` lists what
+non-IDRR observation sources, such as the TII Data Exchange Platform
+(`ie-tii-dxp`), report about a party identifier (API schema 1.5.0). These are
+not the registry observations of `/observations`: they are never merged into
+registry records and change no party status, role, conflict or statistic. The
+absence of an observation never implies a deregistration.
+
+Each item is a `NonIdrrObservation`:
+
+- `key`, `scheme`, `countryCode`, `partyId`, `normalizedValue`, `role`,
+  `status`, `confidence`;
+- `organization`: `name`, `legalName`, `website` as the source reports them;
+- `source`: `sourceId`, `name`, `authorityLevel`, `observationType`,
+  `sourceRecordId`, `sourceValue`, `sourceUrl`, `evidenceUrl`, `firstSeenAt`,
+  `lastSeenAt`;
+- `lastObservedAt`: when the source was last read;
+- `carriedOver`: `true` when the source was unreadable on the last run and the
+  row was kept from an earlier one;
+- `licence`: `name`, `url` and `attributionNotice` of the observation source,
+  carried with each row since such a source is not listed in `/sources`.
+
+Filters: `source`, `scheme` and `observationType`; pagination by `cursor` and
+`limit`, in key order. Unlike the other party routes, a well-formed party the
+registry does not hold answers `200`, with its observations or an empty list,
+rather than `404 PARTY_NOT_FOUND`: an observation may name an identifier no
+register holds yet. A malformed identifier answers `422 UNSUPPORTED_IDENTIFIER`
+and an unknown filter `400 INVALID_QUERY`. Caching and ETags follow the other
+dataset routes.
 
 ## Country Summary
 

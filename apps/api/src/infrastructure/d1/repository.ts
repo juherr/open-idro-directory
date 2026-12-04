@@ -1,6 +1,7 @@
 import type {
   ConflictRow,
   DatasetRelease,
+  NonIdrrObservationRow,
   ObservationRow,
   PartyRoleRow,
   PartyRow,
@@ -53,6 +54,14 @@ export interface ConflictFilters {
   type?: string | undefined;
   severity?: string | undefined;
   source?: string | undefined;
+  cursor?: { key: string } | null;
+  limit: number;
+}
+
+export interface NonIdrrObservationFilters {
+  source?: string | undefined;
+  scheme?: string | undefined;
+  observationType?: string | undefined;
   cursor?: { key: string } | null;
   limit: number;
 }
@@ -199,6 +208,34 @@ export class RegistryRepository {
     const rows = await this.all<ConflictRow>(
       `SELECT *
        FROM conflicts
+       WHERE ${clauses.join(" AND ")}
+       ORDER BY key ASC
+       LIMIT ?`,
+      params,
+    );
+    return page(rows, filters.limit, (row) => ({ key: row.key }));
+  }
+
+  /**
+   * The non-IDRR observations of one `CC:PID` party key, whether or not the
+   * registry holds that party: they are complementary evidence, read apart from it.
+   */
+  async listNonIdrrObservations(
+    releaseId: string,
+    partyKey: string,
+    filters: NonIdrrObservationFilters,
+  ): Promise<ListResult<NonIdrrObservationRow>> {
+    const clauses = ["dataset_release_id = ?", "party_key = ?"];
+    const params: unknown[] = [releaseId, partyKey];
+    if (filters.source) add(clauses, params, "source_id = ?", filters.source);
+    if (filters.scheme) add(clauses, params, "scheme = ?", filters.scheme);
+    if (filters.observationType)
+      add(clauses, params, "observation_type = ?", filters.observationType);
+    if (filters.cursor) add(clauses, params, "key > ?", filters.cursor.key);
+    params.push(filters.limit + 1);
+    const rows = await this.all<NonIdrrObservationRow>(
+      `SELECT *
+       FROM non_idrr_observations
        WHERE ${clauses.join(" AND ")}
        ORDER BY key ASC
        LIMIT ?`,

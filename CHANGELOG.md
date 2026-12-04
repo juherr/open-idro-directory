@@ -15,7 +15,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   `data/reports/non-idrr-observations.json` with each observation's
   `carried_over` flag, last observation date and its source's licence and
   attribution. They stay apart from the registry: no party, record, conflict,
-  statistic or checksum changes, and an absent snapshot imports no rows.
+  statistic or checksum changes. An absent snapshot imports no rows; a
+  corrupt one fails the import.
 
 - Stale observation sources no longer empty the non-IDRR reports:
   `non-idrr:reports` writes every observation it used to

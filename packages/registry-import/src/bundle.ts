@@ -717,8 +717,11 @@ async function readJson(path: string) {
 async function readOptionalJson(path: string, fallback: unknown) {
   try {
     return await readJson(path);
-  } catch {
-    return fallback;
+  } catch (error) {
+    // Only an absent file means "nothing to import"; a corrupt or unreadable
+    // one must fail the import rather than empty its table.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    throw error;
   }
 }
 

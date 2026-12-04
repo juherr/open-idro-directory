@@ -410,6 +410,16 @@ describe("non-IDRR observations", () => {
     });
   });
 
+  it("fails instead of importing no rows when the snapshot is corrupt", async () => {
+    await withDataset(snapshot, async (dataDir) => {
+      const path = resolve(dataDir, "reports/non-idrr-observations.json");
+      const content = await readFile(path, "utf8");
+      await writeFile(path, content.slice(0, content.length / 2));
+
+      await expect(buildImportBundle({ dataDir })).rejects.toThrow(SyntaxError);
+    });
+  });
+
   it("leaves registry parties, statistics and the dataset checksum unchanged", async () => {
     const without = await withDataset(undefined, (dataDir) => buildImportBundle({ dataDir }));
     const withObservations = await withDataset(snapshot, (dataDir) =>

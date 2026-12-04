@@ -38,6 +38,8 @@ Use Bun as the package manager.
 - `bun run web:e2e`: run the Playwright browser suite (`tests/e2e/`, Chromium, under Node) against the website of apps/web, built and served on a fixture D1 on port `E2E_ASTRO_PORT` (8789); see `docs/operations.md`.
 - `bun run web:e2e:transition`: run the website-deploy scenario (`tests/e2e/transition/`) through one proxy origin on ports 8790-8793 (`E2E_TRANSITION_PORT`); it rebuilds `apps/web/dist`, so never beside `web:e2e` in one checkout.
 - `bun run ops:deploy-transition -- --base-url <origin> --record <file>` before a website deploy, then `--verify <file>` after it: check that returning browsers get revalidated HTML and every referenced `/_astro/*` asset.
+- A local `bun run directory update` (to preview a change report) rewrites tracked files in `data/` and `build/change-summary.md` and creates `build/change-summary-pr.md`: restore them to `HEAD` and delete that file before committing.
+- `bunx vp fmt --check <file>`: check the formatting of a docs-only change; `vp check` on Markdown files alone fails with "No files found to lint".
 
 The Irish `ie-tii` connector parses a PDF register and requires `pdftotext`
 from Poppler (`brew install poppler` on macOS, `apt-get install poppler-utils`
@@ -62,6 +64,8 @@ API tests live in `apps/api/tests/`. Run one file with `bun run api:test -- test
 Browser scenarios live in `tests/e2e/*.spec.ts` and run with `bun run web:e2e` (once per machine: `npx playwright install chromium`), not in `bun run check`; CI runs them in the `e2e` job. They read the fixture of `tests/e2e/fixtures/dataset.ts`, never `data/`, and assert visible text and roles rather than CSS classes. Run one file with `bun run web:e2e -- tests/e2e/<file>`; when another suite may be running, set another `E2E_ASTRO_PORT` value. `E2E_BASE_URL` points the suite at a site you started yourself, which must serve that fixture: `E2E_BASE_URL=<origin> bun run web:e2e`.
 
 A fixture captured verbatim from an upstream response must be listed in `fmt.ignorePatterns` in `vite.config.ts`. Formatting rewrites escaping and quoting, so a formatted capture stops matching what the source actually serves and the parser is then tested against something that does not exist.
+
+PDF connectors (`ie-tii`, `pt-mobie`) are tested on `{ "text": ... }` fixtures instead of PDFs. The `ie-tii` ones hold the verbatim `pdftotext -layout` output, whose column positions are the test data, so they are listed in `fmt.ignorePatterns`. Before trusting a layout fixture captured on macOS, compare it with Ubuntu's `poppler-utils`, the version CI installs.
 
 ## Commit & Pull Request Guidelines
 

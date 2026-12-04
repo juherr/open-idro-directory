@@ -29,7 +29,9 @@ Use Bun as the package manager.
 - `bun run directory build`: normalize enabled sources and write `data/`.
 - `bun run directory update --source <id>`: fetch, build, validate, and write a change report. The sources the run did not rebuild keep their published records and health.
 - `bun run directory validate`: validate generated registry data.
+- `bun run directory:non-idrr`: read the enabled observation sources (live fetch, e.g. the TII DXP) and rewrite `data/reports/` (non-IDRR reports, `ie-dxp-reconciliation.json`, `source-health.json`); a failing source turns `stale` and the command still exits 0. After a local run, restore `data/` and do not commit it.
 - `bun run api:test` / `bun run api:typecheck`: API tests and type check.
+- `bun run api:build-import` only writes the bundle (`build/cloudflare/`); it exits 0 even when `import.sql` would fail on D1. To prove an import change, apply `apps/api/migrations/*.sql` then `import.sql` to a scratch SQLite database under `.context/`.
 - `bun run api:migrate:local`, `bun run api:import:local`, then `bun run api:dev`: run the Worker locally on a D1 database loaded from `data/`; `bun run api:smoke:local` checks it.
 - `bun run web:dev`: run the website with `astro dev`, with this checkout's API as an auxiliary Worker in the same process, on the local D1 state of `api:dev` (load it with `api:migrate:local` and `api:import:local` first). Do not start `api:dev` or another `wrangler dev` next to it to serve the `API` binding: the machine-wide dev registry can bind it to another checkout's API.
 - `bun run web:build` / `bun run web:test` / `bun run web:typecheck`: build the website, run its tests, and type-check it (`astro sync && tsc`).
@@ -72,3 +74,5 @@ Pull requests should describe the source, provenance URL, data format, generated
 The generated datasets in `data/` are published by the scheduled update workflow, not by hand: a code or connector change should not carry a full `data/` rebuild, whose diff is dominated by refreshed timestamps. When a change alters a source descriptor, run `bun run directory sources` to refresh `data/sources.json` metadata without rebuilding records, and let the next scheduled run republish the datasets.
 
 Prefer official APIs or downloads before HTML parsing. Preserve upstream provenance in each record. Do not weaken safety thresholds to bypass failures; investigate stale sources, mass changes, and fallback pages. Read `docs/adding-a-source.md` and `docs/source-policy.md` before adding a new registry.
+
+A descriptor whose `registry.observationType` is not `OFFICIAL_ASSIGNMENT` or `OFFICIAL_DIRECTORY_ENTRY` is an observation source (`isRegistrySource`): it never enters the registry build, `sources.json`, the README table or D1, and is read only by `directory:non-idrr` through `createObservationConnector`. The loader fails an observation source whose parse error ratio exceeds `safety.maxParseErrorRatio`; its connector must also reject an empty feed as a parse error, as `ie-tii-dxp` does, so a 200 with no data never rewrites a report.

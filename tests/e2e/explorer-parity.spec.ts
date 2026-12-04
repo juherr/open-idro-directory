@@ -125,6 +125,9 @@ test("the retry button runs a failed search again", async ({ page }) => {
   await expect(resultRow(page, "Revoked Charge France")).toBeVisible();
   await expect(page.getByText("The search could not be completed")).toBeHidden();
   await expect(page).toHaveURL(/\/explore\/\?q=Revoked$/);
+  await expect(
+    page.getByRole("textbox", { name: "Search operators and identifiers" }),
+  ).toBeFocused();
 });
 
 test("a failed « load more » keeps the rows and retries the page", async ({ page }) => {

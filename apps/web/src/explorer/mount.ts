@@ -248,7 +248,11 @@ export function mountExplorer(root: HTMLElement): void {
     }, COPIED_MS);
   });
   byId("load-more")?.addEventListener("click", () => search.loadMore());
-  byId("retry-search")?.addEventListener("click", () => search.retry());
+  // The retry button hides itself: the keyboard focus moves to the search box.
+  byId("retry-search")?.addEventListener("click", () => {
+    search.retry();
+    byId("query")?.focus({ preventScroll: true });
+  });
   byId("results")?.addEventListener("click", (event) => {
     const row = (event.target as Element | null)?.closest<HTMLElement>(".table-row");
     const { country, party } = row?.dataset ?? {};

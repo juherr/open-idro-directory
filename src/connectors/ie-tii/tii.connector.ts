@@ -22,7 +22,8 @@ import {
 import { parseTiiSnapshot } from "./tii.parser.js";
 import type { TiiRow } from "./tii.types.js";
 
-const SOURCE_HOSTS = ["www.tii.ie"];
+// TII moved the register to zevi.ie with the 9 November 2026 edition.
+const SOURCE_HOSTS = ["www.tii.ie", "www.zevi.ie"];
 
 export class TiiConnector implements RegistryConnector<TiiRow> {
   readonly sourceId = "ie-tii";

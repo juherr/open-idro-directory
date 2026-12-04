@@ -384,21 +384,21 @@ describe("the published source catalog", () => {
           "https://www.tii.ie/en/roads-tolling/alt-fuel-projects-unit/alt-fuels-data-office/register-idro/",
       },
       registry: {
-        url: "https://www.tii.ie/media/pqigaadi/idro-public-register-19-march-2026.pdf",
+        url: "https://www.zevi.ie/sites/default/files/2026-11/Identification-Registration-Organisation-Public-Register-09.11.2026_print.pdf",
       },
       publication: {
         machineReadableUrl: null,
-        verifiedAt: "2026-07-25",
+        verifiedAt: "2026-12-04",
       },
       reuse: {
         status: "licensed",
         legalBasis: null,
         licence: {
-          name: "CC BY 4.0",
-          url: "https://www.tii.ie/en/compliance/reuse-of-public-sector-information/",
+          name: "Government copyright, reproduction with acknowledgement",
+          url: "https://www.zevi.ie/terms-conditions",
         },
         attributionNotice:
-          "Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence",
+          "Source: Transport Infrastructure Ireland IDRO public register, published on zevi.ie",
         redistributionAllowed: true,
       },
       notes: expect.stringContaining("S.I. No. 52 of 2026"),

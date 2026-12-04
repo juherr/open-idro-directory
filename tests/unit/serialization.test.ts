@@ -148,16 +148,16 @@ describe("deterministic generation", () => {
           name: "Transport Infrastructure Ireland",
           level: "AUTHORITATIVE",
         },
-        publication: { machineReadableUrl: null, verifiedAt: "2026-07-25" },
+        publication: { machineReadableUrl: null, verifiedAt: "2026-12-04" },
         official: true,
         reuse: {
           status: "licensed",
           licence: {
-            name: "CC BY 4.0",
-            url: "https://www.tii.ie/en/compliance/reuse-of-public-sector-information/",
+            name: "Government copyright, reproduction with acknowledgement",
+            url: "https://www.zevi.ie/terms-conditions",
           },
           attributionNotice:
-            "Contains Irish Public Sector Information licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence",
+            "Source: Transport Infrastructure Ireland IDRO public register, published on zevi.ie",
           redistributionAllowed: true,
         },
         health,

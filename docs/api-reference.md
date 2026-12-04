@@ -117,7 +117,8 @@ Each item is a `NonIdrrObservation`:
   `lastSeenAt`;
 - `lastObservedAt`: when the source was last read;
 - `carriedOver`: `true` when the source was unreadable on the last run and the
-  row was kept from an earlier one;
+  row was kept from an earlier one; such a row is dropped once its
+  `lastObservedAt` is more than 30 days older than the run;
 - `licence`: `name`, `url` and `attributionNotice` of the observation source,
   carried with each row since such a source is not listed in `/sources`.
 

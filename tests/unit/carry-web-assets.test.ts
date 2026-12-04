@@ -1,12 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { createServer, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   assetFileName,
   collectServedAssets,
+  main,
   nestedAssetUrls,
   parseCarryArgs,
   planCarry,
 } from "../../scripts/ci/carry-web-assets.js";
+import { PROBE_PAGES } from "../../tests/operations/deploy-transition-core.js";
 
 const ORIGIN = "https://idro.example.test";
 
@@ -158,5 +165,169 @@ describe("parseCarryArgs", () => {
     const command = parseCarryArgs(argv);
     expect(command.kind).toBe("error");
     expect(command.kind === "error" && command.message).toMatch(message);
+  });
+});
+
+type Route = (response: ServerResponse) => void;
+
+const served =
+  (contentType: string, body: string): Route =>
+  (response) => {
+    response.writeHead(200, { "content-type": contentType });
+    response.end(body);
+  };
+const redirectTo =
+  (location: string): Route =>
+  (response) => {
+    response.writeHead(302, { location });
+    response.end();
+  };
+
+/** A local origin answering `routes` by request URL, and a 404 page otherwise. */
+async function origin(routes: Record<string, Route>) {
+  const server = createServer((request, response) => {
+    const route = routes[request.url ?? ""];
+    if (route) return route(response);
+    response.writeHead(404, { "content-type": "text/html" });
+    response.end("<h1>Not found</h1>");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  servers.push(server);
+  return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+}
+
+const servers: ReturnType<typeof createServer>[] = [];
+const dirs: string[] = [];
+
+afterEach(async () => {
+  vi.restoreAllMocks();
+  for (const server of servers.splice(0)) {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+  for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+});
+
+const PAGE = '<script type="module" src="/_astro/entry.Aa1.js"></script>';
+const ENTRY = 'import"./chunk.Bb2.js";import"./own.Cc3.js";';
+const CHUNK = "export const chunk=1;";
+
+/** Every probe page answers `page`; `/_astro/*` routes come from `assets`. */
+function site(assets: Record<string, Route>, page: Route = served("text/html", PAGE)) {
+  return Object.fromEntries([
+    ...PROBE_PAGES.map((path) => [path, page] as const),
+    ...Object.entries(assets),
+  ]);
+}
+
+/** A built client directory whose `_astro/` holds `own.Cc3.js`. */
+async function clientDir() {
+  const dir = await mkdtemp(join(tmpdir(), "carry-web-assets-"));
+  dirs.push(dir);
+  await mkdir(join(dir, "_astro"));
+  await writeFile(join(dir, "_astro/own.Cc3.js"), "export const own=1;");
+  return dir;
+}
+
+/** Runs the step and answers its exit code, the files of `_astro/` and its warnings. */
+async function carry(from: string, dir: string) {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const code = await main(["--origin", from, "--client-dir", dir]);
+  const warnings = log.mock.calls
+    .map(([line]) => String(line))
+    .filter((line) => line.startsWith("::warning::"));
+  return { code, files: (await readdir(join(dir, "_astro"))).sort(), warnings };
+}
+
+describe("main", () => {
+  it("carries the scripts the served pages load and the chunks they import", async () => {
+    const dir = await clientDir();
+    const result = await carry(
+      await origin(
+        site({
+          "/_astro/entry.Aa1.js": served("text/javascript", ENTRY),
+          "/_astro/chunk.Bb2.js": served("application/javascript; charset=utf-8", CHUNK),
+        }),
+      ),
+      dir,
+    );
+    expect(result).toEqual({
+      code: 0,
+      files: ["chunk.Bb2.js", "entry.Aa1.js", "own.Cc3.js"],
+      warnings: [],
+    });
+    expect(await readFile(join(dir, "_astro/chunk.Bb2.js"), "utf8")).toBe(CHUNK);
+    expect(await readFile(join(dir, "_astro/own.Cc3.js"), "utf8")).toBe("export const own=1;");
+  });
+
+  it("never carries an HTML page served 200 under a script's name", async () => {
+    const dir = await clientDir();
+    const result = await carry(
+      await origin(
+        site({
+          "/_astro/entry.Aa1.js": served("text/javascript", ENTRY),
+          "/_astro/chunk.Bb2.js": served("text/html; charset=utf-8", "<h1>Oops</h1>"),
+        }),
+      ),
+      dir,
+    );
+    expect(result.code).toBe(0);
+    expect(result.files).toEqual(["entry.Aa1.js", "own.Cc3.js"]);
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/\/_astro\/chunk\.Bb2\.js served as "text\/html; charset=utf-8"/),
+    ]);
+  });
+
+  it("does not follow an asset's redirect, even to the same script on another origin", async () => {
+    const elsewhere = await origin({ "/_astro/chunk.Bb2.js": served("text/javascript", CHUNK) });
+    const dir = await clientDir();
+    const result = await carry(
+      await origin(
+        site({
+          "/_astro/entry.Aa1.js": served("text/javascript", ENTRY),
+          "/_astro/chunk.Bb2.js": redirectTo(`${elsewhere}/_astro/chunk.Bb2.js`),
+        }),
+      ),
+      dir,
+    );
+    expect(result.files).toEqual(["entry.Aa1.js", "own.Cc3.js"]);
+    expect(result.warnings).toEqual([expect.stringMatching(/chunk\.Bb2\.js answered 302/)]);
+  });
+
+  it("carries nothing when a page redirects to another origin", async () => {
+    const elsewhere = await origin(site({}));
+    const dir = await clientDir();
+    const result = await carry(
+      await origin(
+        site(
+          { "/_astro/entry.Aa1.js": served("text/javascript", ENTRY) },
+          redirectTo(`${elsewhere}/`),
+        ),
+      ),
+      dir,
+    );
+    expect(result.files).toEqual(["own.Cc3.js"]);
+    expect(result.warnings).toEqual([expect.stringMatching(/\/ answered 302: no asset carried/)]);
+  });
+
+  it("refuses a file that is neither a script nor a stylesheet", async () => {
+    const dir = await clientDir();
+    const result = await carry(
+      await origin(
+        site({
+          "/_astro/entry.Aa1.js": served(
+            "text/javascript",
+            'import"./chunk.Bb2.js";fetch("./data.Dd4.json");',
+          ),
+          "/_astro/chunk.Bb2.js": served("text/javascript", CHUNK),
+          "/_astro/data.Dd4.json": served("application/json", "{}"),
+        }),
+      ),
+      dir,
+    );
+    expect(result.files).toEqual(["chunk.Bb2.js", "entry.Aa1.js", "own.Cc3.js"]);
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/\/_astro\/data\.Dd4\.json is not a script or a stylesheet/),
+    ]);
   });
 });

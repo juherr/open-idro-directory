@@ -2,6 +2,7 @@ import { nonIdrrObservationImportSnapshotSchema } from "../../packages/registry-
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   buildNonIdrrObservationSnapshot,
+  MAX_CARRY_OVER_DAYS,
   parseNonIdrrObservationSnapshot,
   type NonIdrrObservationSnapshot,
 } from "../../src/application/non-idrr-observation-snapshot.js";
@@ -13,6 +14,10 @@ import { DXP_RETRIEVED_AT, loadDxpFixture } from "./support/ie-tii-dxp.js";
 const PREVIOUS_RUN_AT = "2026-11-27T10:00:00.000Z";
 const OLDER_RUN_AT = "2026-11-20T10:00:00.000Z";
 const GENERATED_AT = "2026-12-04T11:00:00.000Z";
+/** Exactly MAX_CARRY_OVER_DAYS before GENERATED_AT. */
+const LIMIT_AT = "2026-11-04T11:00:00.000Z";
+/** One millisecond older than LIMIT_AT. */
+const EXPIRED_AT = "2026-11-04T10:59:59.999Z";
 
 let dxp: SourceDefinition;
 let other: SourceDefinition;
@@ -188,6 +193,94 @@ describe("non-IDRR observation snapshot", () => {
       ),
     ).toBe(true);
     expect(second.sources[0]?.lastObservedAt).toBe(OLDER_RUN_AT);
+  });
+
+  it("expires carried observations after 30 days", () => {
+    expect(MAX_CARRY_OVER_DAYS).toBe(30);
+  });
+
+  // The cut is inclusive: an observation exactly 30 days old is still carried.
+  it("keeps a carried observation exactly 30 days old", () => {
+    const snapshot = buildNonIdrrObservationSnapshot({
+      observationSources: [dxp],
+      collection: collected([], { [dxp.id]: "HTTP 503" }),
+      previous: previousSnapshot(
+        dxpObservations.map((observation) => retarget(observation, dxp.id, LIMIT_AT)),
+      ),
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(snapshot.observations).toHaveLength(dxpObservations.length);
+    expect(snapshot.sources[0]?.lastObservedAt).toBe(LIMIT_AT);
+  });
+
+  it("drops the carried observations older than 30 days and keeps the others", () => {
+    const [expired, ...recent] = dxpObservations;
+    const previous = previousSnapshot([
+      retarget(expired!, dxp.id, EXPIRED_AT),
+      ...recent.map((observation) => retarget(observation, dxp.id, PREVIOUS_RUN_AT)),
+    ]);
+
+    const snapshot = buildNonIdrrObservationSnapshot({
+      observationSources: [dxp],
+      collection: collected([], { [dxp.id]: "HTTP 503" }),
+      previous,
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(snapshot.observations.map((observation) => observation.key)).toEqual(
+      recent.map((observation) => observation.key),
+    );
+    expect(snapshot.sources[0]).toMatchObject({ status: "stale", lastObservedAt: PREVIOUS_RUN_AT });
+  });
+
+  it("keeps a stale source listed with its previous lastObservedAt once every observation expired", () => {
+    const previous = {
+      ...previousSnapshot(
+        dxpObservations.map((observation) => retarget(observation, dxp.id, EXPIRED_AT)),
+      ),
+      sources: [
+        {
+          sourceId: dxp.id,
+          name: dxp.name,
+          authorityLevel: "SECONDARY" as const,
+          observationType: "INFRASTRUCTURE_OBSERVATION" as const,
+          licence: null,
+          licenceUrl: null,
+          attributionNotice: null,
+          status: "stale" as const,
+          lastObservedAt: EXPIRED_AT,
+        },
+      ],
+    };
+
+    const snapshot = buildNonIdrrObservationSnapshot({
+      observationSources: [dxp],
+      collection: collected([], { [dxp.id]: "HTTP 503" }),
+      previous,
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(snapshot.observations).toEqual([]);
+    expect(snapshot.sources).toEqual([
+      expect.objectContaining({ sourceId: dxp.id, status: "stale", lastObservedAt: EXPIRED_AT }),
+    ]);
+  });
+
+  it("never filters a fresh source's observations by age", () => {
+    const old = dxpObservations.map((observation) => retarget(observation, dxp.id, EXPIRED_AT));
+
+    const snapshot = buildNonIdrrObservationSnapshot({
+      observationSources: [dxp],
+      collection: collected(old),
+      previous: null,
+      generatedAt: GENERATED_AT,
+    });
+
+    expect(snapshot.observations).toEqual(
+      old.map((observation) => ({ ...observation, carriedOver: false })),
+    );
+    expect(snapshot.sources[0]).toMatchObject({ status: "current", lastObservedAt: EXPIRED_AT });
   });
 
   it("replaces a fresh source's previous observations", () => {

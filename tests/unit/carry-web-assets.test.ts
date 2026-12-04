@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  type CarryLimits,
   assetFileName,
   collectServedAssets,
   main,
@@ -137,6 +138,22 @@ describe("collectServedAssets", () => {
     expect(result.assets).toHaveLength(2);
     expect(result.truncated).toBe(true);
   });
+
+  it("stops once its signal has aborted, without loading anything more", async () => {
+    const loaded: string[] = [];
+    const result = await collectServedAssets(
+      [EXPLORE_HTML],
+      ORIGIN,
+      async (path) => {
+        loaded.push(path);
+        return load(path);
+      },
+      undefined,
+      AbortSignal.abort(),
+    );
+    expect(loaded).toEqual([]);
+    expect(result).toEqual({ assets: [], missing: [], truncated: true });
+  });
 });
 
 describe("parseCarryArgs", () => {
@@ -230,9 +247,9 @@ async function clientDir() {
 }
 
 /** Runs the step and answers its exit code, the files of `_astro/` and its warnings. */
-async function carry(from: string, dir: string) {
+async function carry(from: string, dir: string, limits?: CarryLimits) {
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
-  const code = await main(["--origin", from, "--client-dir", dir]);
+  const code = await main(["--origin", from, "--client-dir", dir], limits);
   const warnings = log.mock.calls
     .map(([line]) => String(line))
     .filter((line) => line.startsWith("::warning::"));
@@ -329,5 +346,42 @@ describe("main", () => {
     expect(result.warnings).toEqual([
       expect.stringMatching(/\/_astro\/data\.Dd4\.json is not a script or a stylesheet/),
     ]);
+  });
+
+  // A request that never answers: only a timeout ends it.
+  const silent: Route = () => {};
+
+  it("gives up on an asset that does not answer within the request timeout", async () => {
+    const dir = await clientDir();
+    const started = Date.now();
+    const result = await carry(
+      await origin(
+        site({
+          "/_astro/entry.Aa1.js": served("text/javascript", ENTRY),
+          "/_astro/chunk.Bb2.js": silent,
+        }),
+      ),
+      dir,
+      { requestMs: 200, budgetMs: 60_000 },
+    );
+    expect(Date.now() - started).toBeLessThan(3_000);
+    expect(result.code).toBe(0);
+    expect(result.files).toEqual(["entry.Aa1.js", "own.Cc3.js"]);
+    expect(result.warnings).toEqual([
+      expect.stringMatching(/chunk\.Bb2\.js failed .*: not carried/),
+    ]);
+  });
+
+  it("carries nothing once the time budget is spent, whatever the request timeout", async () => {
+    const dir = await clientDir();
+    const started = Date.now();
+    const result = await carry(await origin(site({}, silent)), dir, {
+      requestMs: 60_000,
+      budgetMs: 300,
+    });
+    expect(Date.now() - started).toBeLessThan(3_000);
+    expect(result.code).toBe(0);
+    expect(result.files).toEqual(["own.Cc3.js"]);
+    expect(result.warnings).toEqual([expect.stringMatching(/\/ failed .*: no asset carried/)]);
   });
 });

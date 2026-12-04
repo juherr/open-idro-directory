@@ -99,22 +99,28 @@ among the groups accepted by `GET
 /accounts/<account>/workers/scripts/<script>/deployments` and `GET
 .../versions/<version_id>`, which these two Wrangler commands read.
 
-**Deploys add routes and never remove them.** Wrangler 4.169 first tries to
-replace the script's whole route set with one call,
-`PUT /accounts/<account>/workers/scripts/<script>/routes`. The token is scoped
-to `juherr.dev`, not to All zones, so Wrangler falls back to adding each route
-through `POST /zones/<zone>/workers/routes` and **never deletes a route**
-(`wrangler-dist/cli.js`, `publishRoutes` and `publishRoutesFallback`). It also
-skips the route call entirely when the configuration has no zone route.
-Removing a route from a `wrangler.jsonc` therefore never detaches it; every
-removal is an explicit deletion, in the dashboard or through
-`GET`/`DELETE /zones/<zone_id>/workers/routes` (`docs/operations.md`,
-"Deleting a route"). After deploying #144, delete the API's four
+**Deploys replace the Worker's routes.** Wrangler (4.125 to 4.169) publishes
+the zone routes of a `wrangler.jsonc` in one call carrying the whole list,
+`PUT /accounts/<account>/workers/scripts/<script>/routes`, which its source
+comments as "PUT will delete previous routes on this script" (`publishRoutes`
+in `cloudflare/workers-sdk`). The cutover deploy (Deploy Web run 46598049118)
+took this path with the token above, and all nine route ids of
+`idro.juherr.dev` changed (#180): never keep a route id across a deploy.
+Whether a request can miss a route while Cloudflare applies the `PUT` is not
+visible from Wrangler. Wrangler adds routes one by one through
+`POST /zones/<zone>/workers/routes`, never deleting any
+(`publishRoutesFallback`), only when Cloudflare refuses the `PUT` with an
+authentication error, which it logs ("does not have 'All Zones'
+permissions"); it makes no route call when the configuration has no zone
+route. So removing a route from a `wrangler.jsonc` detaches it at the next
+deploy, except in those two cases (`docs/operations.md`, "A deploy replaces
+the Worker's routes"). After deploying #144, check that the API's four
 legacy-script routes (`/shared.js`, `/explorer.js`, `/explorer-core.js`,
-`/explorer-copy.js`) that way: `apps/api/wrangler.jsonc` no longer declares
-them. Never delete the website's `idro.juherr.dev/*`: the API's Custom Domain
-would then answer every page with a JSON 404 (`docs/operations.md`,
-"Rollback").
+`/explorer-copy.js`) are gone, and delete any left
+(`GET`/`DELETE /zones/<zone_id>/workers/routes`, `docs/operations.md`,
+"Deleting a route"). Never delete the website's `idro.juherr.dev/*`, nor
+remove it from `apps/web/wrangler.jsonc`: the API's Custom Domain would then
+answer every page with a JSON 404 (`docs/operations.md`, "Rollback").
 
 ## Routing
 

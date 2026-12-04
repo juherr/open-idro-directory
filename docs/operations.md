@@ -254,19 +254,38 @@ after (`bun run ops:deploy-transition -- --base-url <origin> --record <file>`,
 then `--verify <file>`; see its usage): a page loaded before a deploy must
 keep working after it, outside the version-skew window below.
 
-### Routes are added, never removed
+### A deploy replaces the Worker's routes
 
-The deploy token holds Zone, Workers Routes: Edit on the zone `juherr.dev`
-only, not on All zones. Wrangler 4.169 first tries to replace the Worker's
-whole route set (`PUT /accounts/<account>/workers/scripts/<script>/routes`);
-with this token it falls back to adding each route through
-`POST /zones/<zone>/workers/routes` and never deletes one
-(`publishRoutesFallback`, `wrangler-dist/cli.js:60370-60421`). It also skips
-the route call when the configuration has no zone route (`triggersDeploy`,
-`cli.js:60899`). So a deploy adds routes and never removes any: removing a
-route from a `wrangler.jsonc` detaches nothing. A route goes only through an
-explicit deletion, in the dashboard (Workers & Pages > the Worker > Settings >
-Domains & Routes) or through the API (see "Deleting a route" below).
+`wrangler deploy` (4.125 to 4.169, same route code) publishes the zone routes
+of a `wrangler.jsonc` in one call that carries the whole list,
+`PUT /accounts/<account>/workers/scripts/<script>/routes`, with Wrangler's
+own comment "PUT will delete previous routes on this script"
+(`publishRoutes`, `packages/deploy-helpers/src/triggers/publish-routes.ts` in
+`cloudflare/workers-sdk`). Wrangler sends no per-route `DELETE`. The deploy
+of the cutover (Deploy Web run 46598049118, Wrangler 4.169.0) took this path
+with the zone-scoped token: its log does not carry the fallback message
+below.
+
+- **A route removed from a `wrangler.jsonc` is detached by the next deploy**
+  of that Worker, per that comment; the replacement itself happens in
+  Cloudflare. Two exceptions: a configuration with no zone route left makes
+  no route call, so the attached routes stay (`triggersDeploy`,
+  `routesOnly.length > 0`); and when Cloudflare refuses the `PUT` with an
+  authentication error (code 10000), Wrangler logs "The current
+  authentication token does not have 'All Zones' permissions", then only adds
+  the missing patterns one by one (`POST /zones/<zone>/workers/routes`),
+  leaving every other route attached (`publishRoutesFallback`).
+- **Route ids change on deploy.** During that cutover deploy, all nine route
+  ids of `idro.juherr.dev` changed (#180), including those of patterns that
+  were already attached. Wrangler's source does not show whether Cloudflare
+  deletes and recreates the routes behind the `PUT`, nor whether a request
+  can miss a route in between: that happens server-side. Never keep a route
+  id across a deploy; look it up by pattern when you need it ("Deleting a
+  route" below).
+
+To detach a route without a deploy, delete it in the dashboard (Workers &
+Pages > the Worker > Settings > Domains & Routes) or through the API
+("Deleting a route" below).
 
 ### Checks after the cutover
 
@@ -342,13 +361,14 @@ page request falls through to the API's Custom Domain, which answers
 commit or a newer one; an older commit is skipped with a `Skipped:` notice
 and the run still passes, and the guard refuses to deploy when it cannot read
 or verify the deployed commit ("When the deploy guard refuses or fails"
-below). The deploy adds every route of `apps/web/wrangler.jsonc` that is
-missing. Then check
+below). The deploy sets the website's routes to those of
+`apps/web/wrangler.jsonc` ("A deploy replaces the Worker's routes"), which
+attaches `idro.juherr.dev/*` again. Then check
 `bun tests/operations/site-smoke.ts --base-url https://idro.juherr.dev --expect=astro`.
 
 ### Deleting a route
 
-A route goes only through an explicit deletion. In the dashboard: Workers &
+To detach a route without a deploy, delete it. In the dashboard: Workers &
 Pages > the Worker > Settings > Domains & Routes. Through the API instead,
 with a token holding Zone, Workers Routes: Edit on `juherr.dev` (and Zone:
 Read to look the zone up):
@@ -364,16 +384,19 @@ curl -s -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
 ```
 
 Check that the route listed belongs to the expected Worker (`script`) before
-deleting it.
+deleting it. The lookup reads the route id at deletion time, from the pattern,
+so the id churn of a deploy ("A deploy replaces the Worker's routes") does
+not affect it; only an id copied before a deploy may no longer exist.
 
 **After deploying #144.** The API Worker no longer declares the four routes
 that kept the legacy scripts on it after the cutover:
 `idro.juherr.dev/shared.js`, `/explorer.js`, `/explorer-core.js` and
-`/explorer-copy.js`. The deploy leaves them attached (see "Routes are added,
-never removed"), so delete them on `open-idro-directory-api` as above. Until
-then they still reach the API, which answers them with a JSON 404
-`ROUTE_NOT_FOUND`. Deploying an API build older than #144 attaches them
-again.
+`/explorer-copy.js`. The API deploy's `PUT` should detach them ("A deploy
+replaces the Worker's routes"); list the zone's routes as above and delete any
+of them still on `open-idro-directory-api`, for instance after a deploy that
+fell back to adding routes. While attached they still reach the API, which
+answers them with a JSON 404 `ROUTE_NOT_FOUND`. Deploying an API build older
+than #144 attaches them again.
 
 The repository checks the routes of both `wrangler.jsonc` files, not the
 routes attached in Cloudflare, so check those after the deletion:
@@ -434,7 +457,9 @@ gh workflow run deploy-web.yml --ref <branch or tag> -f allow_older=true   # or 
 The run uses the workflow file of that ref, so the ref must already declare
 the `allow_older` input. For the API, an older commit also re-runs its D1
 migrations and imports its dataset unless the active release already holds it
-("Skipped D1 imports" below). A rollback in the Cloudflare dashboard or
+("Skipped D1 imports" below). Either way, the deploy sets the Worker's routes
+to those of that commit's `wrangler.jsonc` ("A deploy replaces the Worker's
+routes"). A rollback in the Cloudflare dashboard or
 a manual `wrangler deploy` needs no flag, but the next run then compares
 against what Cloudflare serves.
 

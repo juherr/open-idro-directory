@@ -18,6 +18,7 @@
 
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 
 import { PROBE_PAGES, extractAssetUrls } from "../../tests/operations/deploy-transition-core.js";
 
@@ -143,28 +144,22 @@ const USAGE =
   "usage: bun scripts/ci/carry-web-assets.ts --origin <production origin> --client-dir <dist/client> [--dry-run]";
 
 export function parseCarryArgs(argv: readonly string[]): CarryCommand {
-  const values = new Map<string, string>();
-  let dryRun = false;
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index] ?? "";
-    if (argument === "--dry-run") {
-      dryRun = true;
-      continue;
-    }
-    const match = /^--(origin|client-dir)(?:=(.*))?$/.exec(argument);
-    if (!match) return { kind: "error", message: `unknown argument ${argument}` };
-    let value = match[2];
-    if (value === undefined) {
-      index += 1;
-      value = argv[index];
-    }
-    if (value === undefined || value === "" || value.startsWith("--")) {
-      return { kind: "error", message: `--${match[1]} needs a value` };
-    }
-    values.set(match[1] ?? "", value);
+  let values: { origin?: string; "client-dir"?: string; "dry-run"?: boolean };
+  try {
+    ({ values } = parseArgs({
+      args: [...argv],
+      options: {
+        origin: { type: "string" },
+        "client-dir": { type: "string" },
+        "dry-run": { type: "boolean" },
+      },
+      strict: true,
+    }));
+  } catch (error) {
+    return { kind: "error", message: describeError(error) };
   }
-  const rawOrigin = values.get("origin");
-  if (rawOrigin === undefined) return { kind: "error", message: "--origin is required" };
+  const rawOrigin = values.origin;
+  if (!rawOrigin) return { kind: "error", message: "--origin is required" };
   let origin: string;
   try {
     origin = new URL(rawOrigin).origin;
@@ -172,9 +167,9 @@ export function parseCarryArgs(argv: readonly string[]): CarryCommand {
     return { kind: "error", message: `--origin ${rawOrigin} is not a URL` };
   }
   if (origin === "null") return { kind: "error", message: `--origin ${rawOrigin} is not a URL` };
-  const clientDir = values.get("client-dir");
-  if (clientDir === undefined) return { kind: "error", message: "--client-dir is required" };
-  return { kind: "run", origin, clientDir, dryRun };
+  const clientDir = values["client-dir"];
+  if (!clientDir) return { kind: "error", message: "--client-dir is required" };
+  return { kind: "run", origin, clientDir, dryRun: values["dry-run"] ?? false };
 }
 
 function warn(message: string) {

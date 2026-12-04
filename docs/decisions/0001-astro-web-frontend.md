@@ -139,7 +139,10 @@ must-revalidate"`, the Workers static assets default the prerendered `/` and
   other argument, old HTML showing an old dataset, no longer holds since every
   HTML response is revalidated (`max-age=0`). Production unreachable or a page
   that does not answer `200` carries nothing, with a workflow warning: a first
-  deploy or an outage never blocks a deploy.
+  deploy or an outage never blocks a deploy, and a slow one delays it by two
+  minutes at most. Production is a store the step does not trust: it carries
+  only scripts and stylesheets served with their own media type, without
+  following redirects.
 - Legacy-script window: a legacy country page may be reused for up to 25 h
   after the cutover (`max-age=3600, stale-while-revalidate=86400`) and loads
   `/shared.js`, `/explorer.js`, `/explorer-core.js` and `/explorer-copy.js`,

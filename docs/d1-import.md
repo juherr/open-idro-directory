@@ -11,11 +11,40 @@ Generated files:
 - `party-roles.ndjson`
 - `observations.ndjson`
 - `conflicts.ndjson`
+- `non-idrr-observations.ndjson`
 - `manifest.json`
 - `checksums.sha256`
 - `import.sql`
 
 The bundle reads `data/registry.json`, `data/sources.json`, `data/stats.json`, and non-IDRR reports. Every registry record becomes an observation. An assignment by the register of the identifier's country carries its source's authority level and observation type; a listing of another country's identifier is `SECONDARY` and `OFFICIAL_DIRECTORY_ENTRY`. Parties and role projections are computed during import generation, not at request time: `highest_authority_level` is the strongest level among a party's or role's observations, and the preferred name comes from an assignment before any listing.
+
+## Non-IDRR observations (migration 0009)
+
+`apps/api/migrations/0009_non_idrr_observations.sql` adds the
+`non_idrr_observations` table. The bundle fills it from
+`data/reports/non-idrr-observations.json`, the snapshot `directory:non-idrr`
+writes, one row per observation keyed by its observation key; when the file
+is absent the table is emptied and nothing else changes. A present file is
+validated first against `nonIdrrObservationImportSnapshotSchema`
+(`packages/registry-model`): invalid JSON or a malformed snapshot (a missing
+`carriedOver` or `generatedAt`, a field of the wrong type) fails the bundle build, listing the
+offending paths, since the import replaces the whole table. These rows are kept
+apart from the registry: they feed no party, role, observation, conflict,
+release statistic or dataset checksum, and the absence of an observation never
+implies a deregistration.
+
+- `party_key` is `CC:PID` like `parties.key`, `NULL` when the observation has
+  no country code. There is no foreign key to `parties` or `sources`: an
+  observation may name an identifier the registry does not hold.
+- `source_name`, `licence`, `licence_url` and `attribution_notice` come from
+  the snapshot's `sources` entry of the observation's source, since an
+  observation source has no row in `sources`. An observation whose source has
+  no entry fails the bundle build.
+- `carried_over` is `1` when the source could not be read in the run and the
+  observation was taken from the previous snapshot; `last_observed_at` is its
+  `source.retrievedAt`, the date of the run that last read it.
+- `idx_non_idrr_observations_party (dataset_release_id, party_key, key)`
+  serves a keyset listing per party.
 
 ## Migration 0006
 

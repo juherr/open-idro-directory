@@ -593,7 +593,14 @@ on disk is left as it is, and the command's summary line says why.
 
 ### Publication
 
-Observations and the reports built from them stay in `data/reports/`. They
-are not imported into D1 and not served by the API: the import keeps only the
-conflicts raised by a source listed in `sources.json`. Exposing them is
+The reports built from the observations stay in `data/reports/`. The
+observations themselves reach D1: the import reads the snapshot
+`non-idrr-observations.json` into its own table, `non_idrr_observations`
+(see `docs/d1-import.md`), with the licence and attribution of each
+observation's source. They are complementary evidence and are never merged
+into the registry: they create no party, role, observation or conflict, count
+in no release statistic and leave the dataset checksum unchanged. The absence
+of an observation never implies a deregistration. The import still keeps only
+the conflicts raised by a source listed in `sources.json`. Serving the
+observations through the API is the second half of
 [#184](https://github.com/juherr/open-idro-directory/issues/184).

@@ -56,3 +56,7 @@ export {
   type SourceDescriptor,
 } from "../../../src/domain/source-definition.js";
 export type { ReleaseStats } from "./release-stats.js";
+export {
+  nonIdrrObservationImportSnapshotSchema,
+  type NonIdrrObservationImportSnapshot,
+} from "./non-idrr-observation-snapshot.js";

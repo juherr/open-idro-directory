@@ -61,7 +61,7 @@ the same `rows_read` as production):
 | ------------------------------------------------- | ------------------------------------------------------: |
 | party detail (`/api/v1/parties/{cc}/{id}`)        |                                                about 10 |
 | explorer page (list of 25 and one detail per row) | about 800; up to 6.4k for a search that matches nothing |
-| country page (`/api/v1/countries/fr`)             |                   4.5k (`de`, the largest country: 16k) |
+| country page (`/api/v1/countries/fr`)             |      43 (4.5k, and 16k for `de`, without country stats) |
 | landing statistics (`/api/v1/stats`)              |                   2 (60.5k for a release without stats) |
 
 The landing and the explorer call `/api/v1/stats` for every new visitor. Its
@@ -72,10 +72,34 @@ tier to about 80 visitors a day. The import computes these statistics once
 from the active release it already reads: 2 rows a call, with the same body,
 headers and ETag. The landing then costs no more than `/api/v1`: the D1 quota
 would cover 2.5 million calls a day, so the 100,000 Worker requests a day of
-Workers Free bind first, and the country pages and the explorer pages set what
-remains of the D1 budget (about 1,100 country pages or 6,000 explorer pages a
-day). The column writes no
+Workers Free bind first, and the explorer pages set what remains of the D1
+budget (about 6,000 explorer pages a day). The column writes no
 extra row on import (3 rows for the release insert, with or without it).
+
+The country summary aggregated the country's parties, roles and observations
+on every call, 4.5k rows for `fr` and 16k for `de`, which held the D1 budget
+to about 1,100 country pages a day. The import now computes them per country
+too (`computeCountryStats` in `packages/registry-import/src/stats.ts`) and
+writes one `country_stats` row per country a party, an observation or a
+conflict names (migration 0011, 21 rows for the published dataset), then sets
+`dataset_releases.has_country_stats` to 1. When the active release carries
+that marker, the endpoint reads the country's row by its key, and a country
+without a row (one only a source jurisdiction names) has zero statistics; the
+sources list is still read on each call. Rows read on a local D1 loaded with
+`data/` on 2026-12-04, measured through the app with miniflare's `rows_read`,
+the marker set back to 0 for the "without" column:
+
+| Request                | Without country stats | With country stats |
+| ---------------------- | --------------------: | -----------------: |
+| `/api/v1/countries/fr` |                 4,491 |                 43 |
+| `/api/v1/countries/de` |                16,110 |                 43 |
+
+The marker decides, never a missing row: a release imported before migration
+0011 (a local database loaded earlier, or a rollback whose import leaves the
+marker at 0) falls back to the four aggregations. The response is the same
+either way: `apps/api/tests/country-stats.test.ts` requests every country of
+the browser fixture and of `data/`, and an unknown one, through both paths
+and compares status, headers and body.
 
 A release imported before migration 0008 has no stored copy, and the endpoint
 falls back to the aggregations. In production the Deploy API job applies the
@@ -88,8 +112,8 @@ same body on the browser fixture and on `data/`; `query-plans.test.ts` fails
 when the stored path reads any release table.
 
 Some reads stay release-wide because no index narrows them: the `q` text
-search (`LIKE '%x%'`, bounded by its `LIMIT` only when enough rows match), and
-the country conflict count (`party_key LIKE ?`, no conflicts are published
-yet). Before adding a query to a request path, check its plan, and add it to
+search (`LIKE '%x%'`, bounded by its `LIMIT` only when enough rows match), and,
+for a release without country stats only, the country conflict count
+(`party_key LIKE ?`, no conflicts are published yet). Before adding a query to a request path, check its plan, and add it to
 `query-plans.test.ts`. A new index costs one written row per table row on every
 import, so drop the ones it makes redundant.

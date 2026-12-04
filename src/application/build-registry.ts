@@ -15,7 +15,7 @@ import {
 } from "../domain/identifier-provenance.js";
 import { withPublishedObservations } from "../domain/registry-observation.js";
 import type { SourceBuildResult } from "../domain/source-result.js";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
 import { rawSnapshotDir, readCurrentSnapshot } from "../infrastructure/filesystem/raw-snapshot.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import {
@@ -51,7 +51,11 @@ export interface BuildOptions {
   createConnector?: ConnectorFactory;
 }
 
-export async function buildRegistry(sources: SourceDefinition[], options: BuildOptions = {}) {
+export async function buildRegistry(allSources: SourceDefinition[], options: BuildOptions = {}) {
+  // Observation sources (the TII DXP, say) are evidence for the non-IDRR
+  // reports, never registry input: they are neither built, carried, nor
+  // listed in sources.json, and they classify nothing.
+  const sources = allSources.filter(isRegistrySource);
   const generatedAt = options.generatedAt ?? new Date().toISOString();
   const dataDir = options.dataDir ?? fromRoot("data");
   const outputDir = options.outputDir ?? dataDir;

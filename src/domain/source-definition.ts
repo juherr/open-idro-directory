@@ -197,3 +197,19 @@ export function sourceJurisdictions(source: SourceJurisdictionScope): string[] {
 export function isAuthoritative(source: SourceDefinition): boolean {
   return source.authority.level === "AUTHORITATIVE";
 }
+
+/**
+ * Whether the source publishes register entries, and so feeds the registry
+ * build. Any other source (infrastructure, network or community
+ * observations) is complementary evidence, read by the non-IDRR reports only,
+ * even when its authority is the one appointed for the country.
+ */
+export function isRegistrySource(source: Pick<SourceDefinition, "registry">): boolean {
+  const type = source.registry.observationType;
+  return type === "OFFICIAL_ASSIGNMENT" || type === "OFFICIAL_DIRECTORY_ENTRY";
+}
+
+/** Whether the source is a register its authority is appointed to keep. */
+export function isIssuingRegister(source: SourceDefinition): boolean {
+  return isAuthoritative(source) && isRegistrySource(source);
+}

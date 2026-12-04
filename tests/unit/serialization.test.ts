@@ -74,6 +74,32 @@ describe("deterministic generation", () => {
     }
   });
 
+  it("leaves observation sources out of the refreshed source metadata", async () => {
+    const outputDir = await mkdtemp(join(tmpdir(), "open-idro-source-metadata-"));
+    const [source] = await loadSourceDefinitions();
+    if (!source) throw new Error("Expected at least one source definition.");
+    // Listed, it would be a second `official: true` source for the country
+    // with 0 records, read by the D1 import, the API and the country pages.
+    const observed = {
+      ...source,
+      id: `${source.id}-observed`,
+      registry: { ...source.registry, observationType: "INFRASTRUCTURE_OBSERVATION" as const },
+    };
+    try {
+      await writeFile(join(outputDir, "sources.json"), "[]\n");
+
+      const summaries = await refreshSourceMetadata([source, observed], outputDir);
+
+      expect(summaries.map((summary) => summary.id)).toEqual([source.id]);
+      const written = JSON.parse(await readFile(join(outputDir, "sources.json"), "utf8")) as {
+        id: string;
+      }[];
+      expect(written.map((summary) => summary.id)).toEqual([source.id]);
+    } finally {
+      await rm(outputDir, { recursive: true, force: true });
+    }
+  });
+
   it("serializes structured Finnish reuse metadata", async () => {
     const outputDir = await mkdtemp(join(tmpdir(), "open-idro-finnish-metadata-"));
     const source = (await loadSourceDefinitions()).find(

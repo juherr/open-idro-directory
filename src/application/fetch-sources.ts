@@ -1,6 +1,6 @@
 import { createConnector as createRegistryConnector } from "../connectors/index.js";
 import type { ConnectorFactory, FetchResult } from "../connectors/connector.js";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
 import {
   preserveRawSnapshot,
   rawSnapshotDir,
@@ -28,8 +28,12 @@ export function isFetchFailure(outcome: SourceFetchOutcome): outcome is SourceFe
 
 export async function fetchSources(sources: SourceDefinition[], options: FetchSourcesOptions = {}) {
   const retrievedAt = new Date().toISOString();
+  // Observation sources are fetched by the non-IDRR reports, not as registers.
   const selected = sources.filter(
-    (source) => source.publication.enabled && (!options.sourceId || source.id === options.sourceId),
+    (source) =>
+      isRegistrySource(source) &&
+      source.publication.enabled &&
+      (!options.sourceId || source.id === options.sourceId),
   );
   const rawDir = rawSnapshotDir(options.dataDir);
   const createConnector = options.createConnector ?? createRegistryConnector;

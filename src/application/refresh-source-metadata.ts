@@ -1,5 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
-import type { SourceDefinition } from "../domain/source-definition.js";
+import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { toSourceMetadata } from "../infrastructure/serialization/serializers.js";
 
@@ -15,7 +15,8 @@ export async function refreshSourceMetadata(
   const path = `${outputDir}/sources.json`;
   const existing = JSON.parse(await readFile(path, "utf8")) as ExistingSourceSummary[];
   const healthById = new Map(existing.map((source) => [source.id, source.health]));
-  const summaries = sources.map((source) => ({
+  // Same list as the build writes: observation sources are not registers.
+  const summaries = sources.filter(isRegistrySource).map((source) => ({
     ...toSourceMetadata(source),
     health: healthById.get(source.id) ?? {
       stale: !source.publication.enabled,

@@ -13,7 +13,7 @@ import type {
   RegistryStatus,
 } from "../domain/registry-record.js";
 import {
-  isAuthoritative,
+  isIssuingRegister,
   sourceJurisdictions,
   type SourceDefinition,
 } from "../domain/source-definition.js";
@@ -204,7 +204,7 @@ export function buildDiscrepancyReport(input: DiscrepancyReportInput): Discrepan
     let sources = coveringByCountry.get(country);
     if (!sources) {
       sources = input.sources.filter(
-        (source) => isAuthoritative(source) && sourceJurisdictions(source).includes(country),
+        (source) => isIssuingRegister(source) && sourceJurisdictions(source).includes(country),
       );
       coveringByCountry.set(country, sources);
     }
@@ -393,9 +393,9 @@ export function buildDiscrepancyReport(input: DiscrepancyReportInput): Discrepan
     for (const country of [...new Set(sourceJurisdictions(source))].sort(compare)) {
       drafts.push({
         category: `SOURCE_${state}`,
-        severity: isAuthoritative(source) ? "medium" : "low",
+        severity: isIssuingRegister(source) ? "medium" : "low",
         countryCode: country,
-        issuingRegistryId: isAuthoritative(source) ? source.id : null,
+        issuingRegistryId: isIssuingRegister(source) ? source.id : null,
         observedRegistryId: source.id,
         identifier: null,
         issuingConfirmation: null,
@@ -414,7 +414,7 @@ export function buildDiscrepancyReport(input: DiscrepancyReportInput): Discrepan
     const countryCode = country ?? (jurisdictions.length === 1 ? (jurisdictions[0] ?? null) : null);
     const issuing =
       source &&
-      isAuthoritative(source) &&
+      isIssuingRegister(source) &&
       (countryCode === null || jurisdictions.includes(countryCode));
     return {
       countryCode,

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { authorityDefinitionSchema } from "../../src/domain/authority-definition.js";
+import { observationTypeSchema } from "../../src/domain/identifier-observation.js";
 import {
   isAuthoritative,
+  isRegistrySource,
   resolveSourceDefinitions,
   sourceDescriptorSchema,
   sourceJurisdictions,
@@ -256,6 +258,27 @@ describe("resolveSourceDefinitions", () => {
     const [resolved] = resolveSourceDefinitions([descriptor], authorities);
     expect(resolved?.authority.id).toBe("es-miteco-inline");
     expect(isAuthoritative(resolved!)).toBe(true);
+  });
+});
+
+describe("isRegistrySource", () => {
+  it.each(observationTypeSchema.options)("classifies %s", (observationType) => {
+    const [source] = resolveSourceDefinitions(
+      [
+        sourceDescriptorSchema.parse({
+          ...baseDescriptor,
+          reuse: unspecifiedReuse,
+          registry: { ...baseDescriptor.registry, observationType },
+        }),
+      ],
+      [authorityDefinitionSchema.parse(ripreeAuthority)],
+    );
+
+    // Only an assignment or a directory entry published by the register itself
+    // feeds the registry; every other observation is complementary evidence.
+    expect(isRegistrySource(source!)).toBe(
+      observationType === "OFFICIAL_ASSIGNMENT" || observationType === "OFFICIAL_DIRECTORY_ENTRY",
+    );
   });
 });
 

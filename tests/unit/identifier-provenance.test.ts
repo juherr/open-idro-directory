@@ -255,6 +255,28 @@ describe("issuing-register classification", () => {
     expect(issuingProvenanceSchema.parse(expected)).toEqual(expected);
   });
 
+  it("never counts an observation source as an issuing register", () => {
+    // Same authority as the register, but it observes infrastructure: it can
+    // neither confirm an identifier nor, being absent from the build health,
+    // turn the register's answer into SOURCE_UNAVAILABLE.
+    const observed: SourceDefinition = {
+      ...dkFstyr,
+      id: "dk-observed",
+      registry: { ...dkFstyr.registry, observationType: "INFRASTRUCTURE_OBSERVATION" },
+    };
+    const classification = classifyIdentifierProvenance(
+      [record("dk-observed", "DK", "OBS")],
+      [dkFstyr, observed],
+      { "dk-fstyr": "CURRENT" },
+    );
+
+    expect(classification.get("DK:OBS:CPO")).toEqual({
+      country: "DK",
+      confirmation: "NOT_FOUND",
+      confirmedBy: [],
+    });
+  });
+
   it("counts disabled sources when looking for an issuing register", () => {
     const classification = classifyIdentifierProvenance(
       [record("cy-like", "CY", "ABC")],

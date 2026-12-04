@@ -40,6 +40,26 @@ describe("fetchSources", () => {
       await rm(dataDir, { recursive: true, force: true });
     }
   });
+
+  it("does not fetch an observation source as a registry", async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), "open-idro-fetch-"));
+    try {
+      const register = await loadSourceDefinition("ie-tii");
+      const observed = {
+        ...register,
+        id: "ie-tii-dxp",
+        registry: { ...register.registry, observationType: "INFRASTRUCTURE_OBSERVATION" as const },
+      };
+      const outcomes = await fetchSources([register, observed], {
+        dataDir,
+        createConnector: (source) => stubConnector(source.id, '{"records":[]}'),
+      });
+
+      expect(outcomes.map((outcome) => outcome.sourceId)).toEqual(["ie-tii"]);
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
 });
 
 function stubConnector(sourceId: string, body: string): RegistryConnector {

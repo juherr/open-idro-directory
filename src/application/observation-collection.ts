@@ -1,5 +1,5 @@
 import type { IdentifierObservation } from "../domain/identifier-observation.js";
-import { isRegistrySource, type SourceDefinition } from "../domain/source-definition.js";
+import type { SourceDefinition } from "../domain/source-definition.js";
 import { validateObservations } from "../validation/observation-validator.js";
 
 /** What one observation source yielded when it could be read. */
@@ -59,7 +59,7 @@ export async function collectObservations(
   const failures: Record<string, string> = {};
   const rowIssues: Record<string, string[]> = {};
   for (const source of sources) {
-    if (isRegistrySource(source) || !source.publication.enabled) continue;
+    if (!source.publication.enabled) continue;
     const load = loaderFor(source);
     if (!load) continue;
     try {

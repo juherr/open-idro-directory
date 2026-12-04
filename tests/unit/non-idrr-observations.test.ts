@@ -236,19 +236,18 @@ describe("observation collection", () => {
         }),
     ],
   ])("reports a source stale after %s and keeps the others", async (_name, failing) => {
-    const sources = [
-      sampleSource(),
-      observationSource("public-ocpi"),
-      observationSource("ie-tii-dxp"),
-    ];
+    const observationSources = [observationSource("public-ocpi"), observationSource("ie-tii-dxp")];
     const loaders: Record<string, ObservationLoader> = {
       "public-ocpi": async () => ({ observations: [healthy], issues: [] }),
       "ie-tii-dxp": failing,
     };
 
-    const collection = await collectObservations(sources, (source) => loaders[source.id]);
+    const collection = await collectObservations(
+      observationSources,
+      (source) => loaders[source.id],
+    );
     const reports = await createNonIdrrReportPayloads(
-      sources,
+      [sampleSource(), ...observationSources],
       collection,
       "2026-06-15T00:00:00.000Z",
       [sampleOfficialRecord()],
@@ -288,13 +287,13 @@ describe("observation collection", () => {
     expect(collection.failures).toEqual({ "ie-tii-dxp": "HTTP 429 while fetching dxp" });
   });
 
-  it("only loads enabled observation sources", async () => {
+  it("only loads the enabled sources", async () => {
     const loaded: string[] = [];
     const disabled = observationSource("disabled-ocpi");
     disabled.publication.enabled = false;
 
     const collection = await collectObservations(
-      [sampleSource(), disabled, observationSource("public-ocpi")],
+      [disabled, observationSource("public-ocpi")],
       (source) => async () => {
         loaded.push(source.id);
         return { observations: [], issues: [] };

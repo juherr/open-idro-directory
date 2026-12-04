@@ -6,6 +6,7 @@ import {
   type AuthorityDefinition,
 } from "../../domain/authority-definition.js";
 import {
+  isRegistrySource,
   resolveSourceDefinitions,
   type SourceDefinition,
   type SourceDescriptor,
@@ -58,7 +59,11 @@ export async function loadSourceDescriptors(): Promise<SourceDescriptor[]> {
   return descriptors;
 }
 
-export async function loadSourceDefinitions(): Promise<SourceDefinition[]> {
+/**
+ * Every descriptor of `config/sources/`, registers and observation sources
+ * alike, so that an id stays unique across both kinds.
+ */
+async function loadAllSourceDefinitions(): Promise<SourceDefinition[]> {
   const [descriptors, authorities] = await Promise.all([
     loadSourceDescriptors(),
     loadAuthorityDefinitions(),
@@ -66,8 +71,26 @@ export async function loadSourceDefinitions(): Promise<SourceDefinition[]> {
   return resolveSourceDefinitions(descriptors, authorities);
 }
 
+/**
+ * The registry sources: the registers whose entries feed the registry build,
+ * `sources.json`, the README table and D1. Observation sources are left out;
+ * load them with {@link loadObservationSourceDefinitions}.
+ */
+export async function loadSourceDefinitions(): Promise<SourceDefinition[]> {
+  return (await loadAllSourceDefinitions()).filter(isRegistrySource);
+}
+
+/**
+ * The observation sources: complementary evidence read by the non-IDRR
+ * reports only, never by the registry build.
+ */
+export async function loadObservationSourceDefinitions(): Promise<SourceDefinition[]> {
+  return (await loadAllSourceDefinitions()).filter((source) => !isRegistrySource(source));
+}
+
+/** One source of either kind, by id. */
 export async function loadSourceDefinition(sourceId: string): Promise<SourceDefinition> {
-  const source = (await loadSourceDefinitions()).find((candidate) => candidate.id === sourceId);
+  const source = (await loadAllSourceDefinitions()).find((candidate) => candidate.id === sourceId);
   if (!source) throw new Error(`Unknown source: ${sourceId}`);
   return source;
 }

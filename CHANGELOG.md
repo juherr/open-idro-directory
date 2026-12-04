@@ -9,6 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `GET /api/v1/parties/{countryCode}/{partyId}/non-idrr-observations` lists
+  the observations of non-IDRR sources such as the TII DXP for a party, with
+  their scheme, source, observation type, evidence URL, licence attribution,
+  `carriedOver` flag and `lastObservedAt`, filtered by `source`, `scheme` and
+  `observationType`. They are never merged into registry records, the absence
+  of an observation never implies a deregistration, and a well-formed party
+  the registry does not hold answers `200` rather than `404`. API schema
+  version is now 1.5.0 (#184).
 - The D1 import now carries the observations of non-IDRR observation sources
   such as the TII DXP: migration `0009_non_idrr_observations.sql` adds a
   `non_idrr_observations` table, filled from

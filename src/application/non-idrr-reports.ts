@@ -142,8 +142,10 @@ interface OfficialIndex {
  * shares a jurisdiction with the observing source. A register's records
  * outside its own jurisdiction, and other jurisdictions' registers, are
  * other holders' (gb-evroam:GB:WNI is not the Weev the TII DXP shows under
- * GB-WNI). An observation from a source not in `sources`, or a record whose
- * register is not, falls back to the unscoped comparison.
+ * GB-WNI). An observation from a source not in `sources` falls back to the
+ * unscoped comparison. A record whose register is not in `sources` is kept
+ * only when its country is in the observing source's jurisdiction, so a
+ * missing register descriptor cannot let another jurisdiction's holder in.
  */
 function officialIndexes(
   sources: readonly SourceDefinition[],

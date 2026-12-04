@@ -171,6 +171,38 @@ describe("non-IDRR reports scoped to the observing source's jurisdiction", () =>
     expect(reports.conflictsReport.conflicts).toEqual([]);
     expect(reports.additionsReport.additions).toMatchObject([{ category: "INFRASTRUCTURE_USAGE" }]);
   });
+
+  // A record whose register has no descriptor falls back to the observing
+  // source's jurisdiction, so a missing descriptor cannot let another
+  // jurisdiction's holder (the gb-evroam:GB:WNI tombstone) back in.
+  it("compares with an undescribed register's record in the observing jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "IE", "EPO", "ePower");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("undescribed", "IE", "EPO", "ePower", "ACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toMatchObject([
+      { category: "OCPI_VS_EMI3_CONFUSION", officialKey: "undescribed:IE:EPO:CPO" },
+    ]);
+  });
+
+  it("ignores an undescribed register's record outside the observing jurisdiction", async () => {
+    const observation = locatedObservation("ie-tii-dxp", "GB", "WNI", "Weev");
+
+    const reports = await createNonIdrrReportPayloads(
+      sources,
+      collected([observation]),
+      "2026-06-15T00:00:00.000Z",
+      [officialRecord("undescribed", "GB", "WNI", "Weev.ie Ltd", "INACTIVE")],
+    );
+
+    expect(reports.conflictsReport.conflicts).toEqual([]);
+    expect(reports.additionsReport.additions).toMatchObject([{ category: "INFRASTRUCTURE_USAGE" }]);
+  });
 });
 
 // #183: an observation source that cannot be read this run (HTTP 429 or 5xx,

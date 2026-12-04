@@ -352,10 +352,16 @@ scripts and stylesheets (relative chunk imports included) to every
 `/_astro/*` file they load, and downloads the ones the new build lacks into
 `apps/web/dist/client/_astro`, never overwriting a file. HTML of the previous
 release served during propagation then finds its scripts on the new
-version. The step never fails the deploy: production unreachable or a page
-that does not answer `200` carries nothing, an asset that does not answer
-`200` is skipped, each with a `::warning::` in the run; the log ends with
-the number of files carried. To see what a deploy would carry, from a
+version. Only scripts and stylesheets are carried, and only when served with
+the media type of their extension (`text/javascript` or
+`application/javascript` for `.js`, `text/css` for `.css`), so an error page
+answered `200` never ships as a script. Redirects are not followed. Each
+request gives up after 10 s and the whole step after 2 minutes, keeping
+what it downloaded by then. The step never fails the deploy: production
+unreachable or a page that does not answer `200` carries nothing, an asset
+that does not answer `200` or fails one of these checks is skipped, each
+with a `::warning::` in the run; the log ends with the number of files
+carried. To see what a deploy would carry, from a
 fresh `bun run web:build`:
 
 ```bash

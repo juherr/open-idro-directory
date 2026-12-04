@@ -158,6 +158,24 @@ describe("change report edition", () => {
     });
   });
 
+  // An inactive record keeps the URL and date of the edition that last listed it.
+  it("reads the edition from the active records only", () => {
+    const retired = {
+      ...tiiRecord("2026-10-01", "https://www.zevi.ie/old.pdf"),
+      status: "INACTIVE" as const,
+    };
+
+    expect(
+      editionChange(
+        [tiiRecord("2026-11-09", "https://www.zevi.ie/a.pdf"), retired],
+        [tiiRecord("2026-11-30", "https://www.zevi.ie/b.pdf"), retired],
+      ),
+    ).toEqual({
+      previous: { date: "2026-11-09", urls: ["https://www.zevi.ie/a.pdf"] },
+      current: { date: "2026-11-30", urls: ["https://www.zevi.ie/b.pdf"] },
+    });
+  });
+
   it("reports nothing when the edition is the same", () => {
     const record = tiiRecord("2026-11-30", "https://www.zevi.ie/b.pdf");
 

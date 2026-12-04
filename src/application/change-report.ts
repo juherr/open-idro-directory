@@ -129,16 +129,18 @@ export function editionChange(
   return { previous: before, current: after };
 }
 
+// Inactive records keep the URL and date of the edition that last listed them.
 function registryEdition(records: readonly NormalizedRegistryRecord[]): RegistryEdition {
+  const active = records.filter((record) => record.status === "ACTIVE");
   let date: string | null = null;
-  for (const record of records) {
+  for (const record of active) {
     for (const key of EDITION_DATE_KEYS) {
       const value = record.metadata[key];
       // ISO dates compare in calendar order as strings.
       if (typeof value === "string" && (date === null || value > date)) date = value;
     }
   }
-  return { date, urls: [...new Set(records.map((record) => record.source.sourceUrl))].toSorted() };
+  return { date, urls: [...new Set(active.map((record) => record.source.sourceUrl))].toSorted() };
 }
 
 export interface ChangeReportEntry {

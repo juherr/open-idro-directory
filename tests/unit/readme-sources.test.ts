@@ -5,6 +5,7 @@ import {
   renderSupportedSourcesTable,
   replaceSupportedSourcesTable,
 } from "../../src/documentation/readme-sources.js";
+import { isRegistrySource } from "../../src/domain/source-definition.js";
 import { loadSourceDefinitions } from "../../src/infrastructure/filesystem/source-loader.js";
 
 describe("README supported sources", () => {
@@ -23,13 +24,31 @@ describe("README supported sources", () => {
     );
   });
 
-  it("keeps every descriptor represented exactly once", async () => {
+  it("keeps every register descriptor represented exactly once", async () => {
     const sources = await loadSourceDefinitions();
     const table = renderSupportedSourcesTable(sources);
 
-    for (const source of sources) {
+    for (const source of sources.filter(isRegistrySource)) {
       expect(table.match(new RegExp(`\\(\\\`${source.id}\\\`\\)`, "g"))).toHaveLength(1);
     }
+  });
+
+  // The table lists IDRR coverage: an observation source listed there would
+  // read as a second register for its country.
+  it("leaves observation sources out of the table", async () => {
+    const [register] = (await loadSourceDefinitions()).filter(isRegistrySource);
+    if (!register) throw new Error("no register in the catalog");
+    const observation = {
+      ...register,
+      id: "xx-observation",
+      registry: { ...register.registry, observationType: "INFRASTRUCTURE_OBSERVATION" as const },
+    };
+
+    const table = renderSupportedSourcesTable(
+      (await loadSourceDefinitions()).filter(isRegistrySource).concat(observation),
+    );
+
+    expect(table).not.toContain("xx-observation");
   });
 
   it("replaces only the generated table between stable markers", async () => {

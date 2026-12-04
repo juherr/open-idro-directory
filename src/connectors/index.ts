@@ -1,6 +1,6 @@
 import { AfirevConnector } from "./fr-afirev/afirev.connector.js";
 import { LadestellenConnector } from "./at-ladestellen/ladestellen.connector.js";
-import type { RegistryConnector } from "./connector.js";
+import type { ObservationSourceConnector, RegistryConnector } from "./connector.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import { createDeBdewConnector } from "./de-bdew/index.js";
 import { createBeneluxIdroConnector } from "./benelux-idro/index.js";
@@ -14,6 +14,7 @@ import { createHuIdroConnector } from "./hu-idro/index.js";
 import { createCroIdroConnector } from "./hr-croidro/index.js";
 import { createEnergimyndighetenConnector } from "./se-energimyndigheten/index.js";
 import { createTiiConnector } from "./ie-tii/index.js";
+import { createTiiDxpConnector } from "./ie-tii-dxp/index.js";
 import { createLvceliConnector } from "./lv-lvceli/index.js";
 import { createVialietuvaConnector } from "./lt-vialietuva/index.js";
 import { createEipaConnector } from "./pl-eipa/index.js";
@@ -65,5 +66,20 @@ export function createConnector(source: SourceDefinition): RegistryConnector {
       return createRipreeConnector();
     default:
       throw new Error(`No connector registered for ${source.publication.connector}`);
+  }
+}
+
+/**
+ * The connector of an observation source (complementary evidence, never
+ * built into the registry), or `undefined` when none is registered.
+ */
+export function createObservationConnector(
+  source: SourceDefinition,
+): ObservationSourceConnector | undefined {
+  switch (source.publication.connector) {
+    case "ie-tii-dxp":
+      return createTiiDxpConnector();
+    default:
+      return undefined;
   }
 }

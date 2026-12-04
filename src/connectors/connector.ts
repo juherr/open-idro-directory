@@ -96,6 +96,11 @@ export interface ObservationSourceConnector<TRecord extends SourceObservation = 
   assess(observations: IdentifierObservation[]): Promise<SourceAssessment>;
 }
 
+/** The observation connector of a source, or `undefined` when none exists. */
+export type ObservationConnectorFactory = (
+  source: SourceDefinition,
+) => ObservationSourceConnector | undefined;
+
 export class NotImplementedError extends Error {
   constructor(sourceId: string) {
     super(`Connector ${sourceId} is not implemented yet.`);

@@ -1,0 +1,53 @@
+id: ie-tii-dxp
+name: TII Data Exchange Platform (DXP) OCPI static data
+authority:
+  id: ie-tii-dxp
+  name: Transport Infrastructure Ireland, Data Exchange Platform
+  level: SECONDARY
+  jurisdictions:
+    - IE
+  homepageUrl: https://www.zevi.ie/data-exchange-platform-dxp-api-service
+  notes: >
+    The DXP is operated by Transport Infrastructure Ireland, Ireland's appointed IDRO,
+    but republishes data supplied by charge point operators. It is listed as a
+    secondary authority so that nothing it publishes can stand for an IDRO
+    attribution.
+registry:
+  url: https://dxp.tii.ie/ocpi/static
+  observationType: INFRASTRUCTURE_OBSERVATION
+  supportedRoles:
+    - CPO
+publication:
+  connector: ie-tii-dxp
+  machineReadableUrl: https://dxp.tii.ie/ocpi/static
+  refreshSchedule: weekly
+  enabled: true
+  verifiedAt: 2026-12-04
+  safety:
+    maxDeletionRatio: 0.3
+    maxChangeRatio: 1
+    maxParseErrorRatio: 0.1
+reuse:
+  status: licensed
+  legalBasis: null
+  licence:
+    name: Creative Commons Attribution 4.0 International (CC BY 4.0)
+    url: https://creativecommons.org/licenses/by/4.0/legalcode
+  attributionNotice: "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0"
+  redistributionAllowed: true
+  notes: >
+    The DXP API Service page (https://www.zevi.ie/data-exchange-platform-dxp-api-service)
+    states that data a CPO shares with the DXP "is made available by TII to data users
+    for their re-use on an open and non-discriminatory basis" and "licensed to such data
+    users on the basis of the Creative Commons Attribution 4.0 International (CC BY 4.0)
+    licence". Access is open without registration; rate limiting is applied
+    automatically and its limits are not published, so the source is read once per run.
+notes: >
+  The TII Data Exchange Platform publishes, through OCPI 2.2.1, the recharging
+  infrastructure that participating charge point operators share with it under AFIR.
+  The feed lists CPOs only, no eMSPs, and only the infrastructure eligible for
+  publication. It is complementary evidence, never attribution: the IDRO identifier
+  and the OCPI party IDs a CPO uses on its locations are read as infrastructure
+  observations for the non-IDRR reports, and never feed the registry nor confirm an
+  identifier. Absence from the DXP is not deregistration. Location owners and
+  suboperators (schools, pharmacies, clubs) are third parties and are never extracted.

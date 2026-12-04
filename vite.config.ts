@@ -28,6 +28,9 @@ export default defineConfig({
       "tests/fixtures/ie-tii/idro-public-register.json",
       "tests/fixtures/ie-tii/idro-public-register-2026-11-09.json",
       "tests/fixtures/ie-tii/idro-public-register-2026-11-30.json",
+      // Trimmed from a live `/ocpi/static` capture: CPOs and locations removed,
+      // every kept field and value as TII serves it.
+      "tests/fixtures/ie-tii-dxp/static.json",
       "tests/fixtures/se-energimyndigheten/idro-landing-page-2026-10.html",
       "build/change-summary.md",
       "build/change-summary-pr.md",

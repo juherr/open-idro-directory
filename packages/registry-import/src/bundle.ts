@@ -8,6 +8,7 @@ import {
   normalizedRegistryRecordSchema,
   knownObservationOf,
   nonIdrrObservationImportSnapshotSchema,
+  parseDiscrepancyReport,
   type AuthorityLevel,
   type NormalizedRegistryRecord,
   type ObservationType,
@@ -20,6 +21,7 @@ import {
   type ConflictRow,
   type CountryStatsRow,
   type DatasetReleaseRow,
+  type DiscrepancyRow,
   type ImportManifest,
   type AuthorityRow,
   type NonIdrrObservationRow,
@@ -106,6 +108,8 @@ export interface ImportBundle {
   conflicts: ConflictRow[];
   /** Kept apart from the registry rows above: see `toNonIdrrObservations`. */
   nonIdrrObservations: NonIdrrObservationRow[];
+  /** The findings of the discrepancy report: see `toDiscrepancies`. */
+  discrepancies: DiscrepancyRow[];
   /** Derived from the registry rows above: see `toCountryStatsRows`. */
   countryStats: CountryStatsRow[];
   manifest: ImportManifest;
@@ -144,6 +148,10 @@ export async function buildImportBundle({
     rawObservationSnapshot === undefined
       ? { sources: [], observations: [] }
       : parseNonIdrrObservationSnapshot(rawObservationSnapshot);
+  const rawDiscrepancyReport = await readOptionalJson(
+    resolve(dataDir, "reports/discrepancies.json"),
+    undefined,
+  );
   const gitCommitSha = commit?.sha ?? git(["rev-parse", "HEAD"]);
   const gitRef = commit?.ref ?? git(["rev-parse", "--abbrev-ref", "HEAD"]);
   const generatedAt = stats.generatedAt;
@@ -154,6 +162,11 @@ export async function buildImportBundle({
   const sourceRows = toSources(sources, datasetReleaseId);
   const conflicts = toConflicts(conflictsReport, records, sources, datasetReleaseId);
   const nonIdrrObservations = toNonIdrrObservations(observationSnapshot, datasetReleaseId);
+  // An absent report imports no rows; a present one must match the contract.
+  const discrepancies =
+    rawDiscrepancyReport === undefined
+      ? []
+      : toDiscrepancies(rawDiscrepancyReport, datasetReleaseId);
   const rows: ImportRows = {
     release: {
       id: datasetReleaseId,
@@ -175,6 +188,7 @@ export async function buildImportBundle({
     observations,
     conflicts,
     nonIdrrObservations,
+    discrepancies,
     countryStats: toCountryStatsRows(
       { parties, partyRoles, observations, conflicts },
       datasetReleaseId,
@@ -191,6 +205,7 @@ export async function buildImportBundle({
     "observations.ndjson": toNdjson(observations),
     "conflicts.ndjson": toNdjson(conflicts),
     "non-idrr-observations.ndjson": toNdjson(nonIdrrObservations),
+    "discrepancies.ndjson": toNdjson(discrepancies),
     "country-stats.ndjson": toNdjson(rows.countryStats),
   };
   const manifest: ImportManifest = {
@@ -267,6 +282,7 @@ export async function writeImportBundle(
     ["observations.ndjson", toNdjson(bundle.observations)],
     ["conflicts.ndjson", toNdjson(bundle.conflicts)],
     ["non-idrr-observations.ndjson", toNdjson(bundle.nonIdrrObservations)],
+    ["discrepancies.ndjson", toNdjson(bundle.discrepancies)],
     ["country-stats.ndjson", toNdjson(bundle.countryStats)],
     ["manifest.json", JSON.stringify(bundle.manifest, null, 2) + "\n"],
   ]);
@@ -603,6 +619,52 @@ export function toNonIdrrObservations(
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
+/** The report's shape as far as `toDiscrepancies` reads the raw evidence. */
+interface RawDiscrepancyReport {
+  countries: Array<{ pairs: Array<{ findings: Array<{ evidence: unknown[] }> }> }>;
+}
+
+/**
+ * The rows of `data/reports/discrepancies.json` (#120), validated against the
+ * import contract first. Keys are the findings' zero-padded ordinals in report
+ * order (countries, then pairs, then findings): the report has no natural
+ * key. Severity is upper-cased; every other value is the report's. The
+ * evidence is stored from the raw file, not from the parsed contract, so no
+ * schema can drop one of its fields or timestamps.
+ */
+export function toDiscrepancies(rawReport: unknown, datasetReleaseId: string): DiscrepancyRow[] {
+  const report = parseDiscrepancyReport(rawReport);
+  const raw = rawReport as RawDiscrepancyReport;
+  const rows: DiscrepancyRow[] = [];
+  report.countries.forEach((country, countryIndex) =>
+    country.pairs.forEach((pair, pairIndex) =>
+      pair.findings.forEach((finding, findingIndex) => {
+        const { identifier } = finding;
+        const rawFinding = raw.countries[countryIndex]!.pairs[pairIndex]!.findings[findingIndex]!;
+        rows.push({
+          key: String(rows.length + 1).padStart(6, "0"),
+          dataset_release_id: datasetReleaseId,
+          party_key: identifier ? partyKey(identifier.countryCode, identifier.partyId) : null,
+          country_code: finding.countryCode,
+          party_id: identifier?.partyId ?? null,
+          role: identifier?.role ?? null,
+          e_mobility_id: identifier?.eMobilityId ?? null,
+          category: finding.category,
+          severity: finding.severity.toUpperCase() as DiscrepancyRow["severity"],
+          confidence: finding.confidence,
+          issuing_registry_id: finding.issuingRegistryId,
+          observed_registry_id: finding.observedRegistryId,
+          issuing_confirmation: finding.issuingConfirmation,
+          reason: finding.reason ?? null,
+          summary: finding.summary,
+          evidence_json: JSON.stringify(rawFinding.evidence),
+        });
+      }),
+    ),
+  );
+  return rows;
+}
+
 /**
  * The `country_stats` rows of the registry rows: one per country a party, an
  * observation or a conflict key names, each the JSON of what the API's
@@ -621,6 +683,7 @@ export function toImportSql(bundle: ImportRows) {
     "DELETE FROM active_dataset;",
     "DELETE FROM conflicts;",
     "DELETE FROM non_idrr_observations;",
+    "DELETE FROM discrepancies;",
     "DELETE FROM observations;",
     "DELETE FROM party_roles;",
     "DELETE FROM parties;",
@@ -646,6 +709,7 @@ export function toImportSql(bundle: ImportRows) {
     ...insertMany("observations", bundle.observations),
     ...insertMany("conflicts", bundle.conflicts),
     ...insertMany("non_idrr_observations", bundle.nonIdrrObservations),
+    ...insertMany("discrepancies", bundle.discrepancies),
     ...insertMany("country_stats", bundle.countryStats),
     "INSERT INTO active_dataset (singleton, dataset_release_id) VALUES (1, " +
       sqlValue(bundle.release.id) +

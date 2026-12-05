@@ -73,6 +73,17 @@ validity:
 
   `confirmedBy` is empty unless the confirmation is `CONFIRMED`.
 
+  A `CONFIRMED` confirmation also says when and how fresh it is:
+  - `confirmedAt`: the latest retrieval among the records that confirm it;
+  - `confirmingHealth`: the best health among the confirming registers.
+    `CURRENT` means at least one of them is current. `STALE` or `UNAVAILABLE`
+    means none is: the confirmation is not current and holds as of
+    `confirmedAt` only.
+
+  Both are `null` unless the confirmation is `CONFIRMED`, and on a
+  confirmation imported before the dataset carried them (API schema 1.8.0,
+  migration `0014`) until the next scheduled update.
+
 For example, `DK*MON` is published by the Danish register and by the Swedish
 national dataset. `GET /api/v1/parties/DK/MON` answers `issuingCountry: "DK"`,
 a `preferredName` taken from `dk-fstyr`, and for each role

@@ -111,6 +111,87 @@ describe("request-path query plans (#174)", () => {
     }
   });
 
+  it.each([
+    ["country", { country: "PL" }, "idx_discrepancies_country", "country_code=?"],
+    [
+      "issuing registry",
+      { issuingRegistry: "pl-eipa" },
+      "idx_discrepancies_issuing_registry",
+      "issuing_registry_id=?",
+    ],
+    [
+      "observed registry",
+      { observedRegistry: "pl-eipa" },
+      "idx_discrepancies_observed_registry",
+      "observed_registry_id=?",
+    ],
+    [
+      "registry pair",
+      { issuingRegistry: "pl-eipa", observedRegistry: "eu-gireve" },
+      "idx_discrepancies_registry_pair",
+      "issuing_registry_id=? AND observed_registry_id=?",
+    ],
+    ["category", { category: "SOURCE_STALE" }, "idx_discrepancies_category", "category=?"],
+    ["severity", { severity: "HIGH" }, "idx_discrepancies_severity", "severity=?"],
+  ])(
+    "pages the discrepancies of one %s through its index (#120)",
+    async (_, filters, index, columns) => {
+      const queries = await plansOf(async (repo) => {
+        await repo.listDiscrepancies(RELEASE, { ...filters, limit: 50 });
+        await repo.listDiscrepancies(RELEASE, { ...filters, cursor: { key: "000050" }, limit: 50 });
+      });
+
+      expect(queries.map(({ plan }) => plan)).toEqual([
+        [`SEARCH discrepancies USING INDEX ${index} (dataset_release_id=? AND ${columns})`],
+        [
+          `SEARCH discrepancies USING INDEX ${index} (dataset_release_id=? AND ${columns} AND key>?)`,
+        ],
+      ]);
+      for (const { plan } of queries) expect(sorts(plan)).toEqual([]);
+    },
+  );
+
+  it("pages the discrepancies of one party through its index (#120)", async () => {
+    const queries = await plansOf(async (repo) => {
+      await repo.listPartyDiscrepancies(RELEASE, "PL:ABC", { severity: "HIGH", limit: 50 });
+      await repo.listPartyDiscrepancies(RELEASE, "PL:ABC", {
+        category: "SOURCE_STALE",
+        cursor: { key: "000050" },
+        limit: 50,
+      });
+    });
+
+    expect(queries.map(({ plan }) => plan)).toEqual([
+      [
+        "SEARCH discrepancies USING INDEX idx_discrepancies_party (dataset_release_id=? AND party_key=?)",
+      ],
+      [
+        "SEARCH discrepancies USING INDEX idx_discrepancies_party (dataset_release_id=? AND party_key=? AND key>?)",
+      ],
+    ]);
+    for (const { plan } of queries) expect(releaseWideSteps(plan)).toEqual([]);
+  });
+
+  it("pages the unfiltered discrepancies in primary-key order (#120)", async () => {
+    const queries = await plansOf(async (repo) => {
+      await repo.listDiscrepancies(RELEASE, { limit: 50 });
+      await repo.listDiscrepancies(RELEASE, { cursor: { key: "000050" }, limit: 50 });
+    });
+
+    // The first page is the one release-wide search accepted here: the
+    // primary key is (dataset_release_id, key), so the search walks the
+    // release in key order, needs no sort, and LIMIT stops it after
+    // limit + 1 rows. It is not added to the releaseWideSteps allowlist,
+    // where it would also let a filter that lost its index pass.
+    expect(queries.map(({ plan }) => plan)).toEqual([
+      ["SEARCH discrepancies USING INDEX sqlite_autoindex_discrepancies_1 (dataset_release_id=?)"],
+      [
+        "SEARCH discrepancies USING INDEX sqlite_autoindex_discrepancies_1 (dataset_release_id=? AND key>?)",
+      ],
+    ]);
+    for (const { plan } of queries) expect(sorts(plan)).toEqual([]);
+  });
+
   it("lists the parties of one country", async () => {
     for (const { plan } of await plansOf((repo) =>
       repo.listParties(RELEASE, { country: "FR", limit: 25 }),

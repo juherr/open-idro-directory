@@ -14,6 +14,29 @@ export const CACHE_CONTROL = {
   error: "no-store",
 };
 
+/**
+ * The finding categories of the discrepancy report (#120), mirrored from the
+ * import contract (`discrepancyCategorySchema` in registry-model, which a test
+ * pins): the Worker imports registry-model for its types only.
+ */
+export const DISCREPANCY_CATEGORIES = [
+  "NOT_FOUND_IN_ISSUING_REGISTER",
+  "CONFLICTING_ROLE",
+  "REMOVED_FROM_ISSUING_REGISTER",
+  "ADDED_TO_ISSUING_REGISTER",
+  "CONFLICTING_NAME",
+  "CONFLICTING_STATUS",
+  "ISSUING_REGISTER_UNVERIFIABLE",
+  "OUTSIDE_ISSUING_REGISTER_SCOPE",
+  "DUPLICATE_IDENTIFIER",
+  "MALFORMED_IDENTIFIER",
+  "SOURCE_STALE",
+  "SOURCE_UNAVAILABLE",
+] as const;
+
+/** Discrepancy severities, upper-case as the import stores them. */
+export const DISCREPANCY_SEVERITIES = ["HIGH", "MEDIUM", "LOW", "INFO"] as const;
+
 /** Observation types of a source, shared by query validation and the OpenAPI document. */
 export const OBSERVATION_TYPES = [
   "OFFICIAL_ASSIGNMENT",

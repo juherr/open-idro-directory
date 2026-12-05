@@ -3,6 +3,7 @@ import { API_PREFIX, SOURCE_DISCLAIMER } from "../domain/constants.js";
 import type {
   ConflictRow,
   DatasetRelease,
+  DiscrepancyRow,
   NonIdrrObservationRow,
   ObservationRow,
   PartyRoleRow,
@@ -340,6 +341,37 @@ export function conflictPayload(row: ConflictRow) {
     details: parseJson<unknown>(row.details_json),
     sourceIds: parseJson<string[]>(row.source_ids_json),
     detectedAt: row.detected_at,
+  };
+}
+
+/**
+ * One discrepancy finding (#120), with the report's category, confidence and
+ * evidence (source timestamps and health states included) as written. A
+ * stale or unavailable source keeps its own category: never a removal.
+ */
+export function discrepancyPayload(row: DiscrepancyRow) {
+  return {
+    key: row.key,
+    countryCode: row.country_code,
+    issuingRegistryId: row.issuing_registry_id,
+    observedRegistryId: row.observed_registry_id,
+    category: row.category,
+    severity: row.severity,
+    confidence: row.confidence,
+    identifier:
+      row.party_key === null
+        ? null
+        : {
+            // party_key is `CC:PID`, built from the identifier itself.
+            countryCode: row.party_key.slice(0, row.party_key.indexOf(":")),
+            partyId: row.party_id,
+            role: row.role,
+            eMobilityId: row.e_mobility_id,
+          },
+    issuingConfirmation: row.issuing_confirmation,
+    reason: row.reason,
+    summary: row.summary,
+    evidence: parseJson<unknown[]>(row.evidence_json),
   };
 }
 

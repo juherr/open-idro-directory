@@ -35,6 +35,7 @@ import {
   observationQuerySchema,
   parseCountryParty,
   parseQuery,
+  partyConflictQuerySchema,
   partyListQuerySchema,
 } from "./validation.js";
 
@@ -166,10 +167,7 @@ export function createApp() {
       const id = parseCountryParty(c.req.param("countryCode"), c.req.param("partyId"));
       const party = await repo.getParty(release.id, id.countryCode, id.partyId);
       if (!party) throw new ApiError(404, "PARTY_NOT_FOUND", "Party not found.");
-      const query = parseQuery(
-        conflictQuerySchema.omit({ country: true, source: true }),
-        c.req.query(),
-      );
+      const query = parseQuery(partyConflictQuerySchema, c.req.query());
       const result = await repo.listPartyConflicts(release.id, party.key, {
         ...query,
         cursor: decodeCursor(query.cursor),

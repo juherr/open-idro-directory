@@ -121,6 +121,7 @@ export const observation: ObservationRow = {
   raw_record_checksum: null,
   observation_kind: "ASSIGNMENT",
   observing_jurisdiction: "FR",
+  upstream_status: null,
   dataset_release_id: release.id,
 };
 

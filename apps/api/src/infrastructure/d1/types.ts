@@ -117,6 +117,11 @@ export interface ObservationRow {
   /** NULL until the first import after migration 0006. */
   observation_kind: string | null;
   observing_jurisdiction: string | null;
+  /**
+   * The status the register published, when the status policy rewrote
+   * `status`; NULL otherwise and until the first import after migration 0013.
+   */
+  upstream_status: string | null;
   dataset_release_id: string;
 }
 

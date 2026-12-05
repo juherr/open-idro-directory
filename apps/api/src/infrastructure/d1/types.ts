@@ -133,6 +133,29 @@ export interface ConflictRow {
   dataset_release_id: string;
 }
 
+/** One finding of the discrepancy report (migration 0012, #120). */
+export interface DiscrepancyRow {
+  /** The finding's zero-padded ordinal in report order. */
+  key: string;
+  dataset_release_id: string;
+  /** `CC:PID` like `parties.key`; NULL when the finding has no identifier. */
+  party_key: string | null;
+  country_code: string | null;
+  party_id: string | null;
+  role: string | null;
+  e_mobility_id: string | null;
+  category: string;
+  severity: string;
+  confidence: string;
+  issuing_registry_id: string | null;
+  observed_registry_id: string;
+  issuing_confirmation: string | null;
+  reason: string | null;
+  summary: string;
+  /** The finding's evidence array as the report writes it. */
+  evidence_json: string;
+}
+
 /**
  * An identifier observation of a non-IDRR observation source (migration 0009).
  * Kept apart from `observations`: it never feeds parties, roles or conflicts.

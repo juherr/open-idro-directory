@@ -98,6 +98,12 @@ describe("discrepancies table (#120)", () => {
         "(dataset_release_id=? AND issuing_registry_id=? AND observed_registry_id=? AND key>?)",
     ],
     [
+      "by issuing registry",
+      "AND issuing_registry_id = ?",
+      ["pl-eipa"],
+      "idx_discrepancies_issuing_registry (dataset_release_id=? AND issuing_registry_id=? AND key>?)",
+    ],
+    [
       "by observed registry",
       "AND observed_registry_id = ?",
       ["benelux-idro"],

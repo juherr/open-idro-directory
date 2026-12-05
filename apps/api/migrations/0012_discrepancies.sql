@@ -44,6 +44,8 @@ CREATE INDEX idx_discrepancies_category
   ON discrepancies(dataset_release_id, category, key);
 CREATE INDEX idx_discrepancies_registry_pair
   ON discrepancies(dataset_release_id, issuing_registry_id, observed_registry_id, key);
+CREATE INDEX idx_discrepancies_issuing_registry
+  ON discrepancies(dataset_release_id, issuing_registry_id, key);
 CREATE INDEX idx_discrepancies_observed_registry
   ON discrepancies(dataset_release_id, observed_registry_id, key);
 CREATE INDEX idx_discrepancies_party

@@ -79,7 +79,7 @@ export type ExplorerCommonCopy = {
   /** `{country}` is replaced by the name of the observing jurisdiction. */
   listedIn: string;
   listingType: string;
-  /** The text of an observation's status dot; `{level}` is the source's authority level. */
+  /** The text of an observation's status dot; `{level}` is this observation's authority level. */
   sourceLevel: string;
   publishedStatus: string;
 };
@@ -185,15 +185,15 @@ const en: ExplorerCopy = {
     confirmed: "Confirmed by the issuing register",
     notFound: "Not found in the issuing register, which is up to date",
     sourceStale: "Could not be checked: the issuing register failed to update",
-    sourceUnavailable: "Could not be checked: the issuing register could not be read",
-    noIssuingSource: "No issuing register is published for this country and role",
+    sourceUnavailable: "Could not be checked: the issuing register is not available",
+    noIssuingSource: "No issuing register for this country is covered by this directory",
     unsupportedRole: "The issuing register does not publish this role",
     notEvaluated: "Not evaluated yet",
     confirmedOn: "Confirmed on {date}",
     confirmedNotCurrent: "Issuing register not up to date: confirmed as of {date}",
     listedIn: "Observed/listed in {country}",
     listingType: "Listing from another register",
-    sourceLevel: "Source level: {level}",
+    sourceLevel: "Level of this observation: {level}",
     publishedStatus: "Published status",
   },
   global: {
@@ -270,15 +270,15 @@ const fr: ExplorerCopy = {
     confirmed: "Confirmé par le registre émetteur",
     notFound: "Absent du registre émetteur, qui est à jour",
     sourceStale: "Vérification impossible : le registre émetteur n'a pas pu être mis à jour",
-    sourceUnavailable: "Vérification impossible : le registre émetteur n'a pas pu être lu",
-    noIssuingSource: "Aucun registre émetteur n'est publié pour ce pays et ce rôle",
+    sourceUnavailable: "Vérification impossible : le registre émetteur n'est pas disponible",
+    noIssuingSource: "Aucun registre émetteur de ce pays n'est couvert par cet annuaire",
     unsupportedRole: "Le registre émetteur ne publie pas ce rôle",
     notEvaluated: "Pas encore évalué",
     confirmedOn: "Confirmé le {date}",
     confirmedNotCurrent: "Registre émetteur pas à jour : confirmation au {date}",
     listedIn: "Observé/listé dans : {country}",
     listingType: "Inscription d'un autre registre",
-    sourceLevel: "Niveau de la source : {level}",
+    sourceLevel: "Niveau de cette observation : {level}",
     publishedStatus: "Statut publié",
   },
   global: {

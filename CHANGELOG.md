@@ -32,9 +32,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   observations apart, in French and English. It names the issuing country,
   then says per role whether the issuing register confirms the identifier,
   and by which register, with the date of the confirmation and a "not up to
-  date" note when no confirming register is current. A failed issuing
-  register ("could not be checked") reads differently from a country or role
-  with no issuing register, and no state is worded as invalidity. Each
+  date" note when no confirming register is current. An issuing register
+  that is not available ("could not be checked") reads differently from a
+  country whose issuing register this directory does not cover, and no state
+  is worded as invalidity. Each
   observation card says whether it is an assignment or a listing by another
   country's register ("Observed/listed in Sweden" for `DK*MON`), never
   calling a listing an official assignment, shows the status the register

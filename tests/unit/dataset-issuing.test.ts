@@ -58,13 +58,41 @@ describe("issuing confirmation in the published datasets", () => {
     await write([assigned]);
 
     const header = (await readFile(join(outputDir, "registry.csv"), "utf8")).split("\n")[0];
-    expect(header?.split(",").slice(-5)).toEqual([
+    expect(header?.split(",").slice(-7)).toEqual([
       "retrievedAt",
       "issuingCountry",
       "issuingConfirmation",
       "observationKind",
       "upstreamStatus",
+      "issuingConfirmedAt",
+      "issuingConfirmingHealth",
     ]);
+  });
+
+  it("writes when and how fresh a confirmation is", async () => {
+    const dated = record("SE", "DAT", {
+      issuing: {
+        country: "SE",
+        confirmation: "CONFIRMED",
+        confirmedBy: ["se-energimyndigheten"],
+        confirmedAt: "2026-06-10T00:00:00.000Z",
+        confirmingHealth: "STALE",
+      },
+    });
+    await write([dated, notFound, legacyAssignment, listedDkMon]);
+
+    const rows = await csvRows();
+    expect(rows.find((row) => row.key === dated.key)).toMatchObject({
+      issuingConfirmedAt: "2026-06-10T00:00:00.000Z",
+      issuingConfirmingHealth: "STALE",
+    });
+    // Not confirmed, no block, or a confirmation published before the fields.
+    for (const empty of [notFound, legacyAssignment, listedDkMon]) {
+      expect(rows.find((row) => row.key === empty.key)).toMatchObject({
+        issuingConfirmedAt: "",
+        issuingConfirmingHealth: "",
+      });
+    }
   });
 
   it("writes the upstream status of a record the status policy rewrote, and only then", async () => {

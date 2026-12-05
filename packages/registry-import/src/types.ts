@@ -131,6 +131,11 @@ export interface ObservationRow {
   /** NULL only for a record of a register `sources.json` does not describe. */
   observation_kind: ObservationKind | null;
   observing_jurisdiction: string | null;
+  /**
+   * `source.observation.status`: the status the register published, NULL
+   * unless the official status policy rewrote `status`.
+   */
+  upstream_status: RegistryStatus | null;
   dataset_release_id: string;
 }
 

@@ -12,6 +12,8 @@ import { DXP_RETRIEVED_AT as RETRIEVED_AT, loadDxpFixture } from "./support/ie-t
 
 const GENERATED_AT = "2026-12-04T11:00:00.000Z";
 const LATER_RUN_AT = "2026-12-11T11:00:00.000Z";
+/** More than 30 days after RETRIEVED_AT: carried observations have expired. */
+const EXPIRY_RUN_AT = "2027-01-04T11:00:00.000Z";
 const PREVIOUS_REPORT = '{"previous": true}\n';
 
 let dxp: SourceDefinition;
@@ -187,6 +189,40 @@ describe("non-IDRR reports run", () => {
     expect((await readReport("source-health.json")).sources).toEqual([
       expect.objectContaining({ sourceId: "ie-tii-dxp", status: "stale", observationCount: 0 }),
     ]);
+  });
+
+  it("drops expired carried observations from the reports but keeps listing the stale source", async () => {
+    await writeFile(path.join(dataDir, "registry.json"), JSON.stringify([holderMismatch()]));
+    await run(dxpLoader);
+    await run(failingLoader, LATER_RUN_AT);
+    expect((await readReport("non-idrr-conflicts.json")).conflicts).not.toEqual([]);
+
+    const result = await run(failingLoader, EXPIRY_RUN_AT);
+
+    const staleSources = [
+      {
+        sourceId: "ie-tii-dxp",
+        error: "HTTP 503 while fetching dxp",
+        lastObservedAt: RETRIEVED_AT,
+      },
+    ];
+    for (const [file, field] of [
+      ["non-idrr-additions.json", "additions"],
+      ["non-idrr-conflicts.json", "conflicts"],
+      ["non-idrr-overlap.json", "overlap"],
+    ] as const) {
+      const report = await readReport(file);
+      expect(report.generatedAt).toBe(EXPIRY_RUN_AT);
+      expect(report[field]).toEqual([]);
+      expect(report.attributions).toEqual([]);
+      expect(report.staleSources).toEqual(staleSources);
+    }
+    expect(result.conflicts).toEqual([]);
+    expect(await readReport("non-idrr-observations.json")).toMatchObject({
+      generatedAt: EXPIRY_RUN_AT,
+      sources: [{ sourceId: "ie-tii-dxp", status: "stale", lastObservedAt: RETRIEVED_AT }],
+      observations: [],
+    });
   });
 
   it("attributes carried observations under the reuse terms they were read with", async () => {

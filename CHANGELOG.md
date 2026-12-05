@@ -162,6 +162,12 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Changed
 
+- A stale non-IDRR observation source no longer keeps its observations
+  forever: a carried-over observation is dropped from
+  `data/reports/non-idrr-observations.json`, the non-IDRR reports and the
+  API once it was last read more than 30 days before the run. The source
+  stays listed in `staleSources` with its last observation date, so the
+  missing entries do not read as resolved (#194).
 - Country summaries (`/api/v1/countries/{countryCode}`) now read statistics
   the import precomputes per country (migration `0011_country_stats.sql`)
   instead of aggregating the country's rows on each request: about 43 D1 rows

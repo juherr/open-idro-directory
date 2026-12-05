@@ -1197,6 +1197,53 @@ describe("issuing confirmation and observation kinds", () => {
     expect(rows.parties[0]?.highest_authority_level).toBe("AUTHORITATIVE");
   });
 
+  // The Swedish listing of DK*MON as the status policy publishes it: UNKNOWN,
+  // with the ACTIVE its register published kept in the observation block.
+  const rewrittenDkMon = [
+    ...dkMon.filter((item: { source: { official: boolean } }) => item.source.official),
+    record("se-energimyndigheten", "DK", "MON", {
+      name: "Monta AB",
+      official: false,
+      status: "UNKNOWN",
+      observation: {
+        kind: "CROSS_REGISTER_LISTING",
+        observingJurisdiction: "SE",
+        status: "ACTIVE",
+      },
+      issuing: monConfirmed,
+    }),
+  ];
+
+  it("keeps the upstream status of a policy-rewritten listing, NULL otherwise", () => {
+    const rows = toRegistryRows(rewrittenDkMon, sources, "release-1");
+
+    expect(
+      rows.observations.map((row) => [row.source_id, row.status, row.upstream_status]),
+    ).toEqual([
+      ["dk-fstyr", "ACTIVE", null],
+      ["se-energimyndigheten", "UNKNOWN", "ACTIVE"],
+    ]);
+  });
+
+  it("round-trips the upstream status through the migrated schema", async () => {
+    const bundle = await buildImportBundle();
+    const rows = toRegistryRows(rewrittenDkMon, sources, bundle.release.id);
+    const db = await migratedDatabase();
+
+    db.exec(toImportSql({ ...bundle, ...rows, conflicts: [] }));
+
+    expect(
+      db
+        .prepare(
+          "SELECT source_id, status, upstream_status FROM observations WHERE party_key = 'DK:MON' ORDER BY source_id",
+        )
+        .all(),
+    ).toEqual([
+      { source_id: "dk-fstyr", status: "ACTIVE", upstream_status: null },
+      { source_id: "se-energimyndigheten", status: "UNKNOWN", upstream_status: "ACTIVE" },
+    ]);
+  });
+
   it("round-trips the new columns through the migrated schema", async () => {
     const bundle = await buildImportBundle();
     const rows = toRegistryRows(dkMon, sources, bundle.release.id);
@@ -1294,7 +1341,8 @@ function record(
     official: boolean;
     name?: string;
     retrievedAt?: string;
-    observation?: { kind: string; observingJurisdiction: string | null };
+    status?: string;
+    observation?: { kind: string; observingJurisdiction: string | null; status?: string };
     issuing?: { country: string; confirmation: string; confirmedBy: string[] };
   },
 ) {
@@ -1305,7 +1353,7 @@ function record(
     partyId,
     eMobilityId: `${countryCode}${partyId}`,
     role: "CPO",
-    status: "ACTIVE",
+    status: options.status ?? "ACTIVE",
     organization: { name: options.name ?? `${partyId} Ltd`, legalName: null, website: null },
     source: {
       registryId,

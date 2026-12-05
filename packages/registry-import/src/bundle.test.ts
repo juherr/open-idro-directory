@@ -1277,6 +1277,88 @@ describe("issuing confirmation and observation kinds", () => {
       },
     ]);
   });
+
+  it("carries when and how fresh a confirmation is", () => {
+    const issuing = {
+      ...monConfirmed,
+      confirmedAt: "2026-01-01T00:00:00.000Z",
+      confirmingHealth: "STALE",
+    };
+    const rows = toRegistryRows(
+      [record("dk-fstyr", "DK", "MON", { official: true, issuing })],
+      sources,
+      "release-1",
+    );
+
+    expect(rows.partyRoles[0]).toMatchObject({
+      issuing_confirmation: "CONFIRMED",
+      issuing_confirmed_at: "2026-01-01T00:00:00.000Z",
+      issuing_confirming_health: "STALE",
+    });
+  });
+
+  it("leaves the confirmation date and health NULL when nothing confirms", () => {
+    const rows = toRegistryRows(
+      [
+        record("se-energimyndigheten", "NO", "ABC", {
+          official: false,
+          issuing: { country: "NO", confirmation: "NO_ISSUING_SOURCE", confirmedBy: [] },
+        }),
+        record("fi-traficom", "FI", "ABC", { official: true }),
+      ],
+      sources,
+      "release-1",
+    );
+
+    expect(
+      rows.partyRoles.map((row) => [
+        row.party_key,
+        row.issuing_confirmed_at,
+        row.issuing_confirming_health,
+      ]),
+    ).toEqual([
+      ["FI:ABC", null, null],
+      ["NO:ABC", null, null],
+    ]);
+  });
+
+  it("leaves them NULL for a confirmation published before they existed", () => {
+    const rows = toRegistryRows(dkMon, sources, "release-1");
+
+    expect(rows.partyRoles[0]).toMatchObject({
+      issuing_confirmation: "CONFIRMED",
+      issuing_confirmed_at: null,
+      issuing_confirming_health: null,
+    });
+  });
+
+  it("round-trips the confirmation date and health through the migrated schema", async () => {
+    const bundle = await buildImportBundle();
+    const issuing = {
+      ...monConfirmed,
+      confirmedAt: "2026-02-01T00:00:00.000Z",
+      confirmingHealth: "CURRENT",
+    };
+    const rows = toRegistryRows(
+      [record("dk-fstyr", "DK", "MON", { official: true, issuing })],
+      sources,
+      bundle.release.id,
+    );
+    const db = await migratedDatabase();
+
+    db.exec(toImportSql({ ...bundle, ...rows, conflicts: [] }));
+
+    expect(
+      db
+        .prepare(
+          "SELECT issuing_confirmed_at, issuing_confirming_health FROM party_roles WHERE party_key = 'DK:MON'",
+        )
+        .get(),
+    ).toEqual({
+      issuing_confirmed_at: "2026-02-01T00:00:00.000Z",
+      issuing_confirming_health: "CURRENT",
+    });
+  });
 });
 
 describe("conflict rows", () => {
@@ -1343,7 +1425,13 @@ function record(
     retrievedAt?: string;
     status?: string;
     observation?: { kind: string; observingJurisdiction: string | null; status?: string };
-    issuing?: { country: string; confirmation: string; confirmedBy: string[] };
+    issuing?: {
+      country: string;
+      confirmation: string;
+      confirmedBy: string[];
+      confirmedAt?: string;
+      confirmingHealth?: string;
+    };
   },
 ) {
   const retrievedAt = options.retrievedAt ?? "2026-01-01T00:00:00.000Z";

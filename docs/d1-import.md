@@ -13,6 +13,7 @@ Generated files:
 - `conflicts.ndjson`
 - `non-idrr-observations.ndjson`
 - `country-stats.ndjson` (one row per country, from migration 0011)
+- `discrepancies.ndjson` (one row per discrepancy finding, from migration 0012)
 - `manifest.json`
 - `checksums.sha256`
 - `import.sql`
@@ -78,6 +79,33 @@ implies a deregistration.
   `source.retrievedAt`, the date of the run that last read it.
 - `idx_non_idrr_observations_party (dataset_release_id, party_key, key)`
   serves a keyset listing per party.
+
+## Discrepancy findings (migration 0012)
+
+`apps/api/migrations/0012_discrepancies.sql` adds the `discrepancies` table.
+The bundle fills it from `data/reports/discrepancies.json` (`toDiscrepancies`
+in `packages/registry-import/src/bundle.ts`), one row per finding; the report
+itself is described in `docs/data-model.md` (« Discrepancy Report »). When the
+file is absent the table is emptied and nothing else changes. A present file
+is validated first against `discrepancyImportReportSchema`
+(`packages/registry-model`): a report that fails the contract fails the
+bundle build, since the import replaces the whole table.
+
+- `key` is the finding's 6-digit zero-padded ordinal in report order
+  (countries, then pairs, then findings), since the report has no natural key;
+  `ORDER BY key` is report order. The bundle build throws on a report of more
+  than 999,999 findings, which would no longer order as text.
+- `party_key` is `CC:PID` like `parties.key`, `NULL` for a finding without an
+  identifier. There is no foreign key to `parties`: a finding may name an
+  identifier the registry does not hold.
+- The rows reference `dataset_releases` with `ON DELETE CASCADE`, so the
+  import of a commit before #120, which does not write this table, can still
+  replace the release.
+- Every index starts with `dataset_release_id` and ends with `key`: country,
+  severity, category, issuing registry, observed registry, the registry pair
+  and party. `docs/api-architecture.md` maps them to the API filters.
+- The import fingerprint covers the table: it hashes the rendered `import.sql`,
+  which holds every row.
 
 ## Migration 0006
 

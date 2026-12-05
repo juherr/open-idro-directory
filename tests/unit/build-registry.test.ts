@@ -366,21 +366,7 @@ describe("buildRegistry issuing confirmation", () => {
       "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
       "se-energimyndigheten": connectorReturning(swedish),
     };
-    const published = [
-      sampleRecord("dk-fstyr", "DK", "BBB"),
-      ...swedish.map((record) =>
-        record.countryCode === "DK"
-          ? {
-              ...record,
-              status: "UNKNOWN" as const,
-              metadata: {
-                ...record.metadata,
-                statusPolicy: "unknown-non-official-country-with-official-idro",
-              },
-            }
-          : record,
-      ),
-    ];
+    const published = [sampleRecord("dk-fstyr", "DK", "BBB"), ...rewrittenDkListings(swedish)];
     await withWorkspace(
       async ({ build, sources }) => {
         const { records, results } = await build({
@@ -402,6 +388,36 @@ describe("buildRegistry issuing confirmation", () => {
         ).toEqual(listings.map(() => ["UNKNOWN", "ACTIVE"]));
       },
       { sourceIds: NORDIC, published },
+    );
+  });
+
+  // gb-evroam publishes listings it does not assign as UNKNOWN itself, and
+  // `data/registry.json` still carries the `statusPolicy` mark of an older
+  // rewrite on them. The merge must not carry that mark over: it would read
+  // as an upstream ACTIVE the feed never published.
+  it("does not carry a stale status policy mark onto a listing the connector publishes UNKNOWN", async () => {
+    const swedish = (await swedishListings("SE*AAA", "DK*MON")).map((record) =>
+      record.countryCode === "DK" ? { ...record, status: "UNKNOWN" as const } : record,
+    );
+    const connectors: Record<string, () => RegistryConnector> = {
+      "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
+      "se-energimyndigheten": connectorReturning(swedish),
+    };
+    await withWorkspace(
+      async ({ build }) => {
+        const { records } = await build({
+          createConnector: (source) => connectors[source.id]!(),
+        });
+
+        const listing = records.find((record) => record.source.sourceValue === "DK*MON");
+        expect(listing?.status).toBe("UNKNOWN");
+        expect(listing?.metadata).not.toHaveProperty("statusPolicy");
+        expect(listing?.source.observation).not.toHaveProperty("status");
+      },
+      {
+        sourceIds: NORDIC,
+        published: [sampleRecord("dk-fstyr", "DK", "BBB"), ...rewrittenDkListings(swedish)],
+      },
     );
   });
 
@@ -922,6 +938,26 @@ function removedDkRecord(): NormalizedRegistryRecord {
     },
     source: { ...record.source, lastSeenAt: "2026-06-01T00:00:00.000Z" },
   };
+}
+
+/**
+ * The DK listings as `data/registry.json` publishes the ones the status
+ * policy rewrote before `source.observation.status` existed: UNKNOWN with
+ * `metadata.statusPolicy` only.
+ */
+function rewrittenDkListings(records: NormalizedRegistryRecord[]) {
+  return records.map((record) =>
+    record.countryCode === "DK"
+      ? {
+          ...record,
+          status: "UNKNOWN" as const,
+          metadata: {
+            ...record.metadata,
+            statusPolicy: "unknown-non-official-country-with-official-idro",
+          },
+        }
+      : record,
+  );
 }
 
 async function swedishListings(...sourceValues: string[]) {

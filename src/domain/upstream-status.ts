@@ -30,14 +30,15 @@ export function withUpstreamStatus(record: NormalizedRegistryRecord): Normalized
     ...record,
     status: upstreamStatusOf(record),
     source: observation
-      ? {
-          ...record.source,
-          observation: {
-            kind: observation.kind,
-            observingJurisdiction: observation.observingJurisdiction,
-          },
-        }
+      ? { ...record.source, observation: withoutStatus(observation) }
       : record.source,
     metadata,
   };
+}
+
+/** The observation block without the upstream status the policy recorded. */
+export function withoutStatus<T extends { status?: unknown }>(observation: T): Omit<T, "status"> {
+  const { status, ...rest } = observation;
+  void status;
+  return rest;
 }

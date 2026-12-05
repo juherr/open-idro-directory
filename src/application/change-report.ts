@@ -10,6 +10,7 @@ import {
   withPublishedObservations,
 } from "../domain/registry-observation.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
+import { withoutStatus } from "../domain/upstream-status.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { currentDetections } from "./invalid-record-history.js";
 
@@ -278,10 +279,7 @@ function stableRecord(record: NormalizedRegistryRecord) {
     issuing: undefined,
     source: {
       ...record.source,
-      observation: observation && {
-        kind: observation.kind,
-        observingJurisdiction: observation.observingJurisdiction,
-      },
+      observation: observation && withoutStatus(observation),
       firstSeenAt: "",
       lastSeenAt: "",
       retrievedAt: "",

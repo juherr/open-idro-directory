@@ -108,6 +108,21 @@ describe("generated record merge", () => {
     expect(records[0]?.metadata).not.toHaveProperty("inactiveReason");
   });
 
+  it("does not carry the status policy mark of the previous publication", () => {
+    const previous = listingRecord();
+    previous.status = "UNKNOWN";
+    previous.metadata = {
+      eipaCity: "Kostrzyn",
+      statusPolicy: "unknown-non-official-country-with-official-idro",
+    };
+    const current = { ...listingRecord(), status: "UNKNOWN" as const };
+
+    const records = mergeGeneratedRecords(plEipaSource(), [previous], [current], vanishedAt);
+
+    // The connector's status is raw upstream; the policy marks it again.
+    expect(records[0]?.metadata).toEqual({ eipaCity: "Kostrzyn" });
+  });
+
   it("preserves current official source status for records that remain present", () => {
     const previous = sampleRecord({ status: "ACTIVE" });
     const current = sampleRecord({ status: "RESERVED" });

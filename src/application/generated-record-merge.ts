@@ -18,9 +18,13 @@ export function mergeGeneratedRecords(
     const previousRecord = previousByKey.get(record.key);
     if (!previousRecord) return record;
 
-    const { inactiveSince, inactiveReason, ...metadata } = previousRecord.metadata;
+    // The connector's status is raw upstream and the status policy marks it
+    // again on every build: a carried `statusPolicy` would read as an
+    // upstream ACTIVE the register may never have published.
+    const { inactiveSince, inactiveReason, statusPolicy, ...metadata } = previousRecord.metadata;
     void inactiveSince;
     void inactiveReason;
+    void statusPolicy;
 
     return {
       ...record,

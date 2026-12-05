@@ -152,7 +152,9 @@ holds the policy result. Read `status` for the published standing, and
 record the policy no longer covers gets its upstream status back, without
 `metadata.statusPolicy` nor `source.observation.status`. Records rewritten
 before the field existed carry only `metadata.statusPolicy`, on an `UNKNOWN`
-status whose upstream value was `ACTIVE`.
+status read as an upstream `ACTIVE`. A rebuild never carries the mark over
+from the previous publication, so a stale one, such as on the `gb-evroam`
+listings the connector itself publishes `UNKNOWN`, goes on the next rebuild.
 
 The safety thresholds compare records as their register published them, so a
 rewrite is never counted as an upstream change. A status conflict

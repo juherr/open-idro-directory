@@ -982,6 +982,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
             "observationType",
             "observationKind",
             "observingJurisdiction",
+            "upstreamStatus",
             "firstSeenAt",
             "lastSeenAt",
             "retrievedAt",
@@ -1019,6 +1020,12 @@ export function openApiDocument(origin = "http://localhost:8787") {
             observingJurisdiction: {
               ...nullableString,
               description: `Country of the register that published the observation. Also null for a listing by a register covering several countries. ${NULL_UNTIL_0006}`,
+            },
+            upstreamStatus: {
+              type: ["string", "null"],
+              enum: [...PARTY_STATUSES, null],
+              description:
+                "The status the register published, when the status policy rewrote `status` (an ACTIVE listing of a country with official records is published UNKNOWN: the observing register cannot speak for the issuer). Null when `status` is as published, and until the first import after migration 0013. Read `upstreamStatus ?? status` for what the observing register says.",
             },
             firstSeenAt: dateTime,
             lastSeenAt: dateTime,

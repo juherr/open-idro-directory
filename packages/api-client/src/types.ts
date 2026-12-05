@@ -167,6 +167,12 @@ export interface Observation {
   /** `null` until the first import after migration 0006. */
   observationKind: string | null;
   observingJurisdiction: string | null;
+  /**
+   * The status the register published, when the status policy rewrote
+   * `status`; `null` otherwise. Read `upstreamStatus ?? status` for what the
+   * observing register says.
+   */
+  upstreamStatus: string | null;
   firstSeenAt: string;
   lastSeenAt: string;
   retrievedAt: string;

@@ -382,6 +382,9 @@ export function toObservations(
             : null,
         observation_kind: observation?.kind ?? null,
         observing_jurisdiction: observation?.observingJurisdiction ?? null,
+        // Read from the record, not from the derived observation: only the
+        // status policy sets it, on the records it rewrote.
+        upstream_status: record.source.observation?.status ?? null,
         dataset_release_id: datasetReleaseId,
       };
     })

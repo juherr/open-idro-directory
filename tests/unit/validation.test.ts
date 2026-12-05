@@ -129,6 +129,45 @@ describe("validation", () => {
     expect(issues.some((issue) => issue.code === "MASS_CHANGE")).toBe(false);
   });
 
+  // The status policy publishes the Swedish register's ACTIVE DK listings as
+  // UNKNOWN; the connector keeps writing ACTIVE. `data/registry.json` holds
+  // such records without `source.observation.status`, from before it existed.
+  describe("on listings the status policy rewrote", () => {
+    const listing = { kind: "CROSS_REGISTER_LISTING" as const, observingJurisdiction: "SE" };
+    const listings = ["AAA", "BBB", "CCC", "DDD"].map((partyId) => {
+      const record = sampleRecord(partyId, "se-energimyndigheten", "DK");
+      return { ...record, source: { ...record.source, official: false, observation: listing } };
+    });
+    const rewritten = (status?: "ACTIVE") =>
+      listings.map((record) => ({
+        ...record,
+        status: "UNKNOWN" as const,
+        source: { ...record.source, observation: { ...listing, ...(status && { status }) } },
+        metadata: { statusPolicy: "unknown-non-official-country-with-official-idro" },
+      }));
+
+    it.each([
+      { case: "before the upstream status existed", previous: rewritten() },
+      { case: "with the upstream status", previous: rewritten("ACTIVE") },
+    ])(
+      "counts no change when the upstream data is unchanged, published $case",
+      async ({ previous }) => {
+        const source = await loadSourceDefinition("se-energimyndigheten");
+        const issues = checkSafetyThresholds(source, previous, listings, 0, "<html></html>");
+
+        expect(issues.filter((issue) => issue.code === "MASS_CHANGE")).toEqual([]);
+      },
+    );
+
+    it("still counts an upstream status change as a change", async () => {
+      const source = await loadSourceDefinition("se-energimyndigheten");
+      const current = listings.map((record) => ({ ...record, status: "INACTIVE" as const }));
+      const issues = checkSafetyThresholds(source, rewritten(), current, 0, "<html></html>");
+
+      expect(issues.some((issue) => issue.code === "MASS_CHANGE")).toBe(true);
+    });
+  });
+
   it("still detects mass changes in upstream data", async () => {
     const source = await loadSourceDefinition("fr-afirev");
     const previous = ["A", "B", "C", "D"].map((partyId) => sampleRecord(partyId));

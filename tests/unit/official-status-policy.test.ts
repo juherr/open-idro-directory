@@ -37,7 +37,61 @@ describe("official status policy", () => {
     expect(records[1]?.status).toBe("INACTIVE");
     expect(records[1]?.metadata.statusPolicy).toBeUndefined();
   });
+
+  it("keeps the upstream status of a rewritten record in its observation block", () => {
+    const records = applyOfficialStatusPolicy([
+      sampleRecord({ key: "official:IE:BLK:CPO", countryCode: "IE", official: true }),
+      sampleRecord({ key: "secondary:IE:BLK:CPO", countryCode: "IE", official: false }),
+    ]);
+
+    expect(records[0]?.source.observation).not.toHaveProperty("status");
+    expect(records[1]?.source.observation).toEqual({ ...LISTING, status: "ACTIVE" });
+  });
+
+  it("is idempotent, including on a record published before the upstream status existed", () => {
+    const once = applyOfficialStatusPolicy([
+      sampleRecord({ key: "official:IE:BLK:CPO", countryCode: "IE", official: true }),
+      sampleRecord({ key: "secondary:IE:BLK:CPO", countryCode: "IE", official: false }),
+    ]);
+    const legacy = once.map((record) =>
+      record.metadata.statusPolicy === undefined
+        ? record
+        : { ...record, source: { ...record.source, observation: LISTING } },
+    );
+
+    expect(applyOfficialStatusPolicy(once)).toEqual(once);
+    expect(applyOfficialStatusPolicy(legacy)).toEqual(once);
+  });
+
+  // `mergeGeneratedRecords` carries the previous metadata forward, so a record
+  // the policy no longer covers may still hold the marks of the last rewrite.
+  it.each([
+    { case: "rewritten", status: "UNKNOWN" as const, upstream: { status: "ACTIVE" as const } },
+    { case: "rewritten before the upstream status existed", status: "UNKNOWN" as const },
+    { case: "fresh from the connector", status: "ACTIVE" as const },
+  ])(
+    "restores the upstream status of a record the policy no longer covers ($case)",
+    ({ status, upstream }) => {
+      const record = sampleRecord({
+        key: "secondary:GB:ABC:CPO",
+        countryCode: "GB",
+        official: false,
+      });
+      const [restored] = applyOfficialStatusPolicy([
+        {
+          ...record,
+          status,
+          source: { ...record.source, observation: { ...LISTING, ...upstream } },
+          metadata: { statusPolicy: "unknown-non-official-country-with-official-idro" },
+        },
+      ]);
+
+      expect(restored).toEqual(record);
+    },
+  );
 });
+
+const LISTING = { kind: "CROSS_REGISTER_LISTING" as const, observingJurisdiction: "SE" };
 
 function sampleRecord({
   key,
@@ -68,6 +122,7 @@ function sampleRecord({
       firstSeenAt: "2026-06-16T00:00:00.000Z",
       lastSeenAt: "2026-06-16T00:00:00.000Z",
       retrievedAt: "2026-06-16T00:00:00.000Z",
+      observation: official ? { kind: "ASSIGNMENT", observingJurisdiction: countryCode } : LISTING,
     },
     metadata: {},
   };

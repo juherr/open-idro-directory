@@ -33,10 +33,16 @@ export type ObservationKind = z.infer<typeof observationKindSchema>;
  * `CROSS_REGISTER_LISTING`, the source's jurisdiction when it declares exactly
  * one, and `null` when it covers several (a Benelux register cannot say which
  * of its countries observed the identifier).
+ *
+ * `status` is the status the register published, present only when the
+ * official status policy rewrote the record's `status` (see
+ * `metadata.statusPolicy`). Read `source.observation.status ?? status` for
+ * what the register says.
  */
 export const registryObservationSchema = z.object({
   kind: observationKindSchema,
   observingJurisdiction: emi3CountryCodeSchema.nullable(),
+  status: registryStatusSchema.optional(),
 });
 export type RegistryObservation = z.infer<typeof registryObservationSchema>;
 

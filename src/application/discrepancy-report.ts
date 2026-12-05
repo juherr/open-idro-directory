@@ -633,9 +633,13 @@ function normalizeName(name: string) {
     .trim();
 }
 
-// Cross-register listings are all published `UNKNOWN`, which says nothing.
+// A listing the status policy published `UNKNOWN` is compared by the status
+// its register published. A status still `UNKNOWN` says nothing.
 function sameStatus(left: NormalizedRegistryRecord, right: NormalizedRegistryRecord) {
-  return left.status === right.status || left.status === "UNKNOWN" || right.status === "UNKNOWN";
+  const [leftStatus, rightStatus] = [left, right].map(
+    (record) => record.source.observation?.status ?? record.status,
+  );
+  return leftStatus === rightStatus || leftStatus === "UNKNOWN" || rightStatus === "UNKNOWN";
 }
 
 function identifierOf(record: NormalizedRegistryRecord) {

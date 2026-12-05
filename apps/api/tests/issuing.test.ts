@@ -6,18 +6,36 @@ import {
   registryRoleSchema,
   registryStatusSchema,
 } from "@open-idro-directory/registry-model";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import { observationPayload, partyPayload } from "../src/application/mappers.js";
 import { SCHEMA_VERSION } from "../src/domain/constants.js";
 import { createApp, type Env } from "../src/http/app.js";
 import { openApiDocument } from "../src/openapi/document.js";
-import { dkMon, frOld, issuingD1, nlTnm, noXyz } from "./support/issuing-fixtures.js";
+import { release } from "./support/country-fixtures.js";
+import {
+  dkMon,
+  frOld,
+  issuingD1,
+  type IssuingScenario,
+  nlTnm,
+  noXyz,
+} from "./support/issuing-fixtures.js";
+import { migratedDatabase, recordingD1 } from "./support/sqlite-d1.js";
 
 type Party = {
   issuingCountry: string;
   preferredName: string;
   highestAuthorityLevel: string;
-  roles: Array<{ role: string; issuing: { confirmation: string | null; confirmedBy: unknown } }>;
+  roles: Array<{
+    role: string;
+    issuing: {
+      confirmation: string | null;
+      confirmedBy: unknown;
+      confirmedAt: string | null;
+      confirmingHealth: string | null;
+    };
+  }>;
 };
 type Observation = {
   sourceId: string;
@@ -48,7 +66,12 @@ describe("issuing confirmation in party responses", () => {
     expect(party.roles).toEqual([
       expect.objectContaining({
         role: "CPO",
-        issuing: { confirmation: "CONFIRMED", confirmedBy: ["dk-fstyr"] },
+        issuing: {
+          confirmation: "CONFIRMED",
+          confirmedBy: ["dk-fstyr"],
+          confirmedAt: "2026-11-16T05:00:00.000Z",
+          confirmingHealth: "CURRENT",
+        },
       }),
     ]);
 
@@ -80,6 +103,8 @@ describe("issuing confirmation in party responses", () => {
     expect(party.roles[0]?.issuing).toEqual({
       confirmation: "CONFIRMED",
       confirmedBy: ["benelux-idro"],
+      confirmedAt: "2026-10-01T05:00:00.000Z",
+      confirmingHealth: "STALE",
     });
 
     const observations = await get<{ items: Observation[] }>("/api/v1/parties/NL/TNM/observations");
@@ -95,19 +120,119 @@ describe("issuing confirmation in party responses", () => {
     expect(party.roles[0]?.issuing).toEqual({
       confirmation: "NO_ISSUING_SOURCE",
       confirmedBy: [],
+      confirmedAt: null,
+      confirmingHealth: null,
     });
   });
 
   it("answers null for the fields a row imported before migration 0006 lacks", async () => {
     const party = await get<Party>("/api/v1/parties/FR/OLD");
     expect(party.issuingCountry).toBe("FR");
-    expect(party.roles[0]?.issuing).toEqual({ confirmation: null, confirmedBy: null });
+    expect(party.roles[0]?.issuing).toEqual({
+      confirmation: null,
+      confirmedBy: null,
+      confirmedAt: null,
+      confirmingHealth: null,
+    });
 
     const observations = await get<{ items: Observation[] }>("/api/v1/parties/FR/OLD/observations");
     expect(observations.items[0]).toMatchObject({
       observationKind: null,
       observingJurisdiction: null,
       upstreamStatus: null,
+    });
+  });
+});
+
+describe("issuing confirmation date and health read from the migrated schema", () => {
+  // A role whose confirmation is not CONFIRMED but whose D1 columns are set:
+  // the API must not let a date or a health describe a missing confirmation.
+  const inconsistent: IssuingScenario = {
+    ...noXyz,
+    roles: noXyz.roles.map((role) => ({
+      ...role,
+      issuing_confirmation: "SOURCE_STALE",
+      issuing_confirmed_at: "2026-10-01T05:00:00.000Z",
+      issuing_confirming_health: "STALE",
+    })),
+  };
+
+  function seed(db: DatabaseSync, scenarios: IssuingScenario[]) {
+    db.exec("PRAGMA foreign_keys = OFF");
+    insert(db, "dataset_releases", [release]);
+    db.prepare("INSERT INTO active_dataset (singleton, dataset_release_id) VALUES (1, ?)").run(
+      release.id,
+    );
+    for (const scenario of scenarios) {
+      insert(db, "parties", [scenario.party]);
+      insert(db, "party_roles", scenario.roles);
+      insert(db, "observations", scenario.observations);
+    }
+  }
+
+  function insert(db: DatabaseSync, table: string, rows: object[]) {
+    for (const row of rows) {
+      const columns = Object.keys(row);
+      db.prepare(
+        `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`,
+      ).run(...(Object.values(row) as SQLInputValue[]));
+    }
+  }
+
+  async function issuingOf(path: string, scenarios: IssuingScenario[]) {
+    const db = migratedDatabase();
+    seed(db, scenarios);
+    const response = await createApp().request(path, undefined, {
+      REGISTRY_DB: recordingD1(db, []),
+    } satisfies Env);
+    expect(response.status, path).toBe(200);
+    return ((await response.json()) as { data: Party }).data.roles[0]?.issuing;
+  }
+
+  it("answers a confirmation by a current register with its date", async () => {
+    expect(await issuingOf("/api/v1/parties/DK/MON", [dkMon])).toEqual({
+      confirmation: "CONFIRMED",
+      confirmedBy: ["dk-fstyr"],
+      confirmedAt: "2026-11-16T05:00:00.000Z",
+      confirmingHealth: "CURRENT",
+    });
+  });
+
+  it("answers a confirmation by a stale register as stale", async () => {
+    expect(await issuingOf("/api/v1/parties/NL/TNM", [nlTnm])).toMatchObject({
+      confirmation: "CONFIRMED",
+      confirmedAt: "2026-10-01T05:00:00.000Z",
+      confirmingHealth: "STALE",
+    });
+  });
+
+  it("answers null for both when the role is not confirmed", async () => {
+    expect(await issuingOf("/api/v1/parties/NO/XYZ", [noXyz])).toMatchObject({
+      confirmation: "NO_ISSUING_SOURCE",
+      confirmedAt: null,
+      confirmingHealth: null,
+    });
+    expect(await issuingOf("/api/v1/parties/NO/XYZ", [inconsistent])).toMatchObject({
+      confirmation: "SOURCE_STALE",
+      confirmedAt: null,
+      confirmingHealth: null,
+    });
+  });
+
+  it("answers null for a confirmation imported before the columns were filled", async () => {
+    const legacy: IssuingScenario = {
+      ...dkMon,
+      roles: dkMon.roles.map((role) => ({
+        ...role,
+        issuing_confirmed_at: null,
+        issuing_confirming_health: null,
+      })),
+    };
+    expect(await issuingOf("/api/v1/parties/DK/MON", [legacy])).toEqual({
+      confirmation: "CONFIRMED",
+      confirmedBy: ["dk-fstyr"],
+      confirmedAt: null,
+      confirmingHealth: null,
     });
   });
 });
@@ -128,9 +253,9 @@ describe("OpenAPI party and observation components", () => {
   const role = schemas.PartyRole as Schema;
   const observation = schemas.Observation as Schema;
 
-  it("is version 1.7.0", () => {
-    expect(SCHEMA_VERSION).toBe("1.7.0");
-    expect(document.info.version).toBe("1.7.0");
+  it("is version 1.8.0", () => {
+    expect(SCHEMA_VERSION).toBe("1.8.0");
+    expect(document.info.version).toBe("1.8.0");
   });
 
   it("references the components from the party and observation responses", () => {
@@ -149,11 +274,24 @@ describe("OpenAPI party and observation components", () => {
       "#/components/schemas/IssuingConfirmation",
     );
     const issuing = schemas.IssuingConfirmation as Schema;
-    expect(issuing.required).toEqual(["confirmation", "confirmedBy"]);
+    expect(issuing.required).toEqual([
+      "confirmation",
+      "confirmedBy",
+      "confirmedAt",
+      "confirmingHealth",
+    ]);
     expect(issuing.properties?.confirmation?.enum).toEqual([
       ...issuingConfirmationSchema.options,
       null,
     ]);
+    expect(issuing.properties?.confirmedAt?.type).toEqual(["string", "null"]);
+    expect(issuing.properties?.confirmingHealth?.enum).toEqual([
+      "CURRENT",
+      "STALE",
+      "UNAVAILABLE",
+      null,
+    ]);
+    expect(issuing.properties?.confirmingHealth?.description).toMatch(/not current/);
     expect(observation.properties?.observationKind?.enum).toEqual([
       ...observationKindSchema.options,
       null,

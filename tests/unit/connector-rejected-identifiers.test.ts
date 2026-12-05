@@ -243,6 +243,7 @@ const CASES: RejectionCase[] = [
             isCpo: true,
             isEmsp: false,
             registerDate: null,
+            registerUrl: null,
           },
         ],
       }),

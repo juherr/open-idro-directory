@@ -137,12 +137,13 @@ export async function buildRegistry(sources: SourceDefinition[], options: BuildO
         body: snapshot.body,
         retrievedAt: snapshot.metadata.retrievedAt,
       });
+      const previous = previousRecordsOf(source.id);
       const normalized = await connector.normalize({
         source,
         records: parsed.records,
         retrievedAt: snapshot.metadata.retrievedAt,
+        previous,
       });
-      const previous = previousRecordsOf(source.id);
       const safetyPrevious = filterSourcePresentRecords(previous);
       const safety = checkSafetyThresholds(
         source,

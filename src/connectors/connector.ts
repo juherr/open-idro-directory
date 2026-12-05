@@ -40,6 +40,11 @@ export interface NormalizeInput<TRecord> {
   source: SourceDefinition;
   records: TRecord[];
   retrievedAt: string;
+  /**
+   * The records this source last published, when the caller has them. A
+   * connector may compare against them, for example to refuse an older edition.
+   */
+  previous?: readonly NormalizedRegistryRecord[];
 }
 
 export interface NormalizeOutput {

@@ -6,6 +6,7 @@ import { fetchSources, isFetchFailure } from "./application/fetch-sources.js";
 import { validateGeneratedRegistry } from "./application/validate-registry.js";
 import {
   diffAgainstGit,
+  discoveryFallbacks,
   runFindings,
   writeChangeReport,
   type SourceFailure,
@@ -61,6 +62,7 @@ program
       const sources = await loadSourceDefinitions();
       const result = await buildRegistry(sources, compactOptions({ sourceId: options.source }));
       const failures = reportSourceFailures(result.results);
+      reportDiscoveryFallbacks(result.results);
       console.log(
         `Built ${result.records.length} normalized record(s), ${failures.length} source(s) failed, ${result.discrepancies.summary.totalFindings} discrepancy finding(s) reported.`,
       );
@@ -99,11 +101,13 @@ program
       // A source that failed keeps its previous records, so the datasets are
       // published either way and the report is what makes the failure visible.
       const failures = reportSourceFailures(result.results);
+      const fallbacks = reportDiscoveryFallbacks(result.results);
       await writeChangeReport(
         sources,
         result.rebuiltSourceIds,
         failures,
         runFindings(result.records, result.invalidHistory, sources),
+        fallbacks,
       );
       console.log(
         `Updated ${result.records.length} normalized record(s), ${failures.length} source(s) failed, ${result.discrepancies.summary.totalFindings} discrepancy finding(s) reported.`,
@@ -189,6 +193,14 @@ function reportSourceFailures(results: SourceBuildResult[]) {
       .filter((result) => result.errors.length > 0)
       .map((result) => ({ sourceId: result.sourceId, error: result.latestError ?? "unknown" })),
   );
+}
+
+function reportDiscoveryFallbacks(results: SourceBuildResult[]) {
+  const fallbacks = discoveryFallbacks(results);
+  for (const fallback of fallbacks) {
+    console.error(`Source ${fallback.sourceId} used its fallback URL: ${fallback.message}`);
+  }
+  return fallbacks;
 }
 
 function reportFailures(failures: SourceFailure[]) {

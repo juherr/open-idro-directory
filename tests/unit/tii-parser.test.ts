@@ -156,6 +156,7 @@ describe("TII parser", () => {
           isCpo: true,
           isEmsp: true,
           registerDate: "2026-11-09",
+          registerUrl: null,
         },
       ],
     });
@@ -201,6 +202,7 @@ function tiiRow(idroIssuedPartyId: string) {
     isCpo: true,
     isEmsp: false,
     registerDate: "2026-11-09",
+    registerUrl: null,
   };
 }
 

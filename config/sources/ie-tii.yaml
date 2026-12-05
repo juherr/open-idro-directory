@@ -39,8 +39,9 @@ notes: >
   (https://www.irishstatutebook.ie/2026/en/si/0052.html). TII publishes the official
   Irish IDRO public register as a PDF, hosted on zevi.ie since the 9 November 2026
   edition. Each edition has a dated URL; the latest one is linked from
-  https://www.zevi.ie/alternative-fuels-data-office/what-is-the-identification-registration-organisation,
-  which TII's IDRO page links to. The descriptor URL is updated by hand until the
-  connector discovers it from that page (follow-up #185). The connector extracts
+  https://www.zevi.ie/afi-data-office/what-is-the-identification-registration-organisation,
+  which TII's IDRO page links to. The connector discovers the edition from that
+  page; the descriptor URL is only its fallback, and an edition older than the
+  published one is refused. The connector extracts
   text from the PDF and normalizes the IDRO-issued party ID for CPO and eMSP rows. Open
   IDRO Directory is an independent aggregation and is not an official TII service.

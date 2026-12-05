@@ -162,6 +162,14 @@ confirmation, confirmedBy }` block saying what the registers of the
 
 ### Changed
 
+- The Irish register (`ie-tii`) now follows each new edition on its own: the
+  connector fetches the dated PDF the ZEVI "What is the IDRO?" page links,
+  instead of a URL updated by hand. Its records' `source.sourceUrl` names the
+  edition fetched. When the page cannot tell, the descriptor URL is fetched
+  with a `TII_REGISTER_DISCOVERY_FAILED` warning, and an edition older than
+  the published one is refused (`TII_OLDER_EDITION`): the source keeps its
+  records and is reported stale. The change report states each change of
+  edition and lists discovery fallbacks (#185).
 - Country summaries (`/api/v1/countries/{countryCode}`) now read statistics
   the import precomputes per country (migration `0011_country_stats.sql`)
   instead of aggregating the country's rows on each request: about 43 D1 rows

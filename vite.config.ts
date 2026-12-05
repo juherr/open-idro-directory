@@ -28,6 +28,8 @@ export default defineConfig({
       "tests/fixtures/ie-tii/idro-public-register.json",
       "tests/fixtures/ie-tii/idro-public-register-2026-11-09.json",
       "tests/fixtures/ie-tii/idro-public-register-2026-11-30.json",
+      // The zevi.ie page that links the current register edition, as served.
+      "tests/fixtures/ie-tii/idro-listing-page-2026-12.html",
       // Trimmed from a live `/ocpi/static` capture: CPOs and locations removed,
       // every kept field and value as TII serves it.
       "tests/fixtures/ie-tii-dxp/static.json",

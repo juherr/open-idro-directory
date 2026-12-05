@@ -170,6 +170,7 @@ describe("EV Roam parser", () => {
           isCpo: true,
           isEmsp: true,
           registerDate: null,
+          registerUrl: null,
         },
       ],
     });

@@ -619,6 +619,12 @@ export function toNonIdrrObservations(
     .sort((a, b) => a.key.localeCompare(b.key));
 }
 
+/**
+ * The width of a discrepancy key: the zero-padded ordinal orders as text, in
+ * `ORDER BY key` and in the API cursor, only while it fits this many digits.
+ */
+export const DISCREPANCY_KEY_WIDTH = 6;
+
 /** The report's shape as far as `toDiscrepancies` reads the raw evidence. */
 interface RawDiscrepancyReport {
   countries: Array<{ pairs: Array<{ findings: Array<{ evidence: unknown[] }> }> }>;
@@ -635,6 +641,15 @@ interface RawDiscrepancyReport {
 export function toDiscrepancies(rawReport: unknown, datasetReleaseId: string): DiscrepancyRow[] {
   const report = parseDiscrepancyReport(rawReport);
   const raw = rawReport as RawDiscrepancyReport;
+  const findingCount = report.countries
+    .flatMap((country) => country.pairs)
+    .reduce((count, pair) => count + pair.findings.length, 0);
+  if (findingCount >= 10 ** DISCREPANCY_KEY_WIDTH) {
+    throw new Error(
+      `Discrepancy report holds ${findingCount} findings; ` +
+        `${DISCREPANCY_KEY_WIDTH}-digit keys order at most ${10 ** DISCREPANCY_KEY_WIDTH - 1}.`,
+    );
+  }
   const rows: DiscrepancyRow[] = [];
   report.countries.forEach((country, countryIndex) =>
     country.pairs.forEach((pair, pairIndex) =>
@@ -642,7 +657,7 @@ export function toDiscrepancies(rawReport: unknown, datasetReleaseId: string): D
         const { identifier } = finding;
         const rawFinding = raw.countries[countryIndex]!.pairs[pairIndex]!.findings[findingIndex]!;
         rows.push({
-          key: String(rows.length + 1).padStart(6, "0"),
+          key: String(rows.length + 1).padStart(DISCREPANCY_KEY_WIDTH, "0"),
           dataset_release_id: datasetReleaseId,
           party_key: identifier ? partyKey(identifier.countryCode, identifier.partyId) : null,
           country_code: finding.countryCode,

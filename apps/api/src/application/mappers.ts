@@ -358,20 +358,29 @@ export function discrepancyPayload(row: DiscrepancyRow) {
     category: row.category,
     severity: row.severity,
     confidence: row.confidence,
-    identifier:
-      row.party_key === null
-        ? null
-        : {
-            // party_key is `CC:PID`, built from the identifier itself.
-            countryCode: row.party_key.slice(0, row.party_key.indexOf(":")),
-            partyId: row.party_id,
-            role: row.role,
-            eMobilityId: row.e_mobility_id,
-          },
+    identifier: discrepancyIdentifier(row),
     issuingConfirmation: row.issuing_confirmation,
     reason: row.reason,
     summary: row.summary,
     evidence: parseJson<unknown[]>(row.evidence_json),
+  };
+}
+
+/**
+ * The identifier a finding names, or `null` unless the row holds all of it:
+ * the import writes party_key, party_id, role and e_mobility_id together, so
+ * a partial identifier is never answered. party_key is `CC:PID`, built from
+ * the identifier itself (country_code is the finding's country).
+ */
+function discrepancyIdentifier({ party_key, party_id, role, e_mobility_id }: DiscrepancyRow) {
+  if (party_key === null || party_id === null || role === null || e_mobility_id === null) {
+    return null;
+  }
+  return {
+    countryCode: party_key.slice(0, party_key.indexOf(":")),
+    partyId: party_id,
+    role,
+    eMobilityId: e_mobility_id,
   };
 }
 

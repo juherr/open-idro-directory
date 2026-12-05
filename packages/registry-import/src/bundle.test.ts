@@ -7,8 +7,10 @@ import { E2E_FIXTURE, writeE2eDataset } from "../../../tests/e2e/fixtures/datase
 import {
   buildImportBundle,
   computeImportFingerprint,
+  DISCREPANCY_KEY_WIDTH,
   type ImportBundle,
   toConflicts,
+  toDiscrepancies,
   toImportSql,
   toObservations,
   toRegistryRows,
@@ -906,6 +908,33 @@ describe("discrepancies", () => {
       withDataset(malformed, (dataDir) => buildImportBundle({ dataDir })),
     ).rejects.toThrow(
       /Malformed discrepancy report: countries\.0\.pairs\.1\.findings\.0\.category/,
+    );
+  });
+
+  it("fails when the report holds more findings than its keys can order", () => {
+    const country = report.countries[0]!;
+    const pair = country.pairs[0]!;
+    // One shared finding, repeated one past the last ordinal the keys hold.
+    const oversized = {
+      ...report,
+      countries: [
+        {
+          ...country,
+          pairs: [
+            {
+              ...pair,
+              findings: Array.from(
+                { length: 10 ** DISCREPANCY_KEY_WIDTH },
+                () => pair.findings[0]!,
+              ),
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(() => toDiscrepancies(oversized, "release")).toThrow(
+      `Discrepancy report holds ${10 ** DISCREPANCY_KEY_WIDTH} findings`,
     );
   });
 

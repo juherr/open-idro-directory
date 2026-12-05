@@ -9,6 +9,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- `GET /api/v1/discrepancies` lists the findings of the discrepancy report,
+  where the issuing registers and the other sources disagree, in report order,
+  filtered by `country`, `issuingRegistry`, `observedRegistry`, `category` and
+  `severity` (`HIGH`, `MEDIUM`, `LOW` or `INFO`), and paged with `limit` and
+  `cursor`. `GET /api/v1/parties/{countryCode}/{partyId}/discrepancies` lists
+  those naming one party, filtered by `category` and `severity`; a
+  well-formed party the registry does not hold answers `200` with an empty
+  list. Categories and evidence, source timestamps included, are served as
+  the report wrote them: a stale or unavailable issuing source stays under
+  its own category (`SOURCE_STALE`, `SOURCE_UNAVAILABLE`) and is never
+  presented as a removal. The D1 import fills a new `discrepancies` table
+  (migration `0012_discrepancies.sql`) from `data/reports/discrepancies.json`.
+  API schema version is now 1.6.0 (#120).
 - `GET /api/v1/parties/{countryCode}/{partyId}/non-idrr-observations` lists
   the observations of non-IDRR sources such as the TII DXP for a party, with
   their scheme, source, observation type, evidence URL, licence attribution,

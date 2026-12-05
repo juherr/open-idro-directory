@@ -52,6 +52,12 @@ validity:
   - `observingJurisdiction` is the country of the register that published the
     observation, or `null` for a listing by a register covering several
     countries (Benelux).
+  - `upstreamStatus` is the status the register published when the status
+    policy rewrote `status` (an `ACTIVE` listing of a country with official
+    records is served `UNKNOWN`), and `null` otherwise. Read
+    `upstreamStatus ?? status` for what the observing register says. It is
+    `null` on every observation until the first import after migration `0013`
+    (API schema 1.7.0) of a dataset rebuilt with the field.
 - `roles[].issuing`: what the issuing country's register says about the
   identifier and role, evaluated independently of any listing elsewhere.
   `confirmation` is one of:
@@ -72,7 +78,9 @@ a `preferredName` taken from `dk-fstyr`, and for each role
 observations list both the `dk-fstyr` `ASSIGNMENT` and the
 `se-energimyndigheten` `CROSS_REGISTER_LISTING` with
 `observingJurisdiction: "SE"`: the Swedish listing does not imply a Swedish
-assignment.
+assignment. That listing is served `status: "UNKNOWN"` with
+`upstreamStatus: "ACTIVE"`: Sweden lists it as active, but cannot speak for the
+Danish issuer.
 
 `status`, `highestAuthorityLevel` and `hasConflict`, on the party and on each
 role, are derived convenience values computed from the observations. They never

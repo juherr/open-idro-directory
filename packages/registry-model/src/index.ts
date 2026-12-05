@@ -61,3 +61,15 @@ export {
   nonIdrrObservationImportSnapshotSchema,
   type NonIdrrObservationImportSnapshot,
 } from "./non-idrr-observation-snapshot.js";
+export {
+  discrepancyCategorySchema,
+  discrepancyConfidenceSchema,
+  discrepancyImportReportSchema,
+  discrepancySeveritySchema,
+  parseDiscrepancyReport,
+  type DiscrepancyCategory,
+  type DiscrepancyConfidence,
+  type DiscrepancyImportFinding,
+  type DiscrepancyImportReport,
+  type DiscrepancySeverity,
+} from "./discrepancy-report.js";

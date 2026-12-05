@@ -378,8 +378,8 @@ block is not counted, and a state no record carries has no key.
   before it existed carry none, and every record gains it at the next scheduled
   run.
 - The CSV columns are appended after the existing ones, so a consumer that
-  reads columns by position keeps working. Their header names are snake_case,
-  unlike the camelCase columns before them. The columns and
+  reads columns by position keeps working. Their header names are camelCase,
+  like the columns before them. The columns and
   `recordsByIssuingConfirmation` appear with the next scheduled run; the
   issuing cells stay empty for any record that carries no `issuing` block.
 - `confirmedAt` and `confirmingHealth` are optional even on a `CONFIRMED`

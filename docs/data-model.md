@@ -155,6 +155,8 @@ before the field existed carry only `metadata.statusPolicy`, on an `UNKNOWN`
 status read as an upstream `ACTIVE`. A rebuild never carries the mark over
 from the previous publication, so a stale one, such as on the `gb-evroam`
 listings the connector itself publishes `UNKNOWN`, goes on the next rebuild.
+The API serves the field as `upstreamStatus` on each observation
+(`observations.upstream_status` in D1, see `docs/d1-import.md`).
 
 The safety thresholds compare records as their register published them, so a
 rewrite is never counted as an upstream change. A status conflict

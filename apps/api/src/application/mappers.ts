@@ -322,6 +322,7 @@ export function observationPayload(row: ObservationRow) {
     // Unknown, not empty, until the first import after migration 0006.
     observationKind: row.observation_kind,
     observingJurisdiction: row.observing_jurisdiction,
+    upstreamStatus: row.upstream_status,
     firstSeenAt: row.first_seen_at,
     lastSeenAt: row.last_seen_at,
     retrievedAt: row.retrieved_at,

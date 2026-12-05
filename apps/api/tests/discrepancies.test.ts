@@ -4,6 +4,7 @@ import {
   discrepancySeveritySchema,
 } from "@open-idro-directory/registry-model";
 import { describe, expect, it } from "vitest";
+import { discrepancyPayload } from "../src/application/mappers.js";
 import { createApp } from "../src/http/app.js";
 import {
   CACHE_CONTROL,
@@ -347,6 +348,34 @@ describe("GET /api/v1/parties/{cc}/{pid}/discrepancies (#120)", () => {
     expect(body.error.code).toBe("UNSUPPORTED_IDENTIFIER");
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(response.headers.get("etag")).toBeNull();
+  });
+});
+
+describe("discrepancyPayload", () => {
+  it("names a complete identifier", () => {
+    expect(discrepancyPayload(finding({})).identifier).toEqual({
+      countryCode: "FR",
+      partyId: "ABC",
+      role: "CPO",
+      eMobilityId: "FRABC",
+    });
+  });
+
+  it("answers no identifier for a row without one", () => {
+    expect(
+      discrepancyPayload(
+        finding({ party_key: null, party_id: null, role: null, e_mobility_id: null }),
+      ).identifier,
+    ).toBeNull();
+  });
+
+  it.each([
+    ["party_key", { party_key: null }],
+    ["party_id", { party_id: null }],
+    ["role", { role: null }],
+    ["e_mobility_id", { e_mobility_id: null }],
+  ] as const)("answers no identifier when %s is NULL, never a partial one", (_, overrides) => {
+    expect(discrepancyPayload(finding(overrides)).identifier).toBeNull();
   });
 });
 

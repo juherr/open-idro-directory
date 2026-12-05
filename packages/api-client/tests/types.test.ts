@@ -25,6 +25,7 @@ import type {
   Dataset,
   Discrepancy,
   DiscrepancyCategoryFilter,
+  DiscrepancyIdentifier,
   DiscrepancySeverityFilter,
   Observation,
   Page,
@@ -64,6 +65,16 @@ describe("client DTOs against the API mappers", () => {
 
   it("matches discrepancyPayload", () => {
     expectTypeOf<DiscrepancyPayload>().toExtend<Discrepancy>();
+    // OpenAPI's DiscrepancyIdentifier: every field is a string, never null.
+    expectTypeOf<NonNullable<DiscrepancyPayload["identifier"]>>().toEqualTypeOf<{
+      countryCode: string;
+      partyId: string;
+      role: string;
+      eMobilityId: string;
+    }>();
+    expectTypeOf<DiscrepancyIdentifier>().toEqualTypeOf<
+      NonNullable<DiscrepancyPayload["identifier"]>
+    >();
     expectTypeOf<ReturnType<typeof listPayload<DiscrepancyRow, DiscrepancyPayload>>>().toExtend<
       Page<Discrepancy>
     >();

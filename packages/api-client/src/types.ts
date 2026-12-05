@@ -120,9 +120,9 @@ export interface Page<T> {
 /** The identifier a discrepancy finding names. */
 export interface DiscrepancyIdentifier {
   countryCode: string;
-  partyId: string | null;
-  role: string | null;
-  eMobilityId: string | null;
+  partyId: string;
+  role: string;
+  eMobilityId: string;
 }
 
 /** `discrepancyPayload` (API 1.6.0): one finding of the discrepancy report. */

@@ -135,6 +135,27 @@
               "UNAVAILABLE"
             ]
           }
+        },
+        "dependentRequired": {
+          "confirmedAt": [
+            "confirmingHealth"
+          ],
+          "confirmingHealth": [
+            "confirmedAt"
+          ]
+        },
+        "if": {
+          "properties": {
+            "confirmation": {
+              "const": "CONFIRMED"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "confirmedAt": false,
+            "confirmingHealth": false
+          }
         }
       }
     }

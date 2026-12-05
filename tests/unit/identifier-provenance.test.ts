@@ -420,6 +420,21 @@ describe("confirmation freshness", () => {
     });
   });
 
+  it("marks a confirmation by a register missing from the health map UNAVAILABLE", () => {
+    const { "pl-eipa": _omitted, ...withoutPlEipa } = allCurrent;
+    const classification = classifyIdentifierProvenance(
+      [record("pl-eipa", "PL", "XYZ")],
+      allSources,
+      withoutPlEipa,
+    );
+
+    expect(classification.get("PL:XYZ:CPO")).toMatchObject({
+      confirmation: "CONFIRMED",
+      confirmedAt: RETRIEVED_AT,
+      confirmingHealth: "UNAVAILABLE",
+    });
+  });
+
   it("keeps the latest retrieval and the best health among the confirming registers", () => {
     const records = [
       record("de-first", "DE", "ABC", "CPO", { retrievedAt: LATER }),
@@ -495,6 +510,43 @@ describe("confirmation freshness", () => {
         confirmingHealth: "FRESH",
       }).success,
     ).toBe(false);
+  });
+
+  it("rejects a date or a health on a block that is not confirmed", () => {
+    const notFound = { country: "PL", confirmation: "NOT_FOUND", confirmedBy: [] };
+
+    expect(
+      issuingProvenanceSchema.safeParse({ ...notFound, confirmedAt: RETRIEVED_AT }).success,
+    ).toBe(false);
+    expect(
+      issuingProvenanceSchema.safeParse({ ...notFound, confirmingHealth: "CURRENT" }).success,
+    ).toBe(false);
+    expect(issuingProvenanceSchema.safeParse(notFound).success).toBe(true);
+  });
+
+  it("rejects a confirmation carrying only one of its date and health", () => {
+    const confirmed = { country: "PL", confirmation: "CONFIRMED", confirmedBy: ["pl-eipa"] };
+
+    expect(
+      issuingProvenanceSchema.safeParse({ ...confirmed, confirmingHealth: "CURRENT" }).success,
+    ).toBe(false);
+    expect(
+      issuingProvenanceSchema.safeParse({ ...confirmed, confirmedAt: RETRIEVED_AT }).success,
+    ).toBe(false);
+  });
+
+  it("accepts a confirmation with both its date and health, or with neither", () => {
+    const confirmed = { country: "PL", confirmation: "CONFIRMED", confirmedBy: ["pl-eipa"] };
+
+    // Confirmations published before the two fields existed carry neither.
+    expect(issuingProvenanceSchema.safeParse(confirmed).success).toBe(true);
+    expect(
+      issuingProvenanceSchema.safeParse({
+        ...confirmed,
+        confirmedAt: RETRIEVED_AT,
+        confirmingHealth: "CURRENT",
+      }).success,
+    ).toBe(true);
   });
 });
 

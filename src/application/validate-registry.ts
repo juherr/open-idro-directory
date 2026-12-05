@@ -73,7 +73,8 @@ const observationSchema = {
 // Optional: derived on every build, records published before #49 carry none.
 // `confirmedBy` is empty unless `confirmation` is CONFIRMED. `confirmedAt` (an
 // ISO date-time) and `confirmingHealth` are set only on a CONFIRMED block, and
-// optional even there: confirmations published before #129 carry neither.
+// together, but optional even there: confirmations published before #129 carry
+// neither.
 const issuingSchema = {
   type: "object",
   required: ["country", "confirmation", "confirmedBy"],
@@ -84,6 +85,12 @@ const issuingSchema = {
     confirmedAt: { type: "string" },
     confirmingHealth: { enum: sourceHealthStateSchema.options },
   },
+  dependentRequired: {
+    confirmedAt: ["confirmingHealth"],
+    confirmingHealth: ["confirmedAt"],
+  },
+  if: { properties: { confirmation: { const: "CONFIRMED" } } },
+  else: { properties: { confirmedAt: false, confirmingHealth: false } },
 };
 
 const registryRecordSchema = {

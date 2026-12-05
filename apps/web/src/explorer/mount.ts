@@ -191,6 +191,8 @@ export function mountExplorer(root: HTMLElement): void {
     setText("detail-name", panel.name);
     setHtml("detail-status", panel.statusHtml);
     setHtml("detail-country", panel.countryHtml);
+    setHtml("detail-issuing-country", panel.issuingCountryHtml);
+    setHtml("detail-confirmation", panel.confirmationHtml);
     setHidden("detail-conflict", panel.conflictHidden);
     setText("detail-legal-name", panel.legalName);
     setText("detail-authority", panel.authority);

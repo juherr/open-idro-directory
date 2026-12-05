@@ -12,13 +12,8 @@ import { relativeTime } from "../i18n/format.ts";
 import type { Lang } from "../i18n/lang.ts";
 import type { ExplorerCommonCopy } from "./copy.ts";
 import { EXPLORER_CONSTANTS } from "./copy.ts";
-import {
-  authorityLevelLabel,
-  formatEnum,
-  formatIdentifier,
-  observationTypeLabel,
-  statusLabel,
-} from "./core.ts";
+import { authorityLevelLabel, formatEnum, formatIdentifier, statusLabel } from "./core.ts";
+import { issuingConfirmationHtml, observationFacts, type ProvenanceCopy } from "./provenance.ts";
 import { countryLinkHtml, statusBadgeHtml } from "./render.ts";
 import { errorKind, freshData, type SearchErrorKind } from "./search.ts";
 
@@ -152,7 +147,11 @@ export function createDetailController<T>(seams: DetailSeams<T>): DetailControll
 /** What the page needs to word the panel. */
 export interface DetailContext {
   lang: Lang;
-  copy: Pick<ExplorerCommonCopy, "obType" | "scheme" | "sourceValue" | "retrieved" | "viewSource">;
+  copy: Pick<
+    ExplorerCommonCopy,
+    "obType" | "scheme" | "sourceValue" | "retrieved" | "viewSource" | "publishedStatus"
+  > &
+    ProvenanceCopy;
   /** Source names by id, from `loadSourceNames`. */
   sourceNames: ReadonlyMap<string, string>;
   /** The clock of the relative times. */
@@ -173,6 +172,10 @@ export interface DetailPanelView {
   name: string;
   statusHtml: string;
   countryHtml: string;
+  /** The content of `#detail-issuing-country`: the country whose register issues the identifier. */
+  issuingCountryHtml: string;
+  /** The content of `#detail-confirmation`: one item per role. */
+  confirmationHtml: string;
   conflictHidden: boolean;
   legalName: string;
   authority: string;
@@ -196,6 +199,8 @@ const BLANK: DetailPanelView = {
   name: "",
   statusHtml: "",
   countryHtml: "",
+  issuingCountryHtml: "",
+  confirmationHtml: "",
   conflictHidden: true,
   legalName: "",
   authority: "",
@@ -248,6 +253,7 @@ function cellHtml(label: string, value: string): string {
 function observationHtml(observation: Observation, ctx: DetailContext): string {
   const { copy, lang } = ctx;
   const dot = observation.authorityLevel === "AUTHORITATIVE" ? "#1f9d55" : "#9a6a16";
+  const facts = observationFacts(observation, ctx);
   const sourceName = ctx.sourceNames.get(observation.sourceId) || observation.sourceId;
   const sourceUrl = safeExternalUrl(observation.sourceUrl, ctx.origin);
   const sourceLink = sourceUrl
@@ -257,11 +263,14 @@ function observationHtml(observation: Observation, ctx: DetailContext): string {
   return (
     `<article class="observation-card">` +
     `<div class="observation-head">` +
-    `<span class="source-name"><span class="status-dot" style="background:${dot}"></span>${escapeHtml(sourceName)}</span>` +
+    `<span class="source-name">${escapeHtml(sourceName)}</span>` +
     `<span class="source-id">${escapeHtml(observation.sourceId)}</span>` +
     `</div>` +
+    (facts.relation ? `<p class="observation-relation">${escapeHtml(facts.relation)}</p>` : "") +
+    `<div class="source-level"><span class="status-dot" style="background:${dot}" aria-hidden="true"></span>${escapeHtml(facts.level)}</div>` +
     `<div class="observation-grid">` +
-    cellHtml(copy.obType, observationTypeLabel(observation.observationType, lang)) +
+    cellHtml(copy.obType, facts.type) +
+    cellHtml(copy.publishedStatus, facts.published) +
     cellHtml(copy.scheme, formatEnum(observation.scheme)) +
     cellHtml(copy.sourceValue, observation.sourceValue || observation.sourceRecordId || "—") +
     cellHtml(copy.retrieved, relativeTime(retrieved, lang, ctx.now)) +
@@ -306,6 +315,8 @@ export function detailPanelView(state: DetailState, ctx: DetailContext): DetailP
         name: detail.preferredName || detail.legalName || detail.eMobilityId,
         statusHtml: statusBadgeHtml(detail.status, lang),
         countryHtml: countryLinkHtml(detail.countryCode, lang),
+        issuingCountryHtml: countryLinkHtml(detail.issuingCountry || detail.countryCode, lang),
+        confirmationHtml: issuingConfirmationHtml(detail, ctx),
         conflictHidden: !detail.hasConflict,
         legalName: detail.legalName || "—",
         authority: authorityLevelLabel(detail.highestAuthorityLevel, lang),

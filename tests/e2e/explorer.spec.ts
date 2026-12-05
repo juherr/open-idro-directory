@@ -46,13 +46,7 @@ test("explorer lists parties, loads the next page and opens the detail panel", a
   await expect(panel).toContainText("FR-RVK");
   await expect(panel).toContainText("Revoked");
   await expect(panel).toContainText("Revoked Charge France SAS");
-  // The country links twice: in the header and as the issuing country.
-  const franceLinks = panel.getByRole("link", { name: "France" });
-  await expect(franceLinks).toHaveCount(2);
-  await expect(franceLinks.first()).toBeVisible();
-  await expect(
-    panel.getByRole("region", { name: "Issuing authority" }).getByRole("link", { name: "France" }),
-  ).toBeVisible();
+  await expect(panel.getByRole("link", { name: "France" })).toBeVisible();
   await expect(panel).toContainText("AFIREV");
   await expect(panel).toContainText("Official assignment");
   await expect(panel.getByRole("link", { name: /View official source/ })).toHaveAttribute(

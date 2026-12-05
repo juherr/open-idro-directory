@@ -10,6 +10,7 @@ import type { DirectoryApi, Observation, PartyDetail } from "@open-idro-director
 import { escapeHtml } from "../html.ts";
 import { relativeTime } from "../i18n/format.ts";
 import type { Lang } from "../i18n/lang.ts";
+import { countryName } from "../i18n/shared.ts";
 import type { ExplorerCommonCopy } from "./copy.ts";
 import { EXPLORER_CONSTANTS } from "./copy.ts";
 import { authorityLevelLabel, formatEnum, formatIdentifier, statusLabel } from "./core.ts";
@@ -315,7 +316,11 @@ export function detailPanelView(state: DetailState, ctx: DetailContext): DetailP
         name: detail.preferredName || detail.legalName || detail.eMobilityId,
         statusHtml: statusBadgeHtml(detail.status, lang),
         countryHtml: countryLinkHtml(detail.countryCode, lang),
-        issuingCountryHtml: countryLinkHtml(detail.issuingCountry || detail.countryCode, lang),
+        // Text, not a link: the issuing country is the header's country,
+        // which `countryHtml` already links.
+        issuingCountryHtml: escapeHtml(
+          countryName(detail.issuingCountry || detail.countryCode, lang),
+        ),
         confirmationHtml: issuingConfirmationHtml(detail, ctx),
         conflictHidden: !detail.hasConflict,
         legalName: detail.legalName || "—",

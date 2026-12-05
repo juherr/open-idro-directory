@@ -3,6 +3,7 @@
 // the suite must not move when the scheduled update republishes it.
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { issuingSourceHealth } from "../../../src/application/issuing-source-health.js";
 import {
   classifyIdentifierProvenance,
   identifierRoleKey,
@@ -288,10 +289,16 @@ function e2eSources(
   ];
 }
 
-/** The health the classifier reads, as the build maps a source's result. */
+/**
+ * The health the classifier reads, mapped by the build's own rule from the
+ * result the published health stands for: its last attempt is the run.
+ */
 function healthState(entry: PublishedSource): SourceHealthState {
-  if (entry.health.lastSuccessfulRetrieval === null) return "UNAVAILABLE";
-  return entry.health.stale ? "STALE" : "CURRENT";
+  return issuingSourceHealth({
+    stale: entry.health.stale,
+    retrievedAt: entry.health.lastAttemptedRetrieval,
+    lastSuccessfulRetrieval: entry.health.lastSuccessfulRetrieval,
+  });
 }
 
 function toSourceDefinition(entry: PublishedSource): SourceDefinition {

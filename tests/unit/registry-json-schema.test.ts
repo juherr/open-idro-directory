@@ -3,6 +3,7 @@ import { registryInvalidSchema, registrySchema } from "../../src/application/val
 import {
   issuingConfirmationSchema,
   observationKindSchema,
+  sourceHealthStateSchema,
 } from "../../src/domain/registry-record.js";
 
 const OBSERVATION = {
@@ -66,10 +67,54 @@ describe("registry JSON schemas", () => {
           ],
         },
         confirmedBy: { type: "array", items: { type: "string", minLength: 1 } },
+        confirmedAt: { type: "string" },
+        confirmingHealth: { enum: ["CURRENT", "STALE", "UNAVAILABLE"] },
       },
+      dependentRequired: {
+        confirmedAt: ["confirmingHealth"],
+        confirmingHealth: ["confirmedAt"],
+      },
+      if: { properties: { confirmation: { const: "CONFIRMED" } } },
+      else: { properties: { confirmedAt: false, confirmingHealth: false } },
     });
     // Records published before the block existed stay valid.
     expect(record.required).not.toContain("issuing");
+  });
+
+  it("accepts a confirmation with or without its date and health", () => {
+    const issuing = registrySchema.items.properties.issuing;
+
+    // Confirmations published before the two fields existed stay valid.
+    expect(issuing.required).not.toContain("confirmedAt");
+    expect(issuing.required).not.toContain("confirmingHealth");
+    expect(issuing.properties).toHaveProperty("confirmedAt");
+    expect(issuing.properties).toHaveProperty("confirmingHealth");
+  });
+
+  it("rejects a date or a health on a block that is not confirmed", () => {
+    const issuing = registrySchema.items.properties.issuing;
+
+    // {confirmation: "NOT_FOUND", confirmedBy: [], confirmedAt: "..."} fails
+    // the else branch, a CONFIRMED block passes the if branch.
+    expect(issuing.if).toEqual({ properties: { confirmation: { const: "CONFIRMED" } } });
+    expect(issuing.else.properties).toEqual({ confirmedAt: false, confirmingHealth: false });
+    expect(issuing).not.toHaveProperty("then");
+  });
+
+  it("rejects a confirmation carrying only one of its date and health", () => {
+    const issuing = registrySchema.items.properties.issuing;
+
+    expect(issuing.dependentRequired).toEqual({
+      confirmedAt: ["confirmingHealth"],
+      confirmingHealth: ["confirmedAt"],
+    });
+  });
+
+  it("lists exactly the confirming health states the domain accepts", () => {
+    const health = registrySchema.items.properties.issuing.properties.confirmingHealth.enum;
+
+    expect(health).toEqual(sourceHealthStateSchema.options);
+    expect(health).not.toContain("FRESH");
   });
 
   it("lists exactly the issuing confirmations the domain accepts", () => {

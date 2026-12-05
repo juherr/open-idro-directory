@@ -8,9 +8,10 @@ import type {
   ObservationType,
   RegistryRole,
   RegistryStatus,
+  SourceHealthState,
 } from "../../registry-model/src/index.js";
 
-export const API_SCHEMA_VERSION = "1.7.0";
+export const API_SCHEMA_VERSION = "1.8.0";
 export const IMPORTER_VERSION = "0.1.0";
 
 export interface DatasetReleaseRow {
@@ -102,6 +103,13 @@ export interface PartyRoleRow {
   issuing_confirmation: IssuingConfirmation | null;
   /** Stable JSON of `issuing.confirmedBy`; NULL with `issuing_confirmation`. */
   issuing_confirmed_by_json: string | null;
+  /**
+   * `issuing.confirmedAt`: the latest retrieval of a confirming record. NULL
+   * unless CONFIRMED, and for a confirmation published before the field.
+   */
+  issuing_confirmed_at: string | null;
+  /** `issuing.confirmingHealth`; NULL with `issuing_confirmed_at`. */
+  issuing_confirming_health: SourceHealthState | null;
   dataset_release_id: string;
 }
 

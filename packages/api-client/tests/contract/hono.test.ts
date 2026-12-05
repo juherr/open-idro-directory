@@ -111,7 +111,12 @@ describe("api client against the Hono app", () => {
     expect(data.roles).toEqual([
       expect.objectContaining({
         role: "CPO",
-        issuing: { confirmation: "CONFIRMED", confirmedBy: ["fr-afirev"] },
+        issuing: {
+          confirmation: "CONFIRMED",
+          confirmedBy: ["fr-afirev"],
+          confirmedAt: "2026-01-01T00:00:00.000Z",
+          confirmingHealth: "CURRENT",
+        },
       }),
     ]);
     expect(data.sourceSummary).toEqual([{ id: "fr-afirev", url: "/api/v1/sources/fr-afirev" }]);

@@ -52,6 +52,25 @@ describe("change report diff", () => {
     expect(diffRecords([current], [published])).toMatchObject({ updated: [], unchanged: 1 });
   });
 
+  // Every run moves confirmedAt, and a register's health moves with it.
+  it("does not count a newer confirmation date or health as an update", () => {
+    const run = "2026-06-15T00:00:00.000Z";
+    const confirmed = (confirmedAt: string, confirmingHealth: "CURRENT" | "STALE") => ({
+      ...sampleRecord(run),
+      issuing: {
+        country: "FR",
+        confirmation: "CONFIRMED" as const,
+        confirmedBy: ["fr-afirev"],
+        confirmedAt,
+        confirmingHealth,
+      },
+    });
+
+    expect(
+      diffRecords([confirmed("2026-06-08T00:00:00.000Z", "STALE")], [confirmed(run, "CURRENT")]),
+    ).toMatchObject({ updated: [], unchanged: 1 });
+  });
+
   it("still counts a switch of observation kind as an update", async () => {
     const sources = await loadSourceDefinitions();
     const run = "2026-06-15T00:00:00.000Z";

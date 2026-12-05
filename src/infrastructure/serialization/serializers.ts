@@ -119,11 +119,15 @@ function toCsv(records: NormalizedRegistryRecord[], sources: SourceDefinition[])
     // The issuing cells are empty for records published before the block
     // existed; the observation kind is derived from the source for those, and
     // left empty for a register no source describes. `upstreamStatus` is
-    // empty unless the status policy rewrote `status`.
+    // empty unless the status policy rewrote `status`. The confirmation date
+    // and health are empty unless `issuingConfirmation` is CONFIRMED, and for
+    // confirmations published before they existed.
     "issuingCountry",
     "issuingConfirmation",
     "observationKind",
     "upstreamStatus",
+    "issuingConfirmedAt",
+    "issuingConfirmingHealth",
   ];
   const rows = records.map((record) => {
     const source = sourceById.get(record.source.registryId);
@@ -149,6 +153,8 @@ function toCsv(records: NormalizedRegistryRecord[], sources: SourceDefinition[])
       record.issuing?.confirmation ?? "",
       knownObservationOf(record, source)?.kind ?? "",
       record.source.observation?.status ?? "",
+      record.issuing?.confirmedAt ?? "",
+      record.issuing?.confirmingHealth ?? "",
     ].map(csvCell);
   });
   return [columns.join(","), ...rows.map((row) => row.join(","))].join("\n") + "\n";

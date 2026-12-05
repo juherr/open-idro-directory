@@ -1,8 +1,10 @@
+import type { z } from "zod";
 import type {
   IssuingConfirmation,
   IssuingProvenance,
   NormalizedRegistryRecord,
   RegistryRole,
+  sourceHealthStateSchema,
 } from "./registry-record.js";
 import { observationOf } from "./registry-observation.js";
 import {
@@ -16,6 +18,7 @@ import {
 export {
   issuingConfirmationSchema,
   issuingProvenanceSchema,
+  sourceHealthStateSchema,
   type IssuingConfirmation,
   type IssuingProvenance,
 } from "./registry-record.js";
@@ -26,7 +29,7 @@ export {
  * `UNAVAILABLE` (failed). Mapping build results or published health onto it
  * is the caller's job.
  */
-export type SourceHealthState = "CURRENT" | "STALE" | "UNAVAILABLE";
+export type SourceHealthState = z.infer<typeof sourceHealthStateSchema>;
 
 /** The identifier and role a classification is about: `CC:PID:ROLE`. */
 export function identifierRoleKey(
@@ -46,8 +49,12 @@ export function identifierRoleKey(
  * upstream status and whatever that source's health. Otherwise the answer
  * depends on the issuing registers' health: any disabled, failed or of unknown
  * health gives `SOURCE_UNAVAILABLE`, else any stale gives `SOURCE_STALE`, else
- * `NOT_FOUND`. Listings by other registers never confirm. The result does not
- * depend on the order of `records` or `sources`.
+ * `NOT_FOUND`. Listings by other registers never confirm. A confirmation
+ * carries `confirmedAt`, the latest `source.retrievedAt` among the confirming
+ * records, and `confirmingHealth`, the best effective health among the
+ * confirming registers (a disabled or unreported one counts as `UNAVAILABLE`);
+ * any other answer has neither key. The result does not depend on the order of
+ * `records` or `sources`.
  */
 export function classifyIdentifierProvenance(
   records: readonly NormalizedRegistryRecord[],
@@ -69,36 +76,77 @@ export function classifyIdentifierProvenance(
 
   const identifiers = new Map<
     string,
-    { country: string; role: RegistryRole; confirmedBy: Set<string> }
+    {
+      country: string;
+      role: RegistryRole;
+      confirmedBy: Set<string>;
+      confirmedAt: string | undefined;
+      confirmingHealth: SourceHealthState | undefined;
+    }
   >();
   for (const record of records) {
     const key = identifierRoleKey(record);
     let identifier = identifiers.get(key);
     if (!identifier) {
-      identifier = { country: record.countryCode, role: record.role, confirmedBy: new Set() };
+      identifier = {
+        country: record.countryCode,
+        role: record.role,
+        confirmedBy: new Set(),
+        confirmedAt: undefined,
+        confirmingHealth: undefined,
+      };
       identifiers.set(key, identifier);
     }
     const source = sourceById.get(record.source.registryId);
     if (source && confirms(record, source, coveringSources(record.countryCode))) {
       identifier.confirmedBy.add(source.id);
+      const { retrievedAt } = record.source;
+      if (
+        identifier.confirmedAt === undefined ||
+        Date.parse(retrievedAt) > Date.parse(identifier.confirmedAt)
+      ) {
+        identifier.confirmedAt = retrievedAt;
+      }
+      const health = healthOf(source, healthBySourceId);
+      if (
+        identifier.confirmingHealth === undefined ||
+        HEALTH_RANK[health] < HEALTH_RANK[identifier.confirmingHealth]
+      ) {
+        identifier.confirmingHealth = health;
+      }
     }
   }
 
   const classification = new Map<string, IssuingProvenance>();
-  for (const [key, { country, role, confirmedBy }] of identifiers) {
+  for (const [key, { country, role, confirmedBy, confirmedAt, confirmingHealth }] of identifiers) {
+    if (confirmedBy.size > 0 && confirmedAt !== undefined && confirmingHealth !== undefined) {
+      classification.set(key, {
+        country,
+        confirmation: "CONFIRMED",
+        confirmedBy: [...confirmedBy].sort(),
+        confirmedAt,
+        confirmingHealth,
+      });
+      continue;
+    }
     const covering = coveringSources(country);
     const issuing = covering.filter((source) => source.registry.supportedRoles.includes(role));
     classification.set(key, {
       country,
-      confirmation:
-        confirmedBy.size > 0
-          ? "CONFIRMED"
-          : unconfirmed(covering.length > 0, issuing, healthBySourceId),
-      confirmedBy: [...confirmedBy].sort(),
+      confirmation: unconfirmed(covering.length > 0, issuing, healthBySourceId),
+      confirmedBy: [],
     });
   }
   return classification;
 }
+
+// Lower is better: the confirming health is the best one among the
+// confirming registers.
+const HEALTH_RANK: Readonly<Record<SourceHealthState, number>> = {
+  CURRENT: 0,
+  STALE: 1,
+  UNAVAILABLE: 2,
+};
 
 /** Each record with the `issuing` block of its identifier and role. */
 export function withIssuingProvenance(
@@ -170,6 +218,16 @@ function confirms(
   return isIssuingAssignment(record, source, covering) && isInLatestRetrieval(record);
 }
 
+function healthOf(
+  source: SourceDefinition,
+  healthBySourceId: Readonly<Record<string, SourceHealthState>>,
+): SourceHealthState {
+  return effectiveHealthState(
+    source,
+    Object.hasOwn(healthBySourceId, source.id) ? healthBySourceId[source.id] : undefined,
+  );
+}
+
 function unconfirmed(
   covered: boolean,
   issuing: readonly SourceDefinition[],
@@ -177,12 +235,7 @@ function unconfirmed(
 ): IssuingConfirmation {
   if (!covered) return "NO_ISSUING_SOURCE";
   if (issuing.length === 0) return "UNSUPPORTED_ROLE";
-  const states = issuing.map((source) =>
-    effectiveHealthState(
-      source,
-      Object.hasOwn(healthBySourceId, source.id) ? healthBySourceId[source.id] : undefined,
-    ),
-  );
+  const states = issuing.map((source) => healthOf(source, healthBySourceId));
   if (states.includes("UNAVAILABLE")) return "SOURCE_UNAVAILABLE";
   if (states.includes("STALE")) return "SOURCE_STALE";
   return "NOT_FOUND";

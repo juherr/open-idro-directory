@@ -9,6 +9,24 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- Date and freshness of issuing confirmations: a `CONFIRMED` `issuing` block
+  in `data/registry.json` now says when it was last seen, `confirmedAt` (the
+  latest `source.retrievedAt` among the confirming records), and how fresh it
+  is, `confirmingHealth` (the best health among the confirming registers:
+  `CURRENT`, `STALE` or `UNAVAILABLE`). A `STALE` or `UNAVAILABLE` health
+  means the confirmation is not current: it holds as of `confirmedAt` only.
+  Both are absent unless the confirmation is `CONFIRMED`, and set together.
+  `data/registry.csv` appends `issuingConfirmedAt` and
+  `issuingConfirmingHealth` columns, empty otherwise. This change does not
+  rebuild `data/`: the committed `registry.json` and `registry.csv` gain the
+  fields and columns at the next scheduled run, and confirmations committed
+  before it carry neither until then. The API serves them as
+  `roles[].issuing.confirmedAt` and `roles[].issuing.confirmingHealth`,
+  `null` unless `CONFIRMED`, loaded by the D1 import into new
+  `party_roles.issuing_confirmed_at` and `issuing_confirming_health` columns
+  (migration `0014_issuing_confirmed_at.sql`). Existing confirmations show
+  `null` until the next scheduled update republishes the dataset with the
+  fields. API schema version is now 1.8.0 (#129).
 - `GET /api/v1/discrepancies` lists the findings of the discrepancy report,
   where the issuing registers and the other sources disagree, in report order,
   filtered by `country`, `issuingRegistry`, `observedRegistry`, `category` and

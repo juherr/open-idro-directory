@@ -57,6 +57,8 @@ export const role: PartyRoleRow = {
   has_conflict: 0,
   issuing_confirmation: "CONFIRMED",
   issuing_confirmed_by_json: '["fr-afirev"]',
+  issuing_confirmed_at: "2026-01-01T00:00:00.000Z",
+  issuing_confirming_health: "CURRENT",
   dataset_release_id: release.id,
 };
 

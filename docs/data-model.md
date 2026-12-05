@@ -490,7 +490,8 @@ generic reports below were built from:
 
 `sources` lists every enabled observation source; `lastObservedAt` is the
 latest `source.retrievedAt` of its observations in the snapshot, `null` when
-it has none. Each observation is an identifier observation plus
+it has none, except for a stale source whose carried observations have all
+expired (see below). Each observation is an identifier observation plus
 `carriedOver`.
 
 When a source cannot be read (`status: "stale"`), including an enabled source
@@ -503,7 +504,13 @@ source carried over twice is not rejuvenated. Its `sources` entry keeps the
 the terms its carried observations were read under, and takes them from the
 current descriptor only when the previous snapshot has none. A stale source with no previous
 snapshot contributes no observation, and a source that is disabled or removed
-is dropped. Carried observations have no maximum age yet (#194). A previous
+is dropped. A carried observation expires 30 days after its
+`source.retrievedAt` (`MAX_CARRY_OVER_DAYS`), counted back from the run's
+`generatedAt`: one exactly 30 days old is still carried, an older one is
+dropped. A fresh source's observations are never filtered by age. A stale
+source whose carried observations have all expired stays listed as `stale`,
+with the `lastObservedAt` of its previous entry, so it still appears in each
+report's `staleSources`. A previous
 snapshot that cannot be parsed fails the run before any report is written.
 
 ### Generic Reports
@@ -524,7 +531,7 @@ register has since resolved is not reported. `staleSources` lists the sources
 that could not be read this run as `{ sourceId, error, lastObservedAt }`,
 where `lastObservedAt` is that of the snapshot's `sources` (`null` when
 nothing was carried). An entry absent under a stale source is not a
-resolution: the source was not read.
+resolution: the source was not read, or its carried observation expired.
 
 An observation is compared only with the official records of its own
 jurisdiction: records whose register shares a jurisdiction with the observing

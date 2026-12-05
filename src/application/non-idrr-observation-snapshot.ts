@@ -11,6 +11,14 @@ import type { ObservationCollection } from "./observation-collection.js";
 /** The file name of the snapshot under `<dataDir>/reports/`. */
 export const NON_IDRR_OBSERVATIONS_FILE = "non-idrr-observations.json";
 
+/**
+ * How long a stale source's observations are carried over: one whose
+ * `source.retrievedAt` is more than this many days before the run's
+ * `generatedAt` is dropped. One exactly this old is still carried.
+ */
+export const MAX_CARRY_OVER_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const snapshotObservationSchema = identifierObservationSchema.extend({
   /**
    * True when the source could not be read this run and the observation was
@@ -31,7 +39,11 @@ const snapshotSourceSchema = z.object({
   attributionNotice: z.string().nullable(),
   /** `stale`: the source could not be read this run. */
   status: z.enum(["current", "stale"]),
-  /** The latest `source.retrievedAt` of its observations, null if none. */
+  /**
+   * The latest `source.retrievedAt` of its observations; for a stale source
+   * whose carried observations all expired, that of its previous entry; null
+   * if neither exists.
+   */
   lastObservedAt: z.iso.datetime().nullable(),
 });
 type SnapshotSource = z.infer<typeof snapshotSourceSchema>;
@@ -60,7 +72,10 @@ export function parseNonIdrrObservationSnapshot(raw: unknown): NonIdrrObservatio
  * The snapshot of this run: the fresh observations of every source read, and
  * for each source that failed (`collection.failures`), its observations from
  * the previous snapshot, verbatim and marked `carriedOver`. Carrying keeps
- * `source.retrievedAt`, so a source carried over twice is not rejuvenated.
+ * `source.retrievedAt`, so a source carried over twice is not rejuvenated,
+ * and a carried observation expires `MAX_CARRY_OVER_DAYS` after it, measured
+ * from `generatedAt`. A stale source whose carried observations all expired
+ * stays listed with the `lastObservedAt` of its previous entry.
  * A stale source keeps the name and reuse terms of its previous entry, those
  * its carried observations were published under; it takes them from its
  * descriptor only when the previous snapshot has no entry for it.
@@ -75,6 +90,7 @@ export function buildNonIdrrObservationSnapshot(input: {
   generatedAt: string;
 }): NonIdrrObservationSnapshot {
   const { collection, previous, generatedAt } = input;
+  const carryCutoff = Date.parse(generatedAt) - MAX_CARRY_OVER_DAYS * DAY_MS;
   const enabled = input.observationSources
     .filter((source) => source.publication.enabled)
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -85,6 +101,7 @@ export function buildNonIdrrObservationSnapshot(input: {
     const pool = stale ? (previous?.observations ?? []) : collection.observations;
     const own = pool
       .filter((observation) => observation.source.sourceId === source.id)
+      .filter((observation) => !stale || Date.parse(observation.source.retrievedAt) >= carryCutoff)
       .map((observation) => ({ ...observation, carriedOver: stale }));
     observations.push(...own);
     const kept = stale
@@ -96,7 +113,7 @@ export function buildNonIdrrObservationSnapshot(input: {
       observationType: source.registry.observationType,
       ...(kept ? reuseTerms(kept) : descriptorTerms(source)),
       status: stale ? "stale" : "current",
-      lastObservedAt: latestRetrievedAt(own),
+      lastObservedAt: latestRetrievedAt(own) ?? kept?.lastObservedAt ?? null,
     });
   }
   return { generatedAt, sources, observations };

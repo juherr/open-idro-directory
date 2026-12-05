@@ -185,17 +185,20 @@ Consequences of this split:
   stays in `apps/api` until the rollback window closes (#144). The
   `/_astro/*` route stays attached after a rollback; it is harmless, since the
   legacy pages never request `/_astro/`.
-- Deploys add routes and never remove any. The deploy token holds Workers
-  Routes: Edit on the zone `juherr.dev` only, not on All zones, so Wrangler
-  4.169 cannot replace the script's route set
-  (`PUT /accounts/<account>/workers/scripts/<script>/routes`) and falls back
-  to adding routes one by one through `POST /zones/<zone>/workers/routes`,
-  never deleting any; it also skips the route call when the configuration has
-  no zone route. Rollback is therefore always the explicit deletion of the
-  `/*` route (dashboard, or `GET` then `DELETE /zones/<zone>/workers/routes`),
-  then the `--expect=legacy` site smoke test, then the revert of the cutover
-  commit. The same holds in #144: the legacy-script routes of the API must be
-  deleted explicitly, removing them from its configuration is not enough.
+- A deploy replaces the Worker's zone routes with those of its
+  configuration: Wrangler sends the whole list in one
+  `PUT /accounts/<account>/workers/scripts/<script>/routes` ("PUT will delete
+  previous routes on this script"), and the cutover deploy took that path with
+  the zone-scoped token (#180). Wrangler falls back to adding routes one by
+  one through `POST /zones/<zone>/workers/routes`, never deleting any, only
+  when Cloudflare refuses that `PUT` with an authentication error, and makes
+  no route call when the configuration has no zone route. Route ids change on
+  deploy. Rollback is the explicit deletion of the `/*` route (dashboard, or
+  `GET` then `DELETE /zones/<zone>/workers/routes`), with no deploy, then the
+  `--expect=legacy` site smoke test, then the revert of the cutover commit.
+  In #144, removing the legacy-script routes from the API's configuration
+  detaches them at its next deploy; the zone's route list is checked after
+  it.
   Wrangler refuses a route already held by another Worker rather than take it
   over (both paths, except that the pre-check is skipped when `workers_dev` is
   on, leaving the answer to the API). The steps are in `docs/operations.md`,
@@ -238,9 +241,10 @@ Cloudflare confirms is absent deploys without a comparison.
   concerns it (`scripts/ci/deploy-scope.ts`, against the commit tag of the
   version Cloudflare serves): a data-only registry update redeploys the API,
   never the website.
-- The deploy token is scoped to the zone `juherr.dev`, so a deploy never
-  removes a route: every route removal, rollback included, is an explicit
-  deletion (`docs/cloudflare-deployment.md`).
+- A deploy sets the Worker's routes to those of its `wrangler.jsonc`, so
+  removing a route from the configuration detaches it at the next deploy, and
+  route ids change on deploy; a rollback detaches the `/*` route by explicit
+  deletion, without a deploy (`docs/cloudflare-deployment.md`).
 - Version skew, a known limitation: after each web deploy, during
   propagation, an HTML page and its `/_astro/*` requests can be served by
   different versions. Cloudflare

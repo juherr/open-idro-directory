@@ -8,7 +8,9 @@
   // The website serves the production host (cutover of #143) except the API's
   // more specific routes; `_astro/*` holds its hashed assets. Every route must
   // match a web-owned entry of `tests/operations/route-table.ts` (checked by
-  // wrangler-routes.test.ts). A deploy adds routes and never removes one.
+  // wrangler-routes.test.ts). A deploy replaces the Worker's routes with this
+  // list, so removing one here detaches it (docs/operations.md, "A deploy
+  // replaces the Worker's routes").
   // Never detach `idro.juherr.dev/*`: the API's Custom Domain would answer
   // every page with a JSON 404 (docs/operations.md, "Rollback").
   "routes": [

@@ -32,12 +32,24 @@ function astroServer(build: "a" | "b") {
   );
 }
 
+// The deploy workflow's carry step (#168), as it runs there: build A, already
+// serving, stands for the release production serves, and the step fetches
+// its pages over HTTP and downloads the scripts they load into build B before
+// build B starts.
+const carry = [
+  "bun",
+  shellQuote(fileURLToPath(new URL("../../../scripts/ci/carry-web-assets.ts", import.meta.url))),
+  `--origin http://127.0.0.1:${ports["astro-a"]}`,
+  `--client-dir ${shellQuote(resolve(buildDir("b"), "client"))}`,
+].join(" ");
+
 // Playwright starts the webServers one after another, so the first one's
-// `prepare` has built both websites before the others start.
+// `prepare` has built both websites before the others start, and build A
+// serves before the carry into build B runs.
 const servers: { name: Upstream; command: string }[] = [
   { name: "api", command: `${prepare} && ${wranglerDev([], ports.api)}` },
   { name: "astro-a", command: astroServer("a") },
-  { name: "astro-b", command: astroServer("b") },
+  { name: "astro-b", command: `${carry} && ${astroServer("b")}` },
 ];
 
 export default defineConfig({

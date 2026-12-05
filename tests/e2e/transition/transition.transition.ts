@@ -2,11 +2,11 @@
 // scripts changed. The scenario keeps one browser profile, so its HTTP
 // cache, on disk, survives the switch, as a real visitor's would.
 import { chromium, expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { mkdtemp, readdir } from "node:fs/promises";
+import { mkdtemp, readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { E2E_FIXTURE } from "../fixtures/dataset.js";
 import { resultRow, resultRows, search } from "../support/results.js";
-import { TRANSITION_DIR, buildDir } from "./paths.js";
+import { BUILD_B_OWN_ASSETS, TRANSITION_DIR, buildDir } from "./paths.js";
 import { TransitionProxy } from "./proxy.js";
 import { transitionPorts } from "./routing.js";
 
@@ -78,10 +78,17 @@ function scriptPaths(page: Page) {
   );
 }
 
+/** The `/_astro/*` paths build `build` was built with, before any carry. */
+async function ownScripts(build: "a" | "b"): Promise<Set<string>> {
+  const names =
+    build === "b"
+      ? (JSON.parse(await readFile(BUILD_B_OWN_ASSETS, "utf8")) as string[])
+      : await readdir(resolve(buildDir("a"), "client/_astro"));
+  return new Set(names.map((name) => `/_astro/${name}`));
+}
+
 test("deploy: a returning browser runs the new build's scripts, never a 304 of the old page", async () => {
-  const buildBScripts = new Set(
-    (await readdir(resolve(buildDir("b"), "client/_astro"))).map((name) => `/_astro/${name}`),
-  );
+  const buildBScripts = await ownScripts("b");
   const profileDir = await profile("deploy");
   proxy.state = { build: "a" };
   const before = await openBrowser(profileDir);
@@ -124,6 +131,48 @@ test("deploy: a returning browser runs the new build's scripts, never a 304 of t
       expect(response.headers()["cache-control"], script).toBe(IMMUTABLE);
     }
   }
+  expect(failed).toEqual([]);
+  await context.close();
+});
+
+test("version skew: HTML of the old build still loads its scripts from the new one (#168)", async () => {
+  const buildAScripts = await ownScripts("a");
+  const buildBScripts = await ownScripts("b");
+  // A location still on build A serves the HTML, one already on build B
+  // answers every /_astro/* request: B carries A's files, as the deploy
+  // workflow's carry step makes it.
+  proxy.state = { build: "a", assets: "b" };
+  const { context, page } = await openBrowser(await profile("skew"));
+  const failed = failures(page);
+  const mark = proxy.log.length;
+  let carriedLoaded = 0;
+  for (const path of PAGES) {
+    const pageMark = proxy.log.length;
+    await page.goto(path);
+    expect(
+      proxy.since(pageMark, path).map(({ upstream, status }) => ({ upstream, status })),
+      path,
+    ).toEqual([{ upstream: "astro-a", status: 200 }]);
+    await expectPageWorks(page, path);
+    expect(await transitionBuild(page), path).toBeUndefined();
+    const scripts = await scriptPaths(page);
+    expect(scripts.length, path).toBeGreaterThan(0);
+    for (const script of scripts) {
+      expect(buildAScripts.has(script), `${path} references ${script}`).toBe(true);
+      if (!buildBScripts.has(script)) carriedLoaded += 1;
+    }
+  }
+  const assets = proxy.since(mark).filter((record) => record.path.startsWith("/_astro/"));
+  expect(assets.length).toBeGreaterThan(0);
+  for (const asset of assets) {
+    expect({ upstream: asset.upstream, status: asset.status }, asset.path).toEqual({
+      upstream: "astro-b",
+      status: 200,
+    });
+  }
+  // At least one script exists only in build A: the carry, not a shared
+  // hash, is what made it load.
+  expect(carriedLoaded).toBeGreaterThan(0);
   expect(failed).toEqual([]);
   await context.close();
 });

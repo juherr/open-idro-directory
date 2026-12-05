@@ -2,9 +2,11 @@
 // own, and two builds of the website. Build B (the marker config) is built
 // first and build A (a plain `astro build`) last, each copied out of
 // apps/web/dist, so apps/web/dist and the adapter's deploy redirect are left
-// on a plain build. The first webServer of the harness runs this.
+// on a plain build. It records build B's own `_astro` files before the
+// harness carries build A's into it (#168, `transition.config.ts`). The first
+// webServer of the harness runs this.
 import { execFileSync } from "node:child_process";
-import { cp, rm } from "node:fs/promises";
+import { cp, readdir, rm, writeFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import {
   buildImportBundle,
@@ -12,7 +14,7 @@ import {
 } from "../../../packages/registry-import/src/bundle.js";
 import { writeE2eDataset } from "../fixtures/dataset.js";
 import { API_DIR, WEB_DIR, WRANGLER_BIN } from "../support/paths.js";
-import { TRANSITION_DIR, TRANSITION_D1_STATE_DIR, buildDir } from "./paths.js";
+import { BUILD_B_OWN_ASSETS, TRANSITION_DIR, TRANSITION_D1_STATE_DIR, buildDir } from "./paths.js";
 
 const env = { ...process.env, WRANGLER_SEND_METRICS: "false", ASTRO_TELEMETRY_DISABLED: "1" };
 
@@ -45,3 +47,6 @@ await cp(resolve(WEB_DIR, "dist"), buildDir("b"), { recursive: true });
 run(astro, ["build"], WEB_DIR);
 await cp(resolve(WEB_DIR, "dist"), buildDir("a"), { recursive: true });
 console.log(`Built the website twice into ${buildDir("a")} and ${buildDir("b")}.`);
+
+const ownB = (await readdir(resolve(buildDir("b"), "client/_astro"))).sort();
+await writeFile(BUILD_B_OWN_ASSETS, `${JSON.stringify(ownB)}\n`);

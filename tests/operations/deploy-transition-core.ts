@@ -222,6 +222,11 @@ export function judgeConditional(
 
 const ASSET_TYPES = ["text/javascript", "application/javascript", "text/css"];
 
+/** The media type of a Content-Type header, lowercase and without parameters. */
+export function mediaType(contentType: string | null): string {
+  return (contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
+}
+
 export function judgeAsset(path: string, status: number, headers: Headers): Finding {
   const subject = path;
   const problems: string[] = [];
@@ -233,21 +238,26 @@ export function judgeAsset(path: string, status: number, headers: Headers): Find
     );
   }
   const contentType = headers.get("content-type");
-  const mediaType = (contentType ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
-  if (!ASSET_TYPES.includes(mediaType)) {
+  const type = mediaType(contentType);
+  if (!ASSET_TYPES.includes(type)) {
     problems.push(`Content-Type is ${JSON.stringify(contentType)}, expected JS or CSS`);
   }
   if (problems.length > 0) return { level: "fail", subject, message: problems.join("; ") };
-  return { level: "pass", subject, message: `200 immutable ${mediaType}` };
+  return { level: "pass", subject, message: `200 immutable ${type}` };
 }
 
-/** Whether an asset of the previous deploy still answers: information only. */
+/**
+ * Whether an asset of the previous deploy still answers. Each web deploy
+ * carries the assets of the release it replaces (#168,
+ * `scripts/ci/carry-web-assets.ts`), so HTML fetched before the deploy keeps
+ * its scripts: one that no longer answers 200 fails.
+ */
 export function judgeOldAsset(path: string, status: number): Finding {
-  return {
-    level: "info",
-    subject: `${path} (previous deploy)`,
-    message: status === 200 ? "still answers 200" : `answers ${status}`,
-  };
+  const subject = `${path} (previous deploy)`;
+  if (status !== 200) {
+    return { level: "fail", subject, message: `answers ${status}: it was not carried` };
+  }
+  return { level: "pass", subject, message: "still answers 200" };
 }
 
 /** A same-origin response the browser received with an error status, or null. */
@@ -294,8 +304,8 @@ Checks that a deployment of the web site survives a redeploy for returning brows
   --verify <file>  after the deploy: check the HTML policy "${HTML_CACHE_CONTROL}",
                    replay the recorded validators (200 or 304 with that policy,
                    304 only if the asset set is unchanged), check every current /_astro/* asset (200,
-                   "${ASSET_CACHE_CONTROL}", JS or CSS), report whether the
-                   recorded assets still answer, and load ${BROWSER_PAGES.join(" and ")}
+                   "${ASSET_CACHE_CONTROL}", JS or CSS), check that every recorded
+                   asset still answers 200, and load ${BROWSER_PAGES.join(" and ")}
                    in headless Chromium
   --help           print this message
 

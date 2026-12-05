@@ -359,6 +359,11 @@ confirmation, confirmedBy }` block saying what the registers of the
   `CONFLICTING_STATUS` against an `INACTIVE` issuing record: status conflicts
   compare `source.observation.status ?? status` instead of the `UNKNOWN` the
   status policy published (#133).
+- A rebuild no longer carries `metadata.statusPolicy` over from the previous
+  publication: the status policy sets it again on every build. The `gb-evroam`
+  IE listings that kept a stale mark, although the connector publishes them
+  `UNKNOWN` itself, lose it on their next rebuild instead of gaining a false
+  upstream `ACTIVE`; the change report lists them as updated once (#133).
 - Website accessibility: every page (the landing, the explorer, the country
   pages and their error page) now has one `banner`, one `main` and one
   `contentinfo` landmark. The top bar is a `header`, the landing hero moves

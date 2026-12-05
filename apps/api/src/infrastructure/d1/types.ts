@@ -1,3 +1,5 @@
+import type { SourceHealthState } from "@open-idro-directory/registry-model";
+
 export interface DatasetRelease {
   id: string;
   git_commit_sha: string;
@@ -88,6 +90,13 @@ export interface PartyRoleRow {
   /** NULL until the first import after migration 0006, or without an issuing block. */
   issuing_confirmation: string | null;
   issuing_confirmed_by_json: string | null;
+  /**
+   * NULL until the first import after migration 0014, unless CONFIRMED, and
+   * for a confirmation published before the dataset carried it.
+   */
+  issuing_confirmed_at: string | null;
+  /** CURRENT, STALE or UNAVAILABLE; NULL with `issuing_confirmed_at`. */
+  issuing_confirming_health: SourceHealthState | null;
   dataset_release_id: string;
 }
 

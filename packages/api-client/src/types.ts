@@ -71,6 +71,10 @@ export interface IssuingConfirmationPayload {
   confirmation: string | null;
   /** Source ids; `null` when unknown. */
   confirmedBy: string[] | null;
+  /** Latest retrieval of a confirming record; `null` unless CONFIRMED or when unknown. */
+  confirmedAt: string | null;
+  /** Best health of the confirming registers; STALE or UNAVAILABLE means not current. */
+  confirmingHealth: "CURRENT" | "STALE" | "UNAVAILABLE" | null;
 }
 
 export interface PartyRole {

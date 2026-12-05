@@ -69,7 +69,16 @@ function detail(overrides: Partial<PartyDetail> = {}): PartyDetail {
     firstSeenAt: "2026-01-01T00:00:00Z",
     lastSeenAt: "2026-11-30T09:00:00Z",
     roles: [
-      { role: "CPO", status: "ACTIVE" },
+      {
+        role: "CPO",
+        status: "ACTIVE",
+        issuing: {
+          confirmation: "CONFIRMED",
+          confirmedBy: ["fr-afirev"],
+          confirmedAt: "2026-11-28T10:00:00Z",
+          confirmingHealth: "CURRENT",
+        },
+      },
       { role: "EMSP", status: "" },
     ],
     ...overrides,
@@ -97,6 +106,7 @@ function observation(overrides: Partial<Observation> = {}): Observation {
     observationType: "OFFICIAL_ASSIGNMENT",
     observationKind: null,
     observingJurisdiction: null,
+    upstreamStatus: null,
     firstSeenAt: "2026-01-01T00:00:00Z",
     lastSeenAt: "2026-11-30T09:00:00Z",
     retrievedAt: "2026-11-30T11:00:00Z",
@@ -137,6 +147,13 @@ describe("detailPanelView", () => {
       statusHtml:
         '<span class="status-badge" style="color:#1f7a45;background:#e7f6ee;">Active</span>',
       countryHtml: '<a class="text-link" href="/countries/fr/">France</a>',
+      issuingCountryHtml: "France",
+      confirmationHtml:
+        '<li class="confirmation-item"><span class="role-badge cpo">CPO</span> ' +
+        '<span class="confirmation-text">Confirmed by the issuing register: AFIREV</span>' +
+        '<span class="confirmation-date">Confirmed on November 28, 2026</span></li>' +
+        '<li class="confirmation-item"><span class="role-badge emsp">EMSP</span> ' +
+        '<span class="confirmation-text">Not evaluated yet</span></li>',
       conflictHidden: false,
       legalName: "Alpha Laden SAS",
       authority: "Authoritative",
@@ -148,11 +165,13 @@ describe("detailPanelView", () => {
       observationsHtml:
         '<article class="observation-card">' +
         '<div class="observation-head">' +
-        '<span class="source-name"><span class="status-dot" style="background:#1f9d55"></span>AFIREV</span>' +
+        '<span class="source-name">AFIREV</span>' +
         '<span class="source-id">fr-afirev</span>' +
         "</div>" +
+        '<div class="source-level"><span class="status-dot" style="background:#1f9d55" aria-hidden="true"></span>Level of this observation: Authoritative</div>' +
         '<div class="observation-grid">' +
         "<div><span>Observation type</span><div>Official assignment</div></div>" +
+        "<div><span>Published status</span><div>Active</div></div>" +
         "<div><span>Scheme</span><div>Emi3</div></div>" +
         "<div><span>Source value</span><div>FR*SHR</div></div>" +
         "<div><span>Retrieved</span><div>1 h ago</div></div>" +
@@ -218,6 +237,8 @@ describe("detailPanelView", () => {
       name: "",
       statusHtml: "",
       countryHtml: "",
+      issuingCountryHtml: "",
+      confirmationHtml: "",
       conflictHidden: true,
       website: "",
       observationsHtml: "",
@@ -228,28 +249,90 @@ describe("detailPanelView", () => {
   it("escapes every upstream string of the panel and its provenance", () => {
     const hostile = '<img src=x onerror="alert(1)">';
     const view = detailPanelView(
-      loaded(detail({ status: hostile, countryCode: hostile }), [
-        observation({
-          sourceId: hostile,
-          scheme: hostile,
-          sourceValue: hostile,
-          observationType: hostile,
-          metadata: { [hostile]: hostile },
-        }),
-      ]),
+      loaded(
+        detail({
+          status: hostile,
+          countryCode: hostile,
+          issuingCountry: hostile,
+          roles: [
+            {
+              role: "CPO",
+              status: "ACTIVE",
+              issuing: {
+                confirmation: hostile,
+                confirmedBy: [],
+                confirmedAt: null,
+                confirmingHealth: null,
+              },
+            },
+          ],
+          // An unknown confirmation state, as a newer API could send.
+        } as unknown as Partial<PartyDetail>),
+        [
+          observation({
+            sourceId: hostile,
+            scheme: hostile,
+            sourceValue: hostile,
+            observationType: hostile,
+            observationKind: "CROSS_REGISTER_LISTING",
+            observingJurisdiction: hostile,
+            metadata: { [hostile]: hostile },
+          }),
+        ],
+      ),
       context({ sourceNames: new Map() }),
     );
 
-    for (const html of [view.statusHtml, view.countryHtml, view.observationsHtml]) {
+    for (const html of [
+      view.statusHtml,
+      view.countryHtml,
+      view.issuingCountryHtml,
+      view.confirmationHtml,
+      view.observationsHtml,
+    ]) {
       expect(html).not.toContain("<img");
     }
-    expect(view.observationsHtml).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    const escaped = "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;";
+    expect(view.observationsHtml).toContain(escaped);
+    expect(view.issuingCountryHtml).toContain(escaped);
+    // The unknown confirmation state and the observing jurisdiction come
+    // out as text.
+    expect(view.confirmationHtml).toContain(`<span class="confirmation-text">${escaped}</span>`);
+    expect(view.observationsHtml).toContain(
+      `<p class="observation-relation">Observed/listed in ${escaped}</p>`,
+    );
   });
 
   it("reads a source name only from the map, never from the prototype", () => {
     const html = observationsHtml([observation({ sourceId: "constructor" })], context());
 
-    expect(html).toContain('</span>constructor</span><span class="source-id">constructor</span>');
+    expect(html).toContain(
+      '"source-name">constructor</span><span class="source-id">constructor</span>',
+    );
+  });
+
+  it("words DK*MON listed by the Swedish register as a listing, not an assignment", () => {
+    const view = detailPanelView(
+      loaded(detail({ countryCode: "DK", issuingCountry: "DK", partyId: "MON" }), [
+        observation({
+          sourceId: "se-energimyndigheten",
+          countryCode: "DK",
+          observationKind: "CROSS_REGISTER_LISTING",
+          observingJurisdiction: "SE",
+        }),
+      ]),
+      context(),
+    );
+
+    // The header already links the country: the issuing country is text.
+    expect(view.issuingCountryHtml).toBe("Denmark");
+    expect(view.observationsHtml).toContain(
+      '<p class="observation-relation">Observed/listed in Sweden</p>',
+    );
+    expect(view.observationsHtml).toContain(
+      "<div><span>Observation type</span><div>Listing from another register</div></div>",
+    );
+    expect(view.observationsHtml).not.toContain("Official assignment");
   });
 });
 

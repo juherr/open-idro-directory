@@ -3,7 +3,9 @@ import { E2E_FIXTURE } from "./fixtures/dataset.js";
 import { tabTo } from "./support/keyboard.js";
 import { resultRow, resultRows, search } from "./support/results.js";
 
-const totalParties = E2E_FIXTURE.voltlineCount + 5;
+// The Voltline parties, five other French and German ones, and the two
+// issuing cases, DK*MON and NL*TNM.
+const totalParties = E2E_FIXTURE.voltlineCount + 7;
 
 function isPartySearch(url: URL, query: string) {
   return url.pathname === "/api/v1/parties" && url.searchParams.get("q") === query;

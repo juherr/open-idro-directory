@@ -27,6 +27,19 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   (migration `0014_issuing_confirmed_at.sql`). Existing confirmations show
   `null` until the next scheduled update republishes the dataset with the
   fields. API schema version is now 1.8.0 (#129).
+- Website explorer: the detail panel of an identifier, on the explorer and the
+  country pages, now tells the issuing authority, its confirmation and the
+  observations apart, in French and English. It names the issuing country,
+  then says per role whether the issuing register confirms the identifier,
+  and by which register, with the date of the confirmation and a "not up to
+  date" note when no confirming register is current. An issuing register
+  that is not available ("could not be checked") reads differently from a
+  country whose issuing register this directory does not cover, and no state
+  is worded as invalidity. Each observation card says whether it is an
+  assignment or a listing by another country's register ("Observed/listed in
+  Sweden" for `DK*MON`), never calling a listing an official assignment, shows
+  the status the register published, and gives its status dot a text label
+  (#51, #129).
 - `GET /api/v1/discrepancies` lists the findings of the discrepancy report,
   where the issuing registers and the other sources disagree, in report order,
   filtered by `country`, `issuingRegistry`, `observedRegistry`, `category` and

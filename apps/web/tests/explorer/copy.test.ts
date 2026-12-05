@@ -39,6 +39,15 @@ describe("EXPLORER_COPY", () => {
     }
   });
 
+  // A record missing from the issuing register is not invalid (#51).
+  it.each(languages)("never words anything as invalidity (%s)", (lang) => {
+    const texts = [...leaves(EXPLORER_COPY[lang]).values()];
+    expect(texts.length).toBeGreaterThan(50);
+    for (const text of texts) {
+      expect(text).not.toMatch(/invalid|invalide|non valide|not valid|ill[eé]gal/i);
+    }
+  });
+
   it("leaves the cross-page search button alone in src/i18n/shared.ts", () => {
     for (const lang of languages) {
       expect(Object.keys(SHARED_COPY[lang].search)).toEqual(["searchBtn"]);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { e2eRegistryRecords } from "./fixtures/dataset.js";
+import { E2E_DATASET_OPTIONS, e2eRegistryRecords } from "./fixtures/dataset.js";
 
 const ENGLISH_TITLE = "Every e-mobility identifier in Europe, in one place.";
 const FRENCH_TITLE = "Tous les identifiants e-mobilité d'Europe, au même endroit.";
@@ -10,7 +10,9 @@ const FALLBACK_PARTIES = "5,817";
  * the records grouped by country and party id, whatever their roles.
  */
 const FIXTURE_PARTIES = new Set(
-  e2eRegistryRecords().map((record) => `${record.countryCode}*${record.partyId}`),
+  e2eRegistryRecords(E2E_DATASET_OPTIONS).map(
+    (record) => `${record.countryCode}*${record.partyId}`,
+  ),
 ).size.toLocaleString("en-US");
 
 function isStatsRequest(url: URL) {

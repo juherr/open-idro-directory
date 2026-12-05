@@ -26,3 +26,10 @@ export function relativeTime(iso: string | undefined, lang: Lang, now: number): 
   if (days < 30) return lang === "fr" ? `il y a ${days} j` : `${days} d ago`;
   return new Date(iso).toLocaleDateString(locale(lang));
 }
+
+/** The calendar date of `iso` in UTC, spelled out the `lang` way; `""` when it is not a date. */
+export function formatDate(iso: string, lang: Lang): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return "";
+  return date.toLocaleDateString(locale(lang), { dateStyle: "long", timeZone: "UTC" });
+}

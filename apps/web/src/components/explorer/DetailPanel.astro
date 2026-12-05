@@ -59,11 +59,30 @@ const facts = [
         </div>
       </div>
     </div>
-    <div class="panel-section">
-      <div class="panel-title" {...i18n("provenance")}>{t.provenance}</div>
+    <section class="panel-section" aria-labelledby="detail-issuing-title">
+      <h3 class="panel-title" id="detail-issuing-title" {...i18n("issuingTitle")}>
+        {t.issuingTitle}
+      </h3>
+      <div class="meta-grid">
+        <div>
+          <div class="meta-label" {...i18n("issuingCountry")}>{t.issuingCountry}</div>
+          <div class="meta-value" id="detail-issuing-country"></div>
+        </div>
+      </div>
+    </section>
+    <section class="panel-section" aria-labelledby="detail-confirmation-title">
+      <h3 class="panel-title" id="detail-confirmation-title" {...i18n("confirmationTitle")}>
+        {t.confirmationTitle}
+      </h3>
+      <ul class="confirmation-list" id="detail-confirmation"></ul>
+    </section>
+    <section class="panel-section" aria-labelledby="detail-observations-title">
+      <h3 class="panel-title" id="detail-observations-title" {...i18n("provenance")}>
+        {t.provenance}
+      </h3>
       <p class="panel-subtitle" {...i18n("provenanceSub")}>{t.provenanceSub}</p>
       <div id="observations"></div>
-    </div>
+    </section>
     <div class="detail-api">
       <code id="detail-path"></code>{" "}
       <a id="detail-open-json" href="#" target="_blank" rel="noreferrer"

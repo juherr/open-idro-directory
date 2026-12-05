@@ -57,6 +57,31 @@ export type ExplorerCommonCopy = {
   sourceValue: string;
   retrieved: string;
   viewSource: string;
+  /** The heading of the issuing country, apart from the registers that observed the identifier. */
+  issuingTitle: string;
+  issuingCountry: string;
+  /** The heading of the per-role confirmation by the issuing register. */
+  confirmationTitle: string;
+  /** `{sources}` is replaced by the names of the confirming registers. */
+  confirmedBy: string;
+  confirmed: string;
+  notFound: string;
+  /** A failed issuing register: the confirmation could not be checked. */
+  sourceStale: string;
+  sourceUnavailable: string;
+  /** An absent issuing register: there is nothing to check against. */
+  noIssuingSource: string;
+  unsupportedRole: string;
+  notEvaluated: string;
+  /** `{date}` is replaced by the date of the confirmation. */
+  confirmedOn: string;
+  confirmedNotCurrent: string;
+  /** `{country}` is replaced by the name of the observing jurisdiction. */
+  listedIn: string;
+  listingType: string;
+  /** The text of an observation's status dot; `{level}` is the source's authority level. */
+  sourceLevel: string;
+  publishedStatus: string;
 };
 
 /** The strings of the global explorer page only. */
@@ -145,13 +170,31 @@ const en: ExplorerCopy = {
     roles: "Roles",
     lastSeen: "Last seen",
     website: "Website",
-    provenance: "Provenance",
-    provenanceSub: "Where this identifier comes from, and which authority to verify it with.",
+    provenance: "Observations",
+    provenanceSub:
+      "The registers that assign or list this identifier, each as it publishes it. A listing by another country's register is not an assignment.",
     obType: "Observation type",
     scheme: "Scheme",
     sourceValue: "Source value",
     retrieved: "Retrieved",
     viewSource: "View official source",
+    issuingTitle: "Issuing authority",
+    issuingCountry: "Issuing country",
+    confirmationTitle: "Issuing-register confirmation",
+    confirmedBy: "Confirmed by the issuing register: {sources}",
+    confirmed: "Confirmed by the issuing register",
+    notFound: "Not found in the issuing register, which is up to date",
+    sourceStale: "Could not be checked: the issuing register failed to update",
+    sourceUnavailable: "Could not be checked: the issuing register could not be read",
+    noIssuingSource: "No issuing register is published for this country and role",
+    unsupportedRole: "The issuing register does not publish this role",
+    notEvaluated: "Not evaluated yet",
+    confirmedOn: "Confirmed on {date}",
+    confirmedNotCurrent: "Issuing register not up to date: confirmed as of {date}",
+    listedIn: "Observed/listed in {country}",
+    listingType: "Listing from another register",
+    sourceLevel: "Source level: {level}",
+    publishedStatus: "Published status",
   },
   global: {
     title: "Data explorer",
@@ -212,13 +255,31 @@ const fr: ExplorerCopy = {
     roles: "Rôles",
     lastSeen: "Vu pour la dernière fois",
     website: "Site web",
-    provenance: "Provenance",
-    provenanceSub: "D'où provient cet identifiant, et chez quelle autorité le vérifier.",
+    provenance: "Observations",
+    provenanceSub:
+      "Les registres qui attribuent ou listent cet identifiant, chacun tel qu'il le publie. Une inscription dans le registre d'un autre pays n'est pas une attribution.",
     obType: "Type d'observation",
     scheme: "Schéma",
     sourceValue: "Valeur source",
     retrieved: "Collecté",
     viewSource: "Voir la source officielle",
+    issuingTitle: "Autorité émettrice",
+    issuingCountry: "Pays émetteur",
+    confirmationTitle: "Confirmation par le registre émetteur",
+    confirmedBy: "Confirmé par le registre émetteur : {sources}",
+    confirmed: "Confirmé par le registre émetteur",
+    notFound: "Absent du registre émetteur, qui est à jour",
+    sourceStale: "Vérification impossible : le registre émetteur n'a pas pu être mis à jour",
+    sourceUnavailable: "Vérification impossible : le registre émetteur n'a pas pu être lu",
+    noIssuingSource: "Aucun registre émetteur n'est publié pour ce pays et ce rôle",
+    unsupportedRole: "Le registre émetteur ne publie pas ce rôle",
+    notEvaluated: "Pas encore évalué",
+    confirmedOn: "Confirmé le {date}",
+    confirmedNotCurrent: "Registre émetteur pas à jour : confirmation au {date}",
+    listedIn: "Observé/listé dans : {country}",
+    listingType: "Inscription d'un autre registre",
+    sourceLevel: "Niveau de la source : {level}",
+    publishedStatus: "Statut publié",
   },
   global: {
     title: "Explorateur de données",

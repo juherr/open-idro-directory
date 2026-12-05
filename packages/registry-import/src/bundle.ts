@@ -630,54 +630,52 @@ interface RawDiscrepancyReport {
   countries: Array<{ pairs: Array<{ findings: Array<{ evidence: unknown[] }> }> }>;
 }
 
+/** A report's findings in report order: countries, then pairs, then findings. */
+function findingsInOrder<Finding>(report: {
+  countries: Array<{ pairs: Array<{ findings: Finding[] }> }>;
+}): Finding[] {
+  return report.countries.flatMap((country) => country.pairs.flatMap((pair) => pair.findings));
+}
+
 /**
  * The rows of `data/reports/discrepancies.json` (#120), validated against the
  * import contract first. Keys are the findings' zero-padded ordinals in report
  * order (countries, then pairs, then findings): the report has no natural
  * key. Severity is upper-cased; every other value is the report's. The
- * evidence is stored from the raw file, not from the parsed contract, so no
- * schema can drop one of its fields or timestamps.
+ * evidence is stored from the raw file, not from the parsed contract: zod
+ * moves a loose object's unknown keys after the known ones, so the parsed
+ * copy would reorder each entry's keys.
  */
 export function toDiscrepancies(rawReport: unknown, datasetReleaseId: string): DiscrepancyRow[] {
-  const report = parseDiscrepancyReport(rawReport);
-  const raw = rawReport as RawDiscrepancyReport;
-  const findingCount = report.countries
-    .flatMap((country) => country.pairs)
-    .reduce((count, pair) => count + pair.findings.length, 0);
-  if (findingCount >= 10 ** DISCREPANCY_KEY_WIDTH) {
+  const findings = findingsInOrder(parseDiscrepancyReport(rawReport));
+  const rawFindings = findingsInOrder(rawReport as RawDiscrepancyReport);
+  if (findings.length >= 10 ** DISCREPANCY_KEY_WIDTH) {
     throw new Error(
-      `Discrepancy report holds ${findingCount} findings; ` +
+      `Discrepancy report holds ${findings.length} findings; ` +
         `${DISCREPANCY_KEY_WIDTH}-digit keys order at most ${10 ** DISCREPANCY_KEY_WIDTH - 1}.`,
     );
   }
-  const rows: DiscrepancyRow[] = [];
-  report.countries.forEach((country, countryIndex) =>
-    country.pairs.forEach((pair, pairIndex) =>
-      pair.findings.forEach((finding, findingIndex) => {
-        const { identifier } = finding;
-        const rawFinding = raw.countries[countryIndex]!.pairs[pairIndex]!.findings[findingIndex]!;
-        rows.push({
-          key: String(rows.length + 1).padStart(DISCREPANCY_KEY_WIDTH, "0"),
-          dataset_release_id: datasetReleaseId,
-          party_key: identifier ? partyKey(identifier.countryCode, identifier.partyId) : null,
-          country_code: finding.countryCode,
-          party_id: identifier?.partyId ?? null,
-          role: identifier?.role ?? null,
-          e_mobility_id: identifier?.eMobilityId ?? null,
-          category: finding.category,
-          severity: finding.severity.toUpperCase() as DiscrepancyRow["severity"],
-          confidence: finding.confidence,
-          issuing_registry_id: finding.issuingRegistryId,
-          observed_registry_id: finding.observedRegistryId,
-          issuing_confirmation: finding.issuingConfirmation,
-          reason: finding.reason ?? null,
-          summary: finding.summary,
-          evidence_json: JSON.stringify(rawFinding.evidence),
-        });
-      }),
-    ),
-  );
-  return rows;
+  return findings.map((finding, index) => {
+    const { identifier } = finding;
+    return {
+      key: String(index + 1).padStart(DISCREPANCY_KEY_WIDTH, "0"),
+      dataset_release_id: datasetReleaseId,
+      party_key: identifier ? partyKey(identifier.countryCode, identifier.partyId) : null,
+      country_code: finding.countryCode,
+      party_id: identifier?.partyId ?? null,
+      role: identifier?.role ?? null,
+      e_mobility_id: identifier?.eMobilityId ?? null,
+      category: finding.category,
+      severity: finding.severity.toUpperCase() as DiscrepancyRow["severity"],
+      confidence: finding.confidence,
+      issuing_registry_id: finding.issuingRegistryId,
+      observed_registry_id: finding.observedRegistryId,
+      issuing_confirmation: finding.issuingConfirmation,
+      reason: finding.reason ?? null,
+      summary: finding.summary,
+      evidence_json: JSON.stringify(rawFindings[index]!.evidence),
+    };
+  });
 }
 
 /**

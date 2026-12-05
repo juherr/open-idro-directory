@@ -117,6 +117,34 @@ export interface Page<T> {
   pagination: { nextCursor: string | null };
 }
 
+/** The identifier a discrepancy finding names. */
+export interface DiscrepancyIdentifier {
+  countryCode: string;
+  partyId: string | null;
+  role: string | null;
+  eMobilityId: string | null;
+}
+
+/** `discrepancyPayload` (API 1.6.0): one finding of the discrepancy report. */
+export interface Discrepancy {
+  /** The finding's ordinal in report order. */
+  key: string;
+  countryCode: string | null;
+  issuingRegistryId: string | null;
+  observedRegistryId: string;
+  category: string;
+  /** `HIGH`, `MEDIUM`, `LOW` or `INFO`. */
+  severity: string;
+  confidence: string;
+  /** `null` for a finding without an identifier. */
+  identifier: DiscrepancyIdentifier | null;
+  issuingConfirmation: string | null;
+  reason: string | null;
+  summary: string;
+  /** The report's evidence entries, every field kept (`recordKey`, `registryId`, timestamps...). */
+  evidence: unknown[];
+}
+
 /** `observationPayload`. */
 export interface Observation {
   key: string;

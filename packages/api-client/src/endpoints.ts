@@ -2,6 +2,7 @@ import type { ApiClient, ApiResult, QueryValue, RequestOptions } from "./transpo
 import type {
   ApiIndex,
   CountrySummary,
+  Discrepancy,
   Observation,
   Page,
   Party,
@@ -40,6 +41,24 @@ export const ENDPOINTS = {
     query: [],
   },
   resolve: { method: "GET", path: "/api/v1/resolve/{emobilityId}", query: [] },
+  discrepancies: {
+    method: "GET",
+    path: "/api/v1/discrepancies",
+    query: [
+      "country",
+      "issuingRegistry",
+      "observedRegistry",
+      "category",
+      "severity",
+      "limit",
+      "cursor",
+    ],
+  },
+  partyDiscrepancies: {
+    method: "GET",
+    path: "/api/v1/parties/{countryCode}/{partyId}/discrepancies",
+    query: ["category", "severity", "limit", "cursor"],
+  },
 } as const satisfies Record<string, EndpointDefinition>;
 
 /** The roles `partyListQuerySchema` accepts (`apps/api/src/http/validation.ts`). */
@@ -62,6 +81,43 @@ export interface PartyListQuery {
   cursor?: string | undefined;
 }
 
+/** The categories `discrepancyQuerySchema` accepts (`DISCREPANCY_CATEGORIES` in the API). */
+export type DiscrepancyCategoryFilter =
+  | "NOT_FOUND_IN_ISSUING_REGISTER"
+  | "CONFLICTING_ROLE"
+  | "REMOVED_FROM_ISSUING_REGISTER"
+  | "ADDED_TO_ISSUING_REGISTER"
+  | "CONFLICTING_NAME"
+  | "CONFLICTING_STATUS"
+  | "ISSUING_REGISTER_UNVERIFIABLE"
+  | "OUTSIDE_ISSUING_REGISTER_SCOPE"
+  | "DUPLICATE_IDENTIFIER"
+  | "MALFORMED_IDENTIFIER"
+  | "SOURCE_STALE"
+  | "SOURCE_UNAVAILABLE";
+/** The severities `discrepancyQuerySchema` accepts, upper-case only. */
+export type DiscrepancySeverityFilter = "HIGH" | "MEDIUM" | "LOW" | "INFO";
+
+/** The filters of `GET /api/v1/parties/{cc}/{pid}/discrepancies`. */
+export interface PartyDiscrepancyQuery {
+  category?: DiscrepancyCategoryFilter | undefined;
+  severity?: DiscrepancySeverityFilter | undefined;
+  /** 1 to 200; the API defaults to 50. */
+  limit?: number | undefined;
+  /** `pagination.nextCursor` of the previous page. */
+  cursor?: string | undefined;
+}
+
+/** The filters of `GET /api/v1/discrepancies`. */
+export interface DiscrepancyQuery extends PartyDiscrepancyQuery {
+  /** ISO 3166-1 alpha-2. */
+  country?: string | undefined;
+  /** Source id of the issuing register. */
+  issuingRegistry?: string | undefined;
+  /** Source id of the observed register. */
+  observedRegistry?: string | undefined;
+}
+
 export type EndpointOptions = Pick<RequestOptions, "ifNoneMatch" | "signal">;
 
 /** Each method throws a `TypeError` on a path value that is empty, `.` or `..` (`endpointPath`). */
@@ -82,6 +138,17 @@ export interface DirectoryApi {
     options?: EndpointOptions,
   ): Promise<ApiResult<Page<Observation>>>;
   resolve(emobilityId: string, options?: EndpointOptions): Promise<ApiResult<Resolution>>;
+  discrepancies(
+    query?: DiscrepancyQuery,
+    options?: EndpointOptions,
+  ): Promise<ApiResult<Page<Discrepancy>>>;
+  /** A well-formed party the registry does not hold answers its findings or an empty page. */
+  partyDiscrepancies(
+    countryCode: string,
+    partyId: string,
+    query?: PartyDiscrepancyQuery,
+    options?: EndpointOptions,
+  ): Promise<ApiResult<Page<Discrepancy>>>;
 }
 
 /**
@@ -128,6 +195,9 @@ export function createDirectoryApi(client: ApiClient): DirectoryApi {
     partyObservations: (countryCode, partyId, options) =>
       get(ENDPOINTS.partyObservations, { countryCode, partyId }, options),
     resolve: (emobilityId, options) => get(ENDPOINTS.resolve, { emobilityId }, options),
+    discrepancies: (query = {}, options) => get(ENDPOINTS.discrepancies, {}, options, { ...query }),
+    partyDiscrepancies: (countryCode, partyId, query = {}, options) =>
+      get(ENDPOINTS.partyDiscrepancies, { countryCode, partyId }, options, { ...query }),
   };
 }
 

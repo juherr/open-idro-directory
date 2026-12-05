@@ -129,6 +129,39 @@ describe("api client against the Hono app", () => {
     expect(data.pagination.nextCursor).toBeNull();
   });
 
+  it("lists discrepancies with their evidence", async () => {
+    const data = fresh(
+      await api.discrepancies({ country: "FR", severity: "HIGH", category: "CONFLICTING_ROLE" }),
+    );
+    expect(data.items[0]).toMatchObject({
+      key: "000001",
+      category: "CONFLICTING_ROLE",
+      severity: "HIGH",
+      identifier: { countryCode: "FR", partyId: "ABC", role: "CPO", eMobilityId: "FRABC" },
+      evidence: [expect.objectContaining({ registryId: "fr-afirev" })],
+    });
+    expect(data.pagination.nextCursor).toBeNull();
+  });
+
+  it("lists a party's discrepancies", async () => {
+    const data = fresh(await api.partyDiscrepancies("FR", "ABC", { limit: 10 }));
+    expect(data.items.map((finding) => finding.key)).toEqual(["000001"]);
+  });
+
+  // The D1 fake answers any discrepancy query: only the API's validation proves each filter is sent.
+  it.each<[string, Parameters<typeof api.discrepancies>[0]]>([
+    ["country", { country: "FRA" }],
+    ["issuingRegistry", { issuingRegistry: "" }],
+    ["observedRegistry", { observedRegistry: "" }],
+    ["category", { category: "GONE" as never }],
+    ["severity", { severity: "high" as never }],
+    ["limit", { limit: 0 }],
+  ])("sends the %s discrepancy filter to the API's validation", async (_name, query) => {
+    const error: unknown = await api.discrepancies(query).catch((caught: unknown) => caught);
+
+    expect(error).toMatchObject({ kind: "http", status: 400, envelope: { code: "INVALID_QUERY" } });
+  });
+
   it("resolves an identifier", async () => {
     const data = fresh(await api.resolve("FR*ABC"));
     expect(data.input).toBe("FRABC");

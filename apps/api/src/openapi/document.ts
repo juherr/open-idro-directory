@@ -1,4 +1,11 @@
-import { API_PREFIX, DISCLAIMER, OBSERVATION_TYPES, SCHEMA_VERSION } from "../domain/constants.js";
+import {
+  API_PREFIX,
+  DISCLAIMER,
+  DISCREPANCY_CATEGORIES,
+  DISCREPANCY_SEVERITIES,
+  OBSERVATION_TYPES,
+  SCHEMA_VERSION,
+} from "../domain/constants.js";
 
 /** `dataSchema` names a component; a `[]` suffix makes it a page of that component. */
 function successResponse(dataSchema?: string) {
@@ -185,6 +192,31 @@ const NON_IDRR_OBSERVATION_QUERY = {
   ...PAGINATION,
 };
 
+const DISCREPANCY_FILTERS = {
+  category: field(
+    { type: "string", enum: [...DISCREPANCY_CATEGORIES] },
+    "Finding category, as the discrepancy report writes it.",
+  ),
+  severity: field({ type: "string", enum: [...DISCREPANCY_SEVERITIES] }, "Finding severity."),
+};
+
+const DISCREPANCY_QUERY = {
+  country: field(
+    FILTERS.country.schema,
+    "ISO 3166-1 alpha-2 country code of the finding, case-insensitive.",
+  ),
+  issuingRegistry: field(shortText, "Id of the issuing register the finding compares against."),
+  observedRegistry: field(shortText, "Id of the register whose observation the finding is about."),
+  ...DISCREPANCY_FILTERS,
+  ...PAGINATION,
+};
+
+/** The path names the party: no country or registry filter. */
+const PARTY_DISCREPANCY_QUERY = { ...DISCREPANCY_FILTERS, ...PAGINATION };
+
+const DISCREPANCIES =
+  "Findings of the discrepancy report: what each issuing register publishes compared with what other registers observe, in report order. A finding is not a claim about an identifier's legal standing. Categories, confidence and evidence are the report's, source timestamps included. A stale or unavailable source is reported under `SOURCE_STALE` or `SOURCE_UNAVAILABLE`, never as a removal.";
+
 /** Operation description and query parameters documented beyond the summary. */
 type OperationDetails = {
   description?: string;
@@ -247,6 +279,15 @@ export function openApiDocument(origin = "http://localhost:8787") {
               query: NON_IDRR_OBSERVATION_QUERY,
             },
           ],
+          [
+            `${API_PREFIX}/parties/{countryCode}/{partyId}/discrepancies`,
+            "List the discrepancy findings of a party",
+            "Discrepancy[]",
+            {
+              description: `${DISCREPANCIES} A well-formed party the registry does not hold answers its findings, or an empty list, rather than a 404. A finding without an identifier is listed by \`/api/v1/discrepancies\` only.`,
+              query: PARTY_DISCREPANCY_QUERY,
+            },
+          ],
           [`${API_PREFIX}/sources`, "List sources", "SourceList"],
           [`${API_PREFIX}/sources/{sourceId}`, "Get a source", "Source"],
           [
@@ -257,6 +298,12 @@ export function openApiDocument(origin = "http://localhost:8787") {
           ],
           [`${API_PREFIX}/sources/{sourceId}/health`, "Get source health", "SourceHealth"],
           [`${API_PREFIX}/conflicts`, "List conflicts", "Conflict[]", { query: CONFLICT_QUERY }],
+          [
+            `${API_PREFIX}/discrepancies`,
+            "List discrepancy findings",
+            "Discrepancy[]",
+            { description: DISCREPANCIES, query: DISCREPANCY_QUERY },
+          ],
           [`${API_PREFIX}/stats`, "Dataset statistics", "Stats"],
           [`${API_PREFIX}/countries/{countryCode}`, "Get a country summary", "CountrySummary"],
           [
@@ -551,6 +598,76 @@ export function openApiDocument(origin = "http://localhost:8787") {
             details: {},
             sourceIds: { type: "array", items: { type: "string" } },
             detectedAt: dateTime,
+          },
+        },
+        Discrepancy: {
+          type: "object",
+          description:
+            "One finding of the discrepancy report. `key` is its ordinal in report order. A stale or unavailable source keeps its own category and is never presented as a removal.",
+          required: [
+            "key",
+            "countryCode",
+            "issuingRegistryId",
+            "observedRegistryId",
+            "category",
+            "severity",
+            "confidence",
+            "identifier",
+            "issuingConfirmation",
+            "reason",
+            "summary",
+            "evidence",
+          ],
+          properties: {
+            key: { type: "string" },
+            countryCode: nullableString,
+            issuingRegistryId: {
+              type: ["string", "null"],
+              description: "Null when no issuing register covers the finding.",
+            },
+            observedRegistryId: { type: "string" },
+            category: { type: "string", enum: [...DISCREPANCY_CATEGORIES] },
+            severity: { type: "string", enum: [...DISCREPANCY_SEVERITIES] },
+            confidence: { type: "string", description: "The report's confidence, as written." },
+            identifier: {
+              anyOf: [{ $ref: "#/components/schemas/DiscrepancyIdentifier" }, { type: "null" }],
+              description:
+                "Null for a finding without an identifier, such as a source-wide finding.",
+            },
+            issuingConfirmation: {
+              type: ["string", "null"],
+              description: "What the issuing register says about the identifier and role.",
+            },
+            reason: nullableString,
+            summary: { type: "string" },
+            evidence: {
+              type: "array",
+              minItems: 1,
+              items: { $ref: "#/components/schemas/DiscrepancyEvidence" },
+            },
+          },
+        },
+        DiscrepancyIdentifier: {
+          type: "object",
+          required: ["countryCode", "partyId", "role", "eMobilityId"],
+          properties: {
+            countryCode: { type: "string" },
+            partyId: { type: "string" },
+            role: { type: "string" },
+            eMobilityId: { type: "string" },
+          },
+        },
+        DiscrepancyEvidence: {
+          type: "object",
+          description:
+            "One evidence entry, as the report writes it. Entries carry more fields depending on the category (role, status, healthState, firstSeenAt...), all kept.",
+          required: ["recordKey", "registryId", "retrievedAt", "lastSeenAt"],
+          additionalProperties: true,
+          properties: {
+            recordKey: nullableString,
+            registryId: { type: "string" },
+            retrievedAt: { type: ["string", "null"], format: "date-time" },
+            lastSeenAt: { type: ["string", "null"], format: "date-time" },
           },
         },
         SourceReuse: {

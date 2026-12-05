@@ -70,6 +70,12 @@ describe("registry JSON schemas", () => {
         confirmedAt: { type: "string" },
         confirmingHealth: { enum: ["CURRENT", "STALE", "UNAVAILABLE"] },
       },
+      dependentRequired: {
+        confirmedAt: ["confirmingHealth"],
+        confirmingHealth: ["confirmedAt"],
+      },
+      if: { properties: { confirmation: { const: "CONFIRMED" } } },
+      else: { properties: { confirmedAt: false, confirmingHealth: false } },
     });
     // Records published before the block existed stay valid.
     expect(record.required).not.toContain("issuing");
@@ -83,6 +89,25 @@ describe("registry JSON schemas", () => {
     expect(issuing.required).not.toContain("confirmingHealth");
     expect(issuing.properties).toHaveProperty("confirmedAt");
     expect(issuing.properties).toHaveProperty("confirmingHealth");
+  });
+
+  it("rejects a date or a health on a block that is not confirmed", () => {
+    const issuing = registrySchema.items.properties.issuing;
+
+    // {confirmation: "NOT_FOUND", confirmedBy: [], confirmedAt: "..."} fails
+    // the else branch, a CONFIRMED block passes the if branch.
+    expect(issuing.if).toEqual({ properties: { confirmation: { const: "CONFIRMED" } } });
+    expect(issuing.else.properties).toEqual({ confirmedAt: false, confirmingHealth: false });
+    expect(issuing).not.toHaveProperty("then");
+  });
+
+  it("rejects a confirmation carrying only one of its date and health", () => {
+    const issuing = registrySchema.items.properties.issuing;
+
+    expect(issuing.dependentRequired).toEqual({
+      confirmedAt: ["confirmingHealth"],
+      confirmingHealth: ["confirmedAt"],
+    });
   });
 
   it("lists exactly the confirming health states the domain accepts", () => {

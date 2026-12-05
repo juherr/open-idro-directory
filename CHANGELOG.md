@@ -15,9 +15,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   is, `confirmingHealth` (the best health among the confirming registers:
   `CURRENT`, `STALE` or `UNAVAILABLE`). A `STALE` or `UNAVAILABLE` health
   means the confirmation is not current: it holds as of `confirmedAt` only.
-  Both are optional and absent unless the confirmation is `CONFIRMED`.
+  Both are absent unless the confirmation is `CONFIRMED`, and set together.
   `data/registry.csv` appends `issuingConfirmedAt` and
-  `issuingConfirmingHealth` columns, empty otherwise. The API serves them as
+  `issuingConfirmingHealth` columns, empty otherwise. This change does not
+  rebuild `data/`: the committed `registry.json` and `registry.csv` gain the
+  fields and columns at the next scheduled run, and confirmations committed
+  before it carry neither until then. The API serves them as
   `roles[].issuing.confirmedAt` and `roles[].issuing.confirmingHealth`,
   `null` unless `CONFIRMED`, loaded by the D1 import into new
   `party_roles.issuing_confirmed_at` and `issuing_confirming_health` columns

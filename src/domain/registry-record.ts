@@ -78,16 +78,32 @@ export const sourceHealthStateSchema = z.enum(["CURRENT", "STALE", "UNAVAILABLE"
  * `confirmation` is not `CONFIRMED`. `confirmedAt` is the latest
  * `source.retrievedAt` among the confirming records and `confirmingHealth` the
  * best health among the confirming registers; both are present only when
- * `confirmation` is `CONFIRMED`, and optional so that blocks published before
- * they existed still parse.
+ * `confirmation` is `CONFIRMED`, always together, and optional so that blocks
+ * published before they existed still parse.
  */
-export const issuingProvenanceSchema = z.object({
-  country: emi3CountryCodeSchema,
-  confirmation: issuingConfirmationSchema,
-  confirmedBy: z.array(z.string().min(1)),
-  confirmedAt: z.iso.datetime().optional(),
-  confirmingHealth: sourceHealthStateSchema.optional(),
-});
+export const issuingProvenanceSchema = z
+  .object({
+    country: emi3CountryCodeSchema,
+    confirmation: issuingConfirmationSchema,
+    confirmedBy: z.array(z.string().min(1)),
+    confirmedAt: z.iso.datetime().optional(),
+    confirmingHealth: sourceHealthStateSchema.optional(),
+  })
+  .superRefine((issuing, context) => {
+    const dated = issuing.confirmedAt !== undefined;
+    const rated = issuing.confirmingHealth !== undefined;
+    if (issuing.confirmation !== "CONFIRMED" && (dated || rated)) {
+      context.addIssue({
+        code: "custom",
+        message: "confirmedAt and confirmingHealth are set only on a CONFIRMED block",
+      });
+    } else if (dated !== rated) {
+      context.addIssue({
+        code: "custom",
+        message: "confirmedAt and confirmingHealth are set together",
+      });
+    }
+  });
 export type IssuingProvenance = z.infer<typeof issuingProvenanceSchema>;
 
 export const normalizedRegistryRecordSchema = z.object({

@@ -147,7 +147,7 @@ describe("detailPanelView", () => {
       statusHtml:
         '<span class="status-badge" style="color:#1f7a45;background:#e7f6ee;">Active</span>',
       countryHtml: '<a class="text-link" href="/countries/fr/">France</a>',
-      issuingCountryHtml: '<a class="text-link" href="/countries/fr/">France</a>',
+      issuingCountryHtml: "France",
       confirmationHtml:
         '<li class="confirmation-item"><span class="role-badge cpo">CPO</span> ' +
         '<span class="confirmation-text">Confirmed by the issuing register: AFIREV</span>' +
@@ -249,15 +249,37 @@ describe("detailPanelView", () => {
   it("escapes every upstream string of the panel and its provenance", () => {
     const hostile = '<img src=x onerror="alert(1)">';
     const view = detailPanelView(
-      loaded(detail({ status: hostile, countryCode: hostile, issuingCountry: hostile }), [
-        observation({
-          sourceId: hostile,
-          scheme: hostile,
-          sourceValue: hostile,
-          observationType: hostile,
-          metadata: { [hostile]: hostile },
-        }),
-      ]),
+      loaded(
+        detail({
+          status: hostile,
+          countryCode: hostile,
+          issuingCountry: hostile,
+          roles: [
+            {
+              role: "CPO",
+              status: "ACTIVE",
+              issuing: {
+                confirmation: hostile,
+                confirmedBy: [],
+                confirmedAt: null,
+                confirmingHealth: null,
+              },
+            },
+          ],
+          // An unknown confirmation state, as a newer API could send.
+        } as unknown as Partial<PartyDetail>),
+        [
+          observation({
+            sourceId: hostile,
+            scheme: hostile,
+            sourceValue: hostile,
+            observationType: hostile,
+            observationKind: "CROSS_REGISTER_LISTING",
+            observingJurisdiction: hostile,
+            metadata: { [hostile]: hostile },
+          }),
+        ],
+      ),
       context({ sourceNames: new Map() }),
     );
 
@@ -270,7 +292,15 @@ describe("detailPanelView", () => {
     ]) {
       expect(html).not.toContain("<img");
     }
-    expect(view.observationsHtml).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
+    const escaped = "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;";
+    expect(view.observationsHtml).toContain(escaped);
+    expect(view.issuingCountryHtml).toContain(escaped);
+    // The unknown confirmation state and the observing jurisdiction come
+    // out as text.
+    expect(view.confirmationHtml).toContain(`<span class="confirmation-text">${escaped}</span>`);
+    expect(view.observationsHtml).toContain(
+      `<p class="observation-relation">Observed/listed in ${escaped}</p>`,
+    );
   });
 
   it("reads a source name only from the map, never from the prototype", () => {
@@ -294,7 +324,8 @@ describe("detailPanelView", () => {
       context(),
     );
 
-    expect(view.issuingCountryHtml).toBe('<a class="text-link" href="/countries/dk/">Denmark</a>');
+    // The header already links the country: the issuing country is text.
+    expect(view.issuingCountryHtml).toBe("Denmark");
     expect(view.observationsHtml).toContain(
       '<p class="observation-relation">Observed/listed in Sweden</p>',
     );

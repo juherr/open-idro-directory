@@ -118,6 +118,24 @@ describe("observationFacts", () => {
     expect(observationFacts(nlTnmInPoland, ctx("fr")).type).toBe("Inscription d'un autre registre");
   });
 
+  it.each(languages)(
+    "words a listing with no observing jurisdiction as a listing, with no relation line (%s)",
+    (lang) => {
+      const listing = observation({
+        observationKind: "CROSS_REGISTER_LISTING",
+        observingJurisdiction: null,
+      });
+      expect(observationRelation(listing)).toBe("listing");
+      const facts = observationFacts(listing, ctx(lang));
+      expect(facts.relation).toBe("");
+      expect(facts.type).toBe(
+        lang === "en" ? "Listing from another register" : "Inscription d'un autre registre",
+      );
+      expect(facts.type).not.toMatch(ASSIGNMENT_WORDING);
+      expect(facts.level).not.toMatch(ASSIGNMENT_WORDING);
+    },
+  );
+
   it("keeps the type of an assignment and of an unclassified record, with no relation line", () => {
     const assignment = observationFacts(observation(), ctx("en"));
     expect(assignment).toMatchObject({ relation: "", type: "Official assignment" });

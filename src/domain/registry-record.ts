@@ -66,14 +66,27 @@ export const issuingConfirmationSchema = z.enum([
 export type IssuingConfirmation = z.infer<typeof issuingConfirmationSchema>;
 
 /**
+ * How a source fared in the latest build: `CURRENT` (fetched and fresh),
+ * `STALE` (kept from an older retrieval) or `UNAVAILABLE` (failed, disabled
+ * or of unknown health).
+ */
+export const sourceHealthStateSchema = z.enum(["CURRENT", "STALE", "UNAVAILABLE"]);
+
+/**
  * `country` is the identifier's own country code. `confirmedBy` lists, sorted
  * and once each, the issuing registers that confirm it; it is empty whenever
- * `confirmation` is not `CONFIRMED`.
+ * `confirmation` is not `CONFIRMED`. `confirmedAt` is the latest
+ * `source.retrievedAt` among the confirming records and `confirmingHealth` the
+ * best health among the confirming registers; both are present only when
+ * `confirmation` is `CONFIRMED`, and optional so that blocks published before
+ * they existed still parse.
  */
 export const issuingProvenanceSchema = z.object({
   country: emi3CountryCodeSchema,
   confirmation: issuingConfirmationSchema,
   confirmedBy: z.array(z.string().min(1)),
+  confirmedAt: z.iso.datetime().optional(),
+  confirmingHealth: sourceHealthStateSchema.optional(),
 });
 export type IssuingProvenance = z.infer<typeof issuingProvenanceSchema>;
 

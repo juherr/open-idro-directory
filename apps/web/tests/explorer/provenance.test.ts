@@ -129,9 +129,11 @@ describe("observationFacts", () => {
   });
 
   it("gives the status dot a text that describes the source", () => {
-    expect(observationFacts(observation(), ctx("en")).level).toBe("Source level: Authoritative");
+    expect(observationFacts(observation(), ctx("en")).level).toBe(
+      "Level of this observation: Authoritative",
+    );
     expect(observationFacts(dkMonInSweden, ctx("fr")).level).toBe(
-      "Niveau de la source : Faisant autorité",
+      "Niveau de cette observation : Faisant autorité",
     );
   });
 
@@ -164,10 +166,10 @@ describe("confirmationText", () => {
       "Could not be checked: the issuing register failed to update",
     );
     expect(text("SOURCE_UNAVAILABLE")).toBe(
-      "Could not be checked: the issuing register could not be read",
+      "Could not be checked: the issuing register is not available",
     );
     expect(text("NO_ISSUING_SOURCE")).toBe(
-      "No issuing register is published for this country and role",
+      "No issuing register for this country is covered by this directory",
     );
     expect(text("UNSUPPORTED_ROLE")).toBe("The issuing register does not publish this role");
     expect(text(null)).toBe("Not evaluated yet");
@@ -182,10 +184,10 @@ describe("confirmationText", () => {
       "Vérification impossible : le registre émetteur n'a pas pu être mis à jour",
     );
     expect(text("SOURCE_UNAVAILABLE")).toBe(
-      "Vérification impossible : le registre émetteur n'a pas pu être lu",
+      "Vérification impossible : le registre émetteur n'est pas disponible",
     );
     expect(text("NO_ISSUING_SOURCE")).toBe(
-      "Aucun registre émetteur n'est publié pour ce pays et ce rôle",
+      "Aucun registre émetteur de ce pays n'est couvert par cet annuaire",
     );
     expect(text("UNSUPPORTED_ROLE")).toBe("Le registre émetteur ne publie pas ce rôle");
     expect(text(null)).toBe("Pas encore évalué");
@@ -271,7 +273,7 @@ describe("issuingConfirmationHtml", () => {
         '<span class="confirmation-text">Confirmed by the issuing register: AFIREV</span>' +
         '<span class="confirmation-date not-current">Issuing register not up to date: confirmed as of November 28, 2026</span></li>' +
         '<li class="confirmation-item"><span class="role-badge emsp">EMSP</span> ' +
-        '<span class="confirmation-text">No issuing register is published for this country and role</span></li>',
+        '<span class="confirmation-text">No issuing register for this country is covered by this directory</span></li>',
     );
   });
 

@@ -168,7 +168,7 @@ describe("detailPanelView", () => {
         '<span class="source-name">AFIREV</span>' +
         '<span class="source-id">fr-afirev</span>' +
         "</div>" +
-        '<div class="source-level"><span class="status-dot" style="background:#1f9d55" aria-hidden="true"></span>Source level: Authoritative</div>' +
+        '<div class="source-level"><span class="status-dot" style="background:#1f9d55" aria-hidden="true"></span>Level of this observation: Authoritative</div>' +
         '<div class="observation-grid">' +
         "<div><span>Observation type</span><div>Official assignment</div></div>" +
         "<div><span>Published status</span><div>Active</div></div>" +

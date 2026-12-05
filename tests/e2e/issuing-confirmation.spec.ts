@@ -67,8 +67,8 @@ test("a Danish identifier listed in Sweden keeps Denmark as its issuer, in Engli
   await expect(danish).toContainText("Official assignment");
   await expect(danish).not.toContainText("Observed/listed in");
   // The authority dot is not the only cue: each card names its level.
-  await expect(swedish).toContainText("Source level: Secondary");
-  await expect(danish).toContainText("Source level: Authoritative");
+  await expect(swedish).toContainText("Level of this observation: Secondary");
+  await expect(danish).toContainText("Level of this observation: Authoritative");
 
   // The panel stays open while the language changes.
   await switchToFrench(page);
@@ -81,9 +81,9 @@ test("a Danish identifier listed in Sweden keeps Denmark as its issuer, in Engli
   await expect(confirmationFr.getByRole("listitem")).toContainText("Confirmé le 1 novembre 2026");
   await expect(swedish).toContainText("Observé/listé dans : Suède");
   await expect(swedish).not.toContainText("Attribution officielle");
-  await expect(swedish).toContainText("Niveau de la source : Secondaire");
+  await expect(swedish).toContainText("Niveau de cette observation : Secondaire");
   await expect(danish).toContainText("Attribution officielle");
-  await expect(danish).toContainText("Niveau de la source : Faisant autorité");
+  await expect(danish).toContainText("Niveau de cette observation : Faisant autorité");
 });
 
 test("a Dutch identifier listed in Poland reads as unchecked, never as invalid", async ({
@@ -94,19 +94,19 @@ test("a Dutch identifier listed in Poland reads as unchecked, never as invalid",
   await expect(section(panel, "Issuing authority")).toContainText("Netherlands");
   const confirmation = section(panel, "Issuing-register confirmation");
   await expect(confirmation.getByRole("listitem")).toContainText(
-    "Could not be checked: the issuing register could not be read",
+    "Could not be checked: the issuing register is not available",
   );
   await expect(confirmation).not.toContainText("Confirmed on");
   const polish = observationCard(panel, "pl-eipa");
   await expect(polish).toContainText("Observed/listed in Poland");
-  await expect(polish).toContainText("Source level: Secondary");
+  await expect(polish).toContainText("Level of this observation: Secondary");
   // Asserted once the wording is on screen, so an empty panel cannot pass.
   await expect(panel).not.toContainText(/invalid/i);
 
   await switchToFrench(page);
   const confirmationFr = section(panel, "Confirmation par le registre émetteur");
   await expect(confirmationFr.getByRole("listitem")).toContainText(
-    "Vérification impossible : le registre émetteur n'a pas pu être lu",
+    "Vérification impossible : le registre émetteur n'est pas disponible",
   );
   await expect(polish).toContainText("Observé/listé dans : Pologne");
   await expect(section(panel, "Autorité émettrice")).toContainText("Pays-Bas");

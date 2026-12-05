@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { DISCREPANCY_CATEGORIES, DISCREPANCY_SEVERITIES } from "../src/domain/constants.js";
 import { createApp, type Env } from "../src/http/app.js";
 import {
   conflictQuerySchema,
+  discrepancyQuerySchema,
   nonIdrrObservationQuerySchema,
   observationQuerySchema,
   partyConflictQuerySchema,
+  partyDiscrepancyQuerySchema,
   partyListQuerySchema,
 } from "../src/http/validation.js";
 import { openApiDocument } from "../src/openapi/document.js";
@@ -52,6 +55,11 @@ const QUERY_SCHEMAS: Array<{ path: string; schema: z.ZodObject; excluded?: strin
     excluded: ["source"],
   },
   { path: "/api/v1/conflicts", schema: conflictQuerySchema },
+  { path: "/api/v1/discrepancies", schema: discrepancyQuerySchema },
+  {
+    path: "/api/v1/parties/{countryCode}/{partyId}/discrepancies",
+    schema: partyDiscrepancyQuerySchema,
+  },
 ];
 
 function queryParameters(path: string) {
@@ -170,6 +178,40 @@ describe("OpenAPI response shapes", () => {
       expect(schemas.Conflict?.required?.slice().sort(), path).toEqual(keys(page.items[0]));
       expect(keys(schemas.Conflict?.properties), path).toEqual(keys(page.items[0]));
     }
+  });
+
+  it.each(["/api/v1/discrepancies", "/api/v1/parties/{countryCode}/{partyId}/discrepancies"])(
+    "declares %s as a page of Discrepancy",
+    (path) => {
+      expect(componentName(declaredData(path)?.properties?.items?.items?.$ref)).toBe("Discrepancy");
+    },
+  );
+
+  it("requires and describes every field of a discrepancy, on both discrepancy routes", async () => {
+    for (const path of ["/api/v1/discrepancies", "/api/v1/parties/FR/ABC/discrepancies"]) {
+      const page = (await data(path)) as {
+        items: Array<Record<string, unknown> & { evidence: Array<Record<string, unknown>> }>;
+      };
+      expect(page.items.length, path).toBeGreaterThan(0);
+      const finding = page.items[0] ?? { evidence: [] };
+      expect(schemas.Discrepancy?.required?.slice().sort(), path).toEqual(keys(finding));
+      expect(keys(schemas.Discrepancy?.properties), path).toEqual(keys(finding));
+      expect(keys(schemas.DiscrepancyIdentifier?.properties), path).toEqual(
+        keys(finding.identifier),
+      );
+      // Evidence entries keep every field the report writes: only the common ones are required.
+      const [evidence] = finding.evidence;
+      expect(keys(evidence)).toEqual(
+        expect.arrayContaining(schemas.DiscrepancyEvidence?.required ?? []),
+      );
+      expect(schemas.DiscrepancyEvidence).toMatchObject({ additionalProperties: true });
+    }
+  });
+
+  it("declares the discrepancy enums the API filters on", () => {
+    const properties = schemas.Discrepancy?.properties as Record<string, { enum?: unknown[] }>;
+    expect(properties.category?.enum).toEqual([...DISCREPANCY_CATEGORIES]);
+    expect(properties.severity?.enum).toEqual([...DISCREPANCY_SEVERITIES]);
   });
 
   it("requires the items of the source list and only fields a source carries", async () => {

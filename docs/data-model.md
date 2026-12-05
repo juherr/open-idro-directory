@@ -414,6 +414,32 @@ other sources disagree on; how each finding is derived is in
 The schema is `schemas/discrepancies.schema.json`. Compatibility: the report is
 a new file; no existing dataset, schema or API response changes.
 
+### Publication
+
+The D1 import reads the report into its own table, `discrepancies` (migration
+0012), one row per finding, checked first against the import contract of
+`packages/registry-model` (`discrepancy-report.ts`). An absent report imports
+no rows; a malformed one fails the import. `key` is the finding's zero-padded
+ordinal in report order (countries, then pairs, then findings), since the
+report has no natural key. The row keeps the identifier columns (`party_key`
+is `CC:PID`, `NULL` for a finding without an identifier), the category, the
+severity upper-cased, the confidence, both registry ids, the issuing
+confirmation, the reason, the summary and the evidence array verbatim
+(`evidence_json`). There is no foreign key to `parties`: a finding may name an
+identifier the registry does not hold.
+
+The API serves each row as a `Discrepancy` (API schema 1.6.0), on
+`/api/v1/discrepancies` and
+`/api/v1/parties/{countryCode}/{partyId}/discrepancies` (see
+`docs/api-architecture.md`): `key`, `countryCode`, `issuingRegistryId`,
+`observedRegistryId`, `category`, `severity` (`HIGH`, `MEDIUM`, `LOW` or
+`INFO`), `confidence`, `identifier` (`countryCode`, `partyId`, `role`,
+`eMobilityId`, or `null`), `issuingConfirmation`, `reason`, `summary` and
+`evidence` as the report wrote it, source timestamps and health states
+included. A `SOURCE_STALE` or `SOURCE_UNAVAILABLE` finding keeps that
+category: it is never served as a removal. No existing table, payload or
+statistic changes.
+
 ## Source Provenance And Reuse
 
 The `reuse.status` field distinguishes the legal mechanism that applies:

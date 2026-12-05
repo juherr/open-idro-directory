@@ -7,8 +7,10 @@ import { E2E_FIXTURE, writeE2eDataset } from "../../../tests/e2e/fixtures/datase
 import {
   buildImportBundle,
   computeImportFingerprint,
+  DISCREPANCY_KEY_WIDTH,
   type ImportBundle,
   toConflicts,
+  toDiscrepancies,
   toImportSql,
   toObservations,
   toRegistryRows,
@@ -176,6 +178,7 @@ describe("Cloudflare import bundle", () => {
           "DELETE FROM active_dataset;",
           "DELETE FROM conflicts;",
           "DELETE FROM non_idrr_observations;",
+          "DELETE FROM discrepancies;",
           "DELETE FROM observations;",
           "DELETE FROM party_roles;",
           "DELETE FROM parties;",
@@ -200,6 +203,10 @@ describe("Cloudflare import bundle", () => {
       count: number;
     };
     expect(count.count).toBe(bundle.observations.length);
+    const discrepancies = db.prepare("SELECT COUNT(*) AS count FROM discrepancies").get() as {
+      count: number;
+    };
+    expect(discrepancies.count).toBe(bundle.discrepancies.length);
     // The committed dataset predates the observation and issuing blocks: the
     // kind is derived from the source, the confirmation stays NULL.
     const kinds = db
@@ -343,6 +350,19 @@ describe("import fingerprint", () => {
           {
             ...({} as ImportBundle["nonIdrrObservations"][number]),
             key: "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:site-1",
+            dataset_release_id: bundle.release.id,
+          },
+        ],
+      }),
+    ],
+    [
+      "the discrepancies",
+      (bundle) => ({
+        ...bundle,
+        discrepancies: [
+          {
+            ...({} as ImportBundle["discrepancies"][number]),
+            key: "000001",
             dataset_release_id: bundle.release.id,
           },
         ],
@@ -673,6 +693,267 @@ describe("non-IDRR observations", () => {
     await expect(withDataset(orphan, (dataDir) => buildImportBundle({ dataDir }))).rejects.toThrow(
       /xx-unknown/,
     );
+  });
+});
+
+describe("discrepancies", () => {
+  const removedEvidence = [
+    {
+      recordKey: "benelux-idro:PL:XYZ:CPO",
+      registryId: "benelux-idro",
+      retrievedAt: "2026-11-30T08:00:00.000Z",
+      lastSeenAt: "2026-11-29T08:00:00.000Z",
+      firstSeenAt: "2026-01-01T08:00:00.000Z",
+      role: "CPO",
+      status: "ACTIVE",
+      organizationName: "Acme Energy",
+      sourceValue: "PL*XYZ",
+    },
+  ];
+  const unavailableEvidence = [
+    {
+      // The evidence is stored as the file writes it: key order, and a field
+      // the import contract does not know, included.
+      healthState: "UNAVAILABLE",
+      futureField: { nested: true },
+      registryId: "pl-eipa",
+      recordKey: null,
+      lastSeenAt: "2026-11-01T08:00:00.000Z",
+      retrievedAt: null,
+    },
+  ];
+  const report = {
+    generatedAt: "2026-12-01T08:00:00.000Z",
+    summary: { totalFindings: 2 },
+    countries: [
+      {
+        countryCode: "PL",
+        issuingRegistryIds: ["pl-eipa"],
+        pairs: [
+          {
+            issuingRegistryId: "pl-eipa",
+            observedRegistryId: "benelux-idro",
+            findings: [
+              {
+                category: "NOT_FOUND_IN_ISSUING_REGISTER",
+                severity: "high",
+                confidence: "medium",
+                countryCode: "PL",
+                issuingRegistryId: "pl-eipa",
+                observedRegistryId: "benelux-idro",
+                identifier: {
+                  countryCode: "PL",
+                  partyId: "XYZ",
+                  role: "CPO",
+                  eMobilityId: "PL*XYZ",
+                },
+                issuingConfirmation: "NOT_FOUND",
+                summary: "PL*XYZ is listed by benelux-idro but not by pl-eipa.",
+                evidence: removedEvidence,
+              },
+            ],
+          },
+          {
+            issuingRegistryId: "pl-eipa",
+            observedRegistryId: "pl-eipa",
+            findings: [
+              {
+                category: "SOURCE_UNAVAILABLE",
+                severity: "medium",
+                confidence: "high",
+                countryCode: "PL",
+                issuingRegistryId: "pl-eipa",
+                observedRegistryId: "pl-eipa",
+                identifier: null,
+                issuingConfirmation: null,
+                reason: "SOURCE_UNAVAILABLE",
+                summary: "pl-eipa could not be read; its last retrieval is kept.",
+                evidence: unavailableEvidence,
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+
+  async function withDataset<T>(
+    discrepancyReport: unknown,
+    run: (dataDir: string) => Promise<T>,
+  ): Promise<T> {
+    const workDir = await mkdtemp(resolve(tmpdir(), "registry-import-discrepancies-"));
+    try {
+      const dataDir = resolve(workDir, "data");
+      await writeE2eDataset(dataDir);
+      if (discrepancyReport !== undefined) {
+        await mkdir(resolve(dataDir, "reports"), { recursive: true });
+        await writeFile(
+          resolve(dataDir, "reports/discrepancies.json"),
+          typeof discrepancyReport === "string"
+            ? discrepancyReport
+            : JSON.stringify(discrepancyReport),
+        );
+      }
+      return await run(dataDir);
+    } finally {
+      await rm(workDir, { recursive: true, force: true });
+    }
+  }
+
+  it("maps each finding to a row keyed by its ordinal in the report", async () => {
+    const bundle = await withDataset(report, (dataDir) => buildImportBundle({ dataDir }));
+
+    expect(bundle.discrepancies).toEqual([
+      {
+        key: "000001",
+        dataset_release_id: bundle.release.id,
+        party_key: "PL:XYZ",
+        country_code: "PL",
+        party_id: "XYZ",
+        role: "CPO",
+        e_mobility_id: "PL*XYZ",
+        category: "NOT_FOUND_IN_ISSUING_REGISTER",
+        severity: "HIGH",
+        confidence: "medium",
+        issuing_registry_id: "pl-eipa",
+        observed_registry_id: "benelux-idro",
+        issuing_confirmation: "NOT_FOUND",
+        reason: null,
+        summary: "PL*XYZ is listed by benelux-idro but not by pl-eipa.",
+        evidence_json: JSON.stringify(removedEvidence),
+      },
+      {
+        key: "000002",
+        dataset_release_id: bundle.release.id,
+        party_key: null,
+        country_code: "PL",
+        party_id: null,
+        role: null,
+        e_mobility_id: null,
+        category: "SOURCE_UNAVAILABLE",
+        severity: "MEDIUM",
+        confidence: "high",
+        issuing_registry_id: "pl-eipa",
+        observed_registry_id: "pl-eipa",
+        issuing_confirmation: null,
+        reason: "SOURCE_UNAVAILABLE",
+        summary: "pl-eipa could not be read; its last retrieval is kept.",
+        evidence_json: JSON.stringify(unavailableEvidence),
+      },
+    ]);
+    expect(bundle.manifest.files["discrepancies.ndjson"]?.rows).toBe(2);
+  });
+
+  it("imports the rows, evidence and source timestamps verbatim", async () => {
+    const bundle = await withDataset(report, (dataDir) => buildImportBundle({ dataDir }));
+    const db = await migratedDatabase();
+
+    db.exec(toImportSql(bundle));
+
+    const rows = db
+      .prepare(
+        "SELECT key, party_key, category, severity, evidence_json FROM discrepancies ORDER BY key",
+      )
+      .all();
+    expect(rows).toEqual([
+      {
+        key: "000001",
+        party_key: "PL:XYZ",
+        category: "NOT_FOUND_IN_ISSUING_REGISTER",
+        severity: "HIGH",
+        evidence_json: JSON.stringify(removedEvidence),
+      },
+      {
+        key: "000002",
+        party_key: null,
+        category: "SOURCE_UNAVAILABLE",
+        severity: "MEDIUM",
+        evidence_json: JSON.stringify(unavailableEvidence),
+      },
+    ]);
+  });
+
+  it("builds a bundle with no rows when the report is absent", async () => {
+    await withDataset(undefined, async (dataDir) => {
+      const outputDir = resolve(dataDir, "../bundle");
+      const bundle = await buildImportBundle({ dataDir });
+      await writeImportBundle(bundle, { outputDir });
+
+      expect(bundle.discrepancies).toEqual([]);
+      expect(bundle.manifest.files["discrepancies.ndjson"]?.rows).toBe(0);
+      const sql = await readFile(resolve(outputDir, "import.sql"), "utf8");
+      expect(sql).toContain("DELETE FROM discrepancies;");
+      expect(sql).not.toContain("INSERT INTO discrepancies");
+      expect(await readFile(resolve(outputDir, "discrepancies.ndjson"), "utf8")).toBe("");
+    });
+  });
+
+  it("fails instead of importing no rows when the report is corrupt", async () => {
+    const content = JSON.stringify(report);
+
+    await expect(
+      withDataset(content.slice(0, content.length / 2), (dataDir) =>
+        buildImportBundle({ dataDir }),
+      ),
+    ).rejects.toThrow(SyntaxError);
+  });
+
+  it("fails when a finding does not match the contract", async () => {
+    const malformed = structuredClone(report) as typeof report & {
+      countries: Array<{ pairs: Array<{ findings: Array<Record<string, unknown>> }> }>;
+    };
+    malformed.countries[0]!.pairs[1]!.findings[0]!.category = "REMOVED";
+
+    await expect(
+      withDataset(malformed, (dataDir) => buildImportBundle({ dataDir })),
+    ).rejects.toThrow(
+      /Malformed discrepancy report: countries\.0\.pairs\.1\.findings\.0\.category/,
+    );
+  });
+
+  it("fails when the report holds more findings than its keys can order", () => {
+    const country = report.countries[0]!;
+    const pair = country.pairs[0]!;
+    // One shared finding, repeated one past the last ordinal the keys hold.
+    const oversized = {
+      ...report,
+      countries: [
+        {
+          ...country,
+          pairs: [
+            {
+              ...pair,
+              findings: Array.from(
+                { length: 10 ** DISCREPANCY_KEY_WIDTH },
+                () => pair.findings[0]!,
+              ),
+            },
+          ],
+        },
+      ],
+    };
+
+    expect(() => toDiscrepancies(oversized, "release")).toThrow(
+      `Discrepancy report holds ${10 ** DISCREPANCY_KEY_WIDTH} findings`,
+    );
+  });
+
+  it("changes the import fingerprint, and nothing else, when only the report changes", async () => {
+    const commit = { sha: "a".repeat(40), ref: "main" };
+    const changed = structuredClone(report);
+    changed.countries[0]!.pairs[0]!.findings[0]!.evidence[0]!.lastSeenAt =
+      "2026-11-30T08:00:00.000Z";
+    const before = await withDataset(report, (dataDir) => buildImportBundle({ dataDir, commit }));
+    const after = await withDataset(changed, (dataDir) => buildImportBundle({ dataDir, commit }));
+
+    expect(after.release.import_fingerprint).not.toBe(before.release.import_fingerprint);
+    expect(after.release).toEqual({
+      ...before.release,
+      import_fingerprint: after.release.import_fingerprint,
+    });
+    expect(after.parties).toEqual(before.parties);
+    expect(after.observations).toEqual(before.observations);
+    expect(computeReleaseStats(after)).toEqual(computeReleaseStats(before));
   });
 });
 

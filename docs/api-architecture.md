@@ -117,3 +117,41 @@ for a release without country stats only, the country conflict count
 (`party_key LIKE ?`, no conflicts are published yet). Before adding a query to
 a request path, check its plan, and add it to `query-plans.test.ts`. A new index costs one written row per table row on every
 import, so drop the ones it makes redundant.
+
+## Discrepancy findings
+
+`GET /api/v1/discrepancies` and
+`GET /api/v1/parties/{countryCode}/{partyId}/discrepancies` serve the findings
+of `data/reports/discrepancies.json` (API schema 1.6.0), read from the
+`discrepancies` table (migration 0012) in report order: `key` is the finding's
+ordinal and the cursor is `{ key }`. Category, confidence, reason, summary and
+evidence, source timestamps included, are served as the report wrote them;
+only the severity is upper-cased (`HIGH`, `MEDIUM`, `LOW`, `INFO`). A stale or
+unavailable source keeps its own category (`SOURCE_STALE`,
+`SOURCE_UNAVAILABLE`) and is never presented as a removal.
+
+Every index starts with `dataset_release_id` and ends with `key`, so a page
+is read in key order, without a sort, and `LIMIT` stops the search:
+
+| Filter                                 | Index                                 |
+| -------------------------------------- | ------------------------------------- |
+| `country`                              | `idx_discrepancies_country`           |
+| `issuingRegistry`                      | `idx_discrepancies_issuing_registry`  |
+| `observedRegistry`                     | `idx_discrepancies_observed_registry` |
+| `issuingRegistry` + `observedRegistry` | `idx_discrepancies_registry_pair`     |
+| `category`                             | `idx_discrepancies_category`          |
+| `severity`                             | `idx_discrepancies_severity`          |
+| the party route                        | `idx_discrepancies_party`             |
+| none                                   | the primary key                       |
+
+The unfiltered list is the one search over the whole release that is
+accepted: the primary key is `(dataset_release_id, key)`, so it walks the
+release in key order and stops after `limit + 1` rows. `query-plans.test.ts`
+pins each of these plans.
+
+The party route has no `PARTY_NOT_FOUND`: like the non-IDRR observations, a
+well-formed party the registry does not hold answers `200` with an empty list,
+because a finding may name an identifier the registry no longer holds. A
+malformed party answers `422 UNSUPPORTED_IDENTIFIER`, a bad filter value
+`400 INVALID_QUERY`. A finding without an identifier (a malformed row, a
+source-wide finding) is listed on `/discrepancies` only.

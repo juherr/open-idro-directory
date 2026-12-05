@@ -15,9 +15,11 @@ describe("endpoint table", () => {
   it("declares every endpoint the site reads, as GET", () => {
     expect(Object.keys(ENDPOINTS).sort()).toEqual([
       "country",
+      "discrepancies",
       "index",
       "parties",
       "party",
+      "partyDiscrepancies",
       "partyObservations",
       "resolve",
       "sources",
@@ -49,6 +51,8 @@ describe("directory api", () => {
     await api.party("FR", "ABC");
     await api.partyObservations("FR", "ABC");
     await api.resolve("FR*ABC");
+    await api.discrepancies();
+    await api.partyDiscrepancies("FR", "ABC");
 
     expect(calls.map((call) => call.url)).toEqual([
       `${BASE_URL}/api/v1`,
@@ -59,6 +63,31 @@ describe("directory api", () => {
       `${BASE_URL}/api/v1/parties/FR/ABC`,
       `${BASE_URL}/api/v1/parties/FR/ABC/observations`,
       `${BASE_URL}/api/v1/resolve/FR*ABC`,
+      `${BASE_URL}/api/v1/discrepancies`,
+      `${BASE_URL}/api/v1/parties/FR/ABC/discrepancies`,
+    ]);
+  });
+
+  it("sends the discrepancy filters, sorted, and drops the undefined ones", async () => {
+    const { api, calls } = recordingApi();
+
+    await api.discrepancies({
+      severity: "HIGH",
+      country: "PL",
+      issuingRegistry: "pl-eipa",
+      observedRegistry: "eu-gireve",
+      category: "SOURCE_STALE",
+      limit: 25,
+      cursor: "abc",
+    });
+    await api.partyDiscrepancies("F R", "A?B", {
+      category: "CONFLICTING_ROLE",
+      severity: undefined,
+    });
+
+    expect(calls.map((call) => call.url)).toEqual([
+      `${BASE_URL}/api/v1/discrepancies?category=SOURCE_STALE&country=PL&cursor=abc&issuingRegistry=pl-eipa&limit=25&observedRegistry=eu-gireve&severity=HIGH`,
+      `${BASE_URL}/api/v1/parties/F%20R/A%3FB/discrepancies?category=CONFLICTING_ROLE`,
     ]);
   });
 

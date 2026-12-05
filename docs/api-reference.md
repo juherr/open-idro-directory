@@ -23,8 +23,10 @@ Endpoints:
 - `GET /api/v1/parties/{countryCode}/{partyId}/observations`: source claims for a party.
 - `GET /api/v1/parties/{countryCode}/{partyId}/conflicts`: diagnostics for a party.
 - `GET /api/v1/parties/{countryCode}/{partyId}/non-idrr-observations`: non-IDRR observations of a party, with `source`, `scheme`, `observationType`, `cursor`, `limit`; described below.
+- `GET /api/v1/parties/{countryCode}/{partyId}/discrepancies`: discrepancy findings of a party, with `category`, `severity`, `cursor`, `limit`; described below.
 - `GET /api/v1/sources`, `/sources/{sourceId}`, `/sources/{sourceId}/parties`, `/sources/{sourceId}/health`.
 - `GET /api/v1/conflicts`: global conflict list.
+- `GET /api/v1/discrepancies`: discrepancy findings, with `country`, `issuingRegistry`, `observedRegistry`, `category`, `severity`, `cursor`, `limit`; described below.
 - `GET /api/v1/stats`: aggregate counts.
 - `GET /api/v1/countries/{countryCode}`: country summary, described below.
 - `GET /api/v1/resolve/{emobilityId}`: resolves five-character party prefixes, accepting compact or separator forms such as `FR026`, `FR-026`, and `FR*026`.
@@ -128,6 +130,35 @@ rather than `404 PARTY_NOT_FOUND`: an observation may name an identifier no
 register holds yet. A malformed identifier answers `422 UNSUPPORTED_IDENTIFIER`
 and an unknown filter `400 INVALID_QUERY`. Caching and ETags follow the other
 dataset routes.
+
+## Discrepancy Findings
+
+`GET /api/v1/discrepancies` and
+`GET /api/v1/parties/{countryCode}/{partyId}/discrepancies` list the findings
+of `data/reports/discrepancies.json`: what an issuing register publishes
+compared with what another source observes (introduced in API schema 1.6.0).
+A finding is not a claim about an identifier's standing. Each item is a
+`Discrepancy`, whose fields are listed in `docs/data-model.md` (« Discrepancy
+Report »).
+
+- `category`, `confidence`, `reason`, `summary` and `evidence` are served as
+  the report wrote them, the sources' timestamps and health states included;
+  only `severity` is upper-cased.
+- A stale or unavailable issuing source keeps its own category,
+  `SOURCE_STALE` or `SOURCE_UNAVAILABLE`: its silence is never presented as a
+  removal.
+- A finding without an identifier (a malformed row, a source-wide finding) is
+  listed on `/discrepancies` only.
+
+Filters on `/discrepancies`: `country`, `issuingRegistry`, `observedRegistry`,
+`category` and `severity` (`HIGH`, `MEDIUM`, `LOW` or `INFO`). The party route
+takes `category` and `severity`, since its path already names the party. Both
+paginate by `cursor` and `limit`, in report order. Like the non-IDRR
+observations, a well-formed party the registry does not hold answers `200`
+with an empty list rather than `404 PARTY_NOT_FOUND`. A malformed party answers
+`422 UNSUPPORTED_IDENTIFIER` and a bad filter `400 INVALID_QUERY`. Caching and
+ETags follow the other dataset routes; the indexes behind each filter are in
+`docs/api-architecture.md` (« Discrepancy findings »).
 
 ## Country Summary
 

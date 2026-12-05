@@ -1,6 +1,7 @@
 import type {
   ConflictRow,
   DatasetRelease,
+  DiscrepancyRow,
   NonIdrrObservationRow,
   ObservationRow,
   PartyRoleRow,
@@ -62,6 +63,16 @@ export interface NonIdrrObservationFilters {
   source?: string | undefined;
   scheme?: string | undefined;
   observationType?: string | undefined;
+  cursor?: { key: string } | null;
+  limit: number;
+}
+
+export interface DiscrepancyFilters {
+  country?: string | undefined;
+  issuingRegistry?: string | undefined;
+  observedRegistry?: string | undefined;
+  category?: string | undefined;
+  severity?: string | undefined;
   cursor?: { key: string } | null;
   limit: number;
 }
@@ -236,6 +247,46 @@ export class RegistryRepository {
     const rows = await this.all<NonIdrrObservationRow>(
       `SELECT *
        FROM non_idrr_observations
+       WHERE ${clauses.join(" AND ")}
+       ORDER BY key ASC
+       LIMIT ?`,
+      params,
+    );
+    return page(rows, filters.limit, (row) => ({ key: row.key }));
+  }
+
+  /**
+   * The discrepancy findings of one `CC:PID` party key, whether or not the
+   * registry holds that party. A finding without an identifier has no party key.
+   */
+  async listPartyDiscrepancies(
+    releaseId: string,
+    partyKey: string,
+    filters: Omit<DiscrepancyFilters, "country" | "issuingRegistry" | "observedRegistry">,
+  ) {
+    return this.listDiscrepancies(releaseId, { ...filters, partyKey });
+  }
+
+  /** The discrepancy findings in report order; each filter has an index ending with `key`. */
+  async listDiscrepancies(
+    releaseId: string,
+    filters: DiscrepancyFilters & { partyKey?: string },
+  ): Promise<ListResult<DiscrepancyRow>> {
+    const clauses = ["dataset_release_id = ?"];
+    const params: unknown[] = [releaseId];
+    if (filters.partyKey) add(clauses, params, "party_key = ?", filters.partyKey);
+    if (filters.country) add(clauses, params, "country_code = ?", filters.country);
+    if (filters.issuingRegistry)
+      add(clauses, params, "issuing_registry_id = ?", filters.issuingRegistry);
+    if (filters.observedRegistry)
+      add(clauses, params, "observed_registry_id = ?", filters.observedRegistry);
+    if (filters.category) add(clauses, params, "category = ?", filters.category);
+    if (filters.severity) add(clauses, params, "severity = ?", filters.severity);
+    if (filters.cursor) add(clauses, params, "key > ?", filters.cursor.key);
+    params.push(filters.limit + 1);
+    const rows = await this.all<DiscrepancyRow>(
+      `SELECT *
+       FROM discrepancies
        WHERE ${clauses.join(" AND ")}
        ORDER BY key ASC
        LIMIT ?`,

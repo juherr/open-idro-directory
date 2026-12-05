@@ -6,6 +6,7 @@ import {
   conflictPayload,
   countrySummaryPayload,
   datasetPayload,
+  discrepancyPayload,
   listPayload,
   nonIdrrObservationPayload,
   observationPayload,
@@ -30,12 +31,14 @@ import { docsHtml } from "./docs.js";
 import { ApiError, errorResponse } from "./errors.js";
 import {
   conflictQuerySchema,
+  discrepancyQuerySchema,
   nonIdrrObservationQuerySchema,
   parseCountryCode,
   observationQuerySchema,
   parseCountryParty,
   parseQuery,
   partyConflictQuerySchema,
+  partyDiscrepancyQuerySchema,
   partyListQuerySchema,
 } from "./validation.js";
 
@@ -192,6 +195,22 @@ export function createApp() {
     }),
   );
 
+  // No PARTY_NOT_FOUND here either: a finding may name an identifier the
+  // registry no longer holds, and every finding with an identifier must be
+  // reachable by it. A well-formed party without findings answers an empty list.
+  app.get(`${API_PREFIX}/parties/:countryCode/:partyId/discrepancies`, async (c) =>
+    withDataset(c, CACHE_CONTROL.default, async ({ repo, release }) => {
+      const id = parseCountryParty(c.req.param("countryCode"), c.req.param("partyId"));
+      const query = parseQuery(partyDiscrepancyQuerySchema, c.req.query());
+      const result = await repo.listPartyDiscrepancies(
+        release.id,
+        `${id.countryCode}:${id.partyId}`,
+        { ...query, cursor: decodeCursor(query.cursor) },
+      );
+      return listPayload(result.items, result.nextCursor, discrepancyPayload);
+    }),
+  );
+
   app.get(`${API_PREFIX}/sources`, async (c) =>
     withDataset(c, CACHE_CONTROL.default, async ({ repo, release }) => ({
       items: (await repo.listSources(release.id)).map(sourcePayload),
@@ -236,6 +255,17 @@ export function createApp() {
         cursor: decodeCursor(query.cursor),
       });
       return listPayload(result.items, result.nextCursor, conflictPayload);
+    }),
+  );
+
+  app.get(`${API_PREFIX}/discrepancies`, async (c) =>
+    withDataset(c, CACHE_CONTROL.default, async ({ repo, release }) => {
+      const query = parseQuery(discrepancyQuerySchema, c.req.query());
+      const result = await repo.listDiscrepancies(release.id, {
+        ...query,
+        cursor: decodeCursor(query.cursor),
+      });
+      return listPayload(result.items, result.nextCursor, discrepancyPayload);
     }),
   );
 

@@ -2,6 +2,7 @@ import { SCHEMA_VERSION } from "../../src/domain/constants.js";
 import type {
   ConflictRow,
   DatasetRelease,
+  DiscrepancyRow,
   NonIdrrObservationRow,
   ObservationRow,
   PartyRoleRow,
@@ -136,6 +137,34 @@ export const conflict: ConflictRow = {
   dataset_release_id: release.id,
 };
 
+/** A discrepancy finding about FR:ABC, with its evidence as the report writes it. */
+export const discrepancy: DiscrepancyRow = {
+  key: "000001",
+  dataset_release_id: release.id,
+  party_key: party.key,
+  country_code: "FR",
+  party_id: "ABC",
+  role: "CPO",
+  e_mobility_id: "FRABC",
+  category: "CONFLICTING_ROLE",
+  severity: "HIGH",
+  confidence: "high",
+  issuing_registry_id: "fr-afirev",
+  observed_registry_id: "eu-gireve",
+  issuing_confirmation: "CONFIRMED",
+  reason: null,
+  summary: "FRABC has another role in eu-gireve.",
+  evidence_json: JSON.stringify([
+    {
+      recordKey: "fr-afirev:FR:ABC:CPO",
+      registryId: "fr-afirev",
+      retrievedAt: "2026-11-30T13:44:48.697Z",
+      lastSeenAt: "2026-11-30T13:44:48.697Z",
+      role: "CPO",
+    },
+  ]),
+};
+
 /** A non-IDRR observation of the registry party FR:ABC, read from a stale source. */
 export const nonIdrrObservation: NonIdrrObservationRow = {
   key: "ie-tii-dxp:EMI3_OPERATOR_ID:FRABC:CPO",
@@ -259,6 +288,12 @@ function all<T>(sql: string, params: unknown[]): T[] {
   // Filters and pagination run against SQLite in api.test.ts; the fake only selects the party.
   if (sql.includes("FROM non_idrr_observations"))
     return nonIdrrObservations.filter((row) => params.includes(row.party_key)) as T[];
+  // Filters and pagination run against SQLite in discrepancies.test.ts.
+  if (sql.includes("FROM discrepancies")) {
+    return sql.includes("party_key = ?") && !params.includes(discrepancy.party_key)
+      ? []
+      : ([discrepancy] as T[]);
+  }
   if (sql.includes("FROM observations") && sql.includes("GROUP BY country_code"))
     return [{ key: "FR", count: 2 }] as T[];
   if (sql.includes("FROM observations")) return [observation] as T[];

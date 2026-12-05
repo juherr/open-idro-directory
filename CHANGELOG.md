@@ -35,11 +35,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   date" note when no confirming register is current. An issuing register
   that is not available ("could not be checked") reads differently from a
   country whose issuing register this directory does not cover, and no state
-  is worded as invalidity. Each
-  observation card says whether it is an assignment or a listing by another
-  country's register ("Observed/listed in Sweden" for `DK*MON`), never
-  calling a listing an official assignment, shows the status the register
-  published, and gives its status dot a text label (#51, #129).
+  is worded as invalidity. Each observation card says whether it is an
+  assignment or a listing by another country's register ("Observed/listed in
+  Sweden" for `DK*MON`), never calling a listing an official assignment, shows
+  the status the register published, and gives its status dot a text label
+  (#51, #129).
 - `GET /api/v1/discrepancies` lists the findings of the discrepancy report,
   where the issuing registers and the other sources disagree, in report order,
   filtered by `country`, `issuingRegistry`, `observedRegistry`, `category` and

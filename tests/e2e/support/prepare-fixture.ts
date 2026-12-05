@@ -8,7 +8,7 @@ import {
   buildImportBundle,
   writeImportBundle,
 } from "../../../packages/registry-import/src/bundle.js";
-import { writeE2eDataset } from "../fixtures/dataset.js";
+import { E2E_DATASET_OPTIONS, writeE2eDataset } from "../fixtures/dataset.js";
 import { API_DIR, E2E_D1_STATE_DIR, E2E_FIXTURE_DIR, WRANGLER_BIN } from "./paths.js";
 
 const dataDir = resolve(E2E_FIXTURE_DIR, "data");
@@ -23,7 +23,7 @@ function wrangler(...args: string[]) {
 }
 
 await rm(E2E_FIXTURE_DIR, { recursive: true, force: true });
-await writeE2eDataset(dataDir);
+await writeE2eDataset(dataDir, E2E_DATASET_OPTIONS);
 const manifest = await writeImportBundle(await buildImportBundle({ dataDir }), {
   outputDir: bundleDir,
 });

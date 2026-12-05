@@ -8,6 +8,7 @@ import {
   issuingConfirmationSchema,
   observationKindSchema,
   registryStatusSchema,
+  sourceHealthStateSchema,
   type NormalizedRegistryRecord,
 } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
@@ -70,7 +71,9 @@ const observationSchema = {
 };
 
 // Optional: derived on every build, records published before #49 carry none.
-// `confirmedBy` is empty unless `confirmation` is CONFIRMED.
+// `confirmedBy` is empty unless `confirmation` is CONFIRMED. `confirmedAt` (an
+// ISO date-time) and `confirmingHealth` are set only on a CONFIRMED block, and
+// optional even there: confirmations published before #129 carry neither.
 const issuingSchema = {
   type: "object",
   required: ["country", "confirmation", "confirmedBy"],
@@ -78,6 +81,8 @@ const issuingSchema = {
     country: { type: "string", pattern: EMI3_COUNTRY_CODE_PATTERN.source },
     confirmation: { enum: issuingConfirmationSchema.options },
     confirmedBy: { type: "array", items: { type: "string", minLength: 1 } },
+    confirmedAt: { type: "string" },
+    confirmingHealth: { enum: sourceHealthStateSchema.options },
   },
 };
 

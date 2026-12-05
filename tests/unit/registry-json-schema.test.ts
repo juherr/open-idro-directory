@@ -3,6 +3,7 @@ import { registryInvalidSchema, registrySchema } from "../../src/application/val
 import {
   issuingConfirmationSchema,
   observationKindSchema,
+  sourceHealthStateSchema,
 } from "../../src/domain/registry-record.js";
 
 const OBSERVATION = {
@@ -66,10 +67,29 @@ describe("registry JSON schemas", () => {
           ],
         },
         confirmedBy: { type: "array", items: { type: "string", minLength: 1 } },
+        confirmedAt: { type: "string" },
+        confirmingHealth: { enum: ["CURRENT", "STALE", "UNAVAILABLE"] },
       },
     });
     // Records published before the block existed stay valid.
     expect(record.required).not.toContain("issuing");
+  });
+
+  it("accepts a confirmation with or without its date and health", () => {
+    const issuing = registrySchema.items.properties.issuing;
+
+    // Confirmations published before the two fields existed stay valid.
+    expect(issuing.required).not.toContain("confirmedAt");
+    expect(issuing.required).not.toContain("confirmingHealth");
+    expect(issuing.properties).toHaveProperty("confirmedAt");
+    expect(issuing.properties).toHaveProperty("confirmingHealth");
+  });
+
+  it("lists exactly the confirming health states the domain accepts", () => {
+    const health = registrySchema.items.properties.issuing.properties.confirmingHealth.enum;
+
+    expect(health).toEqual(sourceHealthStateSchema.options);
+    expect(health).not.toContain("FRESH");
   });
 
   it("lists exactly the issuing confirmations the domain accepts", () => {

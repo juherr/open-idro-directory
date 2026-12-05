@@ -3,7 +3,9 @@ import { E2E_FIXTURE } from "./fixtures/dataset.js";
 import { tabTo } from "./support/keyboard.js";
 import { resultRow, resultRows, search } from "./support/results.js";
 
-const totalParties = E2E_FIXTURE.voltlineCount + 5;
+// The Voltline parties, five other French and German ones, and the two
+// issuing cases, DK*MON and NL*TNM.
+const totalParties = E2E_FIXTURE.voltlineCount + 7;
 
 function isPartySearch(url: URL, query: string) {
   return url.pathname === "/api/v1/parties" && url.searchParams.get("q") === query;
@@ -44,7 +46,13 @@ test("explorer lists parties, loads the next page and opens the detail panel", a
   await expect(panel).toContainText("FR-RVK");
   await expect(panel).toContainText("Revoked");
   await expect(panel).toContainText("Revoked Charge France SAS");
-  await expect(panel.getByRole("link", { name: "France" })).toBeVisible();
+  // The country links twice: in the header and as the issuing country.
+  const franceLinks = panel.getByRole("link", { name: "France" });
+  await expect(franceLinks).toHaveCount(2);
+  await expect(franceLinks.first()).toBeVisible();
+  await expect(
+    panel.getByRole("region", { name: "Issuing authority" }).getByRole("link", { name: "France" }),
+  ).toBeVisible();
   await expect(panel).toContainText("AFIREV");
   await expect(panel).toContainText("Official assignment");
   await expect(panel.getByRole("link", { name: /View official source/ })).toHaveAttribute(

@@ -1331,6 +1331,47 @@ button {
   font-size: 13px;
 }
 
+.panel-section > .panel-title {
+  margin-top: 0;
+}
+
+.confirmation-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.confirmation-date {
+  display: block;
+  margin-top: 2px;
+  color: var(--subtle);
+  font-size: 12.5px;
+}
+
+.confirmation-date.not-current {
+  color: #9a6a16;
+  font-weight: 600;
+}
+
+.source-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: #5a6b7b;
+  font-size: 12.5px;
+}
+
+.observation-relation {
+  margin: 0 0 10px;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .observation-card {
   padding: 16px;
   margin-bottom: 12px;

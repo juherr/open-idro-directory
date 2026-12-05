@@ -255,6 +255,9 @@ that issue its identifier report about it:
 - `confirmedBy` lists, sorted and once each, the ids of the issuing registers
   that confirm the identifier. It is empty unless `confirmation` is
   `CONFIRMED`.
+- `confirmedAt` and `confirmingHealth` say when and how fresh a confirmation
+  is (see [Confirmation Freshness](#confirmation-freshness)). Both are absent
+  unless `confirmation` is `CONFIRMED`.
 
 The block is computed per identifier and role (`CC:PID:ROLE`) over all the
 records of the build, so every record of the same identifier and role carries
@@ -292,6 +295,35 @@ The first rule that matches gives the state:
 identifier is invalid: the registers may lag, and the record stays published
 whatever its state. None of the states is a statement about legal validity.
 
+### Confirmation Freshness
+
+A `CONFIRMED` block carries two more fields:
+
+```json
+"issuing": {
+  "country": "DK",
+  "confirmation": "CONFIRMED",
+  "confirmedBy": ["dk-fstyr"],
+  "confirmedAt": "2026-06-15T00:00:00.000Z",
+  "confirmingHealth": "CURRENT"
+}
+```
+
+- `confirmedAt` is the most recent `source.retrievedAt` among the records that
+  confirm the identifier: when an issuing register last listed it.
+- `confirmingHealth` is the best [health](#source-health) among the confirming
+  registers, `CURRENT` before `STALE` before `UNAVAILABLE`. A disabled
+  confirming register, or one of unknown health, counts as `UNAVAILABLE`.
+
+Only confirming records count: a tombstone or a cross-register listing moves
+neither field. A confirmation stands whatever the register's health (rule 1
+below), so `confirmingHealth` is what tells a current one apart: `STALE` or
+`UNAVAILABLE` means no confirming register is current: the confirmation is not
+current, and holds as of `confirmedAt` only.
+
+Both fields are absent from every block whose `confirmation` is not
+`CONFIRMED`, and from confirmations published before they existed.
+
 ### Source Health
 
 The health of an issuing register is read from the build's result for that
@@ -315,7 +347,8 @@ health is unavailable, not current.
 ### CSV And Statistics
 
 `data/registry.csv` carries the block, the observation kind and the upstream
-status in four columns appended after `retrievedAt`:
+status, then the confirmation date and health, in six columns appended after
+`retrievedAt`:
 
 - `issuingCountry`: `issuing.country`;
 - `issuingConfirmation`: `issuing.confirmation`;
@@ -324,7 +357,12 @@ status in four columns appended after `retrievedAt`:
   [Backward Compatibility](#backward-compatibility)), and empty for a record of
   a register no source describes;
 - `upstreamStatus`: `source.observation.status`, empty unless the status policy
-  rewrote `status`.
+  rewrote `status`;
+- `issuingConfirmedAt`: `issuing.confirmedAt`;
+- `issuingConfirmingHealth`: `issuing.confirmingHealth`.
+
+The last two follow `upstreamStatus` and are empty unless `issuingConfirmation`
+is `CONFIRMED`, and for confirmations published before they existed.
 
 `DK*MON` listed by `se-energimyndigheten` reads `DK`, `CONFIRMED`,
 `CROSS_REGISTER_LISTING`. `confirmedBy` stays in the JSON exports only.
@@ -344,8 +382,12 @@ block is not counted, and a state no record carries has no key.
   unlike the camelCase columns before them. The columns and
   `recordsByIssuingConfirmation` appear with the next scheduled run; the
   issuing cells stay empty for any record that carries no `issuing` block.
-- The block is derived again on every build from every source. Its arrival or a
-  change of state is not a record change: the safety thresholds and the change
+- `confirmedAt` and `confirmingHealth` are optional even on a `CONFIRMED`
+  block: confirmations committed before they existed carry neither until the
+  next scheduled run.
+- The block is derived again on every build from every source. Its arrival, a
+  change of state, or a newer `confirmedAt` or `confirmingHealth` is not a
+  record change: the safety thresholds and the change
   report leave it out of their comparisons, and a build drops the published
   block before it derives the new one.
 

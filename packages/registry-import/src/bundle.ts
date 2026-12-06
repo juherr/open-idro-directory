@@ -459,6 +459,9 @@ function toPartyRoles(
         has_conflict: 0,
         issuing_confirmation: issuing?.confirmation ?? null,
         issuing_confirmed_by_json: issuing ? stableJson(issuing.confirmedBy) : null,
+        // Present only on a CONFIRMED block, and only since #129.
+        issuing_confirmed_at: issuing?.confirmedAt ?? null,
+        issuing_confirming_health: issuing?.confirmingHealth ?? null,
         dataset_release_id: datasetReleaseId,
       };
     })

@@ -49,6 +49,8 @@ const AUTHORITY_LEVELS = [
 ];
 
 const NULL_UNTIL_0006 = "Null until the first import after migration 0006.";
+const NULL_UNTIL_REFRESH =
+  "Also null for a confirmation published before the dataset carried it, until the next dataset update.";
 
 const nullableString = { type: ["string", "null"] };
 const dateTime = { type: "string", format: "date-time" };
@@ -936,7 +938,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
           type: "object",
           description:
             "What the issuing country's register says about this identifier and role, evaluated independently of any listing by another register. It states whether the identifier was found in the issuing register, not whether it is legally valid.",
-          required: ["confirmation", "confirmedBy"],
+          required: ["confirmation", "confirmedBy", "confirmedAt", "confirmingHealth"],
           properties: {
             confirmation: {
               type: ["string", "null"],
@@ -955,6 +957,16 @@ export function openApiDocument(origin = "http://localhost:8787") {
               type: ["array", "null"],
               items: { type: "string" },
               description: `Ids of the issuing registers that list it; empty unless CONFIRMED. ${NULL_UNTIL_0006}`,
+            },
+            confirmedAt: {
+              type: ["string", "null"],
+              format: "date-time",
+              description: `When a confirming register was last retrieved: the latest retrieval among the records that confirm it. Null unless CONFIRMED. ${NULL_UNTIL_REFRESH}`,
+            },
+            confirmingHealth: {
+              type: ["string", "null"],
+              enum: ["CURRENT", "STALE", "UNAVAILABLE", null],
+              description: `The best health among the confirming registers. CURRENT: at least one confirming register is current. STALE / UNAVAILABLE: no confirming register is current (the best one is stale, or every one failed or is disabled), so the confirmation is not current: it holds as of \`confirmedAt\`. Aggregated independently of \`confirmedAt\`: with several confirming registers, the two may come from different registers. Null unless CONFIRMED. ${NULL_UNTIL_REFRESH}`,
             },
           },
         },

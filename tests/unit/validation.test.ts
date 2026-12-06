@@ -129,6 +129,30 @@ describe("validation", () => {
     expect(issues.some((issue) => issue.code === "MASS_CHANGE")).toBe(false);
   });
 
+  it("ignores a newer confirmation date or health in change safety comparisons", async () => {
+    const source = await loadSourceDefinition("fr-afirev");
+    const confirmed = (confirmedAt: string, confirmingHealth: "CURRENT" | "STALE") =>
+      ["A", "B", "C", "D"].map((partyId) => ({
+        ...sampleRecord(partyId),
+        issuing: {
+          country: "FR",
+          confirmation: "CONFIRMED" as const,
+          confirmedBy: ["fr-afirev"],
+          confirmedAt,
+          confirmingHealth,
+        },
+      }));
+    const issues = checkSafetyThresholds(
+      source,
+      confirmed("2026-06-08T00:00:00.000Z", "STALE"),
+      confirmed("2026-06-15T00:00:00.000Z", "CURRENT"),
+      0,
+      '{"data":[]}',
+    );
+
+    expect(issues.some((issue) => issue.code === "MASS_CHANGE")).toBe(false);
+  });
+
   // The status policy publishes the Swedish register's ACTIVE DK listings as
   // UNKNOWN; the connector keeps writing ACTIVE. `data/registry.json` holds
   // such records without `source.observation.status`, from before it existed.

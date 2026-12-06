@@ -116,6 +116,23 @@ status its register published when the status policy rewrote `status`. It is
 dataset rebuilt with the field: the import does not derive it from
 `metadata.statusPolicy`. The API serves it as `Observation.upstreamStatus`.
 
+## Confirmation date and health (migration 0014)
+
+`apps/api/migrations/0014_issuing_confirmed_at.sql` adds two nullable columns
+to `party_roles`:
+
+- `issuing_confirmed_at`: the role's `issuing.confirmedAt`, the latest
+  `source.retrievedAt` among the records that confirm it;
+- `issuing_confirming_health`: `issuing.confirmingHealth`, the best health
+  (`CURRENT`, `STALE`, `UNAVAILABLE`) among the confirming registers.
+
+Both are set only when `issuing_confirmation` is `CONFIRMED`. They are `NULL`
+on every row until the first import after the migration, and stay `NULL` for
+a confirmation published before the dataset carried them: the import copies
+them from the issuing block and never derives them. The API serves them as
+`roles[].issuing.confirmedAt` and `roles[].issuing.confirmingHealth`, `null`
+meanwhile.
+
 ## Migration 0006
 
 `apps/api/migrations/0006_issuing_confirmation.sql` adds four nullable columns:

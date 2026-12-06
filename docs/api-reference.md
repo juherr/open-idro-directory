@@ -80,6 +80,9 @@ validity:
     means none is: the confirmation is not current and holds as of
     `confirmedAt` only.
 
+  Both are aggregated independently: with several confirming registers, the
+  date and the health may come from different registers.
+
   Both are `null` unless the confirmation is `CONFIRMED`, and on a
   confirmation imported before the dataset carried them (API schema 1.8.0,
   migration `0014`) until the next scheduled update.

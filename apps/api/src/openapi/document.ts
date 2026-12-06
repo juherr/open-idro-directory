@@ -966,7 +966,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
             confirmingHealth: {
               type: ["string", "null"],
               enum: ["CURRENT", "STALE", "UNAVAILABLE", null],
-              description: `The best health among the confirming registers. CURRENT: at least one confirming register is current. STALE / UNAVAILABLE: no confirming register is current (the best one is stale, or every one failed or is disabled), so the confirmation is not current: it holds as of \`confirmedAt\`. Null unless CONFIRMED. ${NULL_UNTIL_REFRESH}`,
+              description: `The best health among the confirming registers. CURRENT: at least one confirming register is current. STALE / UNAVAILABLE: no confirming register is current (the best one is stale, or every one failed or is disabled), so the confirmation is not current: it holds as of \`confirmedAt\`. Aggregated independently of \`confirmedAt\`: with several confirming registers, the two may come from different registers. Null unless CONFIRMED. ${NULL_UNTIL_REFRESH}`,
             },
           },
         },

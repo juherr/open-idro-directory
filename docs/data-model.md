@@ -315,6 +315,11 @@ A `CONFIRMED` block carries two more fields:
   registers, `CURRENT` before `STALE` before `UNAVAILABLE`. A disabled
   confirming register, or one of unknown health, counts as `UNAVAILABLE`.
 
+The two fields are aggregated independently over every confirming register:
+when several registers confirm an identifier, `confirmedAt` and
+`confirmingHealth` may come from different registers, and neither describes a
+single confirmation.
+
 Only confirming records count: a tombstone or a cross-register listing moves
 neither field. A confirmation stands whatever the register's health (rule 1
 below), so `confirmingHealth` is what tells a current one apart: `STALE` or

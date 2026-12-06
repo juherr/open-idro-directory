@@ -73,7 +73,10 @@ export interface IssuingConfirmationPayload {
   confirmedBy: string[] | null;
   /** Latest retrieval of a confirming record; `null` unless CONFIRMED or when unknown. */
   confirmedAt: string | null;
-  /** Best health of the confirming registers; STALE or UNAVAILABLE means not current. */
+  /**
+   * Best health of the confirming registers; STALE or UNAVAILABLE means not current.
+   * Aggregated independently of `confirmedAt`: the two may come from different registers.
+   */
   confirmingHealth: "CURRENT" | "STALE" | "UNAVAILABLE" | null;
 }
 

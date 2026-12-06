@@ -151,10 +151,14 @@ holds the policy result. Read `status` for the published standing, and
 `source.observation.status ?? status` for what the observing register says. A
 record the policy no longer covers gets its upstream status back, without
 `metadata.statusPolicy` nor `source.observation.status`. Records rewritten
-before the field existed carry only `metadata.statusPolicy`, on an `UNKNOWN`
-status read as an upstream `ACTIVE`. A rebuild never carries the mark over
-from the previous publication, so a stale one, such as on the `gb-evroam`
-listings the connector itself publishes `UNKNOWN`, goes on the next rebuild.
+before the field existed carry only `metadata.statusPolicy` on an `UNKNOWN`
+status. The safety thresholds read that mark as an upstream `ACTIVE` when they
+compare a publication with a rebuild, but no build ever writes a
+`source.observation.status` inferred from it. A record carried from the
+previous publication (its source not rebuilt, or failing) keeps the mark as
+published. Ingesting a source does not carry the mark over, so a stale one,
+such as on the `gb-evroam` listings the connector itself publishes `UNKNOWN`,
+goes on that source's next successful rebuild.
 The API serves the field as `upstreamStatus` on each observation
 (`observations.upstream_status` in D1, see `docs/d1-import.md`).
 

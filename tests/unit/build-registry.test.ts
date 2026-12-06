@@ -478,6 +478,80 @@ describe("buildRegistry issuing confirmation", () => {
     );
   });
 
+  // The same stale mark on a listing carried from the publication, because
+  // its source was not rebuilt or failed: the mark alone does not say the
+  // register published ACTIVE, so no upstream status may be written from it.
+  it.each([
+    { case: "another source only is rebuilt", options: { sourceId: "dk-fstyr" } },
+    {
+      case: "its source fails to fetch",
+      options: {
+        fetchErrors: { "se-energimyndigheten": "HTTP 503 while fetching https://example.test/" },
+      },
+    },
+  ])(
+    "never writes an inferred upstream status onto a carried listing when $case",
+    async ({ options }) => {
+      const swedish = (await swedishListings("SE*AAA", "DK*MON")).map((record) =>
+        record.countryCode === "DK" ? { ...record, status: "UNKNOWN" as const } : record,
+      );
+      const connectors: Record<string, () => RegistryConnector> = {
+        "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
+        "se-energimyndigheten": connectorReturning(swedish),
+      };
+      await withWorkspace(
+        async ({ build }) => {
+          const { records } = await build({
+            ...options,
+            createConnector: (source) => connectors[source.id]!(),
+          });
+
+          const listing = records.find((record) => record.source.sourceValue === "DK*MON");
+          expect(listing?.status).toBe("UNKNOWN");
+          expect(listing?.source.observation).not.toHaveProperty("status");
+        },
+        {
+          sourceIds: NORDIC,
+          published: [sampleRecord("dk-fstyr", "DK", "BBB"), ...rewrittenDkListings(swedish)],
+        },
+      );
+    },
+  );
+
+  it("keeps the upstream status a carried listing already records", async () => {
+    const swedish = await swedishListings("SE*AAA", "DK*MON");
+    const recorded = rewrittenDkListings(swedish).map((record) =>
+      record.countryCode === "DK"
+        ? {
+            ...record,
+            source: {
+              ...record.source,
+              observation: { ...record.source.observation!, status: "ACTIVE" as const },
+            },
+          }
+        : record,
+    );
+    const connectors: Record<string, () => RegistryConnector> = {
+      "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
+    };
+    await withWorkspace(
+      async ({ build }) => {
+        const { records } = await build({
+          sourceId: "dk-fstyr",
+          createConnector: (source) => connectors[source.id]!(),
+        });
+
+        const listing = records.find((record) => record.source.sourceValue === "DK*MON");
+        expect(listing?.status).toBe("UNKNOWN");
+        expect(listing?.source.observation?.status).toBe("ACTIVE");
+        expect(listing?.metadata.statusPolicy).toBe(
+          "unknown-non-official-country-with-official-idro",
+        );
+      },
+      { sourceIds: NORDIC, published: [sampleRecord("dk-fstyr", "DK", "BBB"), ...recorded] },
+    );
+  });
+
   it("does not trip the safety thresholds over published records carrying issuing blocks", async () => {
     const published = {
       ...sampleRecord("fr-afirev", "FR", "AAA"),

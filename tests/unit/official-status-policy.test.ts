@@ -60,14 +60,15 @@ describe("official status policy", () => {
     );
 
     expect(applyOfficialStatusPolicy(once)).toEqual(once);
-    expect(applyOfficialStatusPolicy(legacy)).toEqual(once);
+    // The legacy mark alone does not prove an upstream ACTIVE: the record is
+    // left as published rather than given an inferred upstream status.
+    expect(applyOfficialStatusPolicy(legacy)).toEqual(legacy);
   });
 
   // `mergeGeneratedRecords` carries the previous metadata forward, so a record
   // the policy no longer covers may still hold the marks of the last rewrite.
   it.each([
     { case: "rewritten", status: "UNKNOWN" as const, upstream: { status: "ACTIVE" as const } },
-    { case: "rewritten before the upstream status existed", status: "UNKNOWN" as const },
     { case: "fresh from the connector", status: "ACTIVE" as const },
   ])(
     "restores the upstream status of a record the policy no longer covers ($case)",
@@ -89,6 +90,21 @@ describe("official status policy", () => {
       expect(restored).toEqual(record);
     },
   );
+
+  it("leaves a record rewritten before the upstream status existed as published", () => {
+    const record = sampleRecord({
+      key: "secondary:GB:ABC:CPO",
+      countryCode: "GB",
+      official: false,
+    });
+    const legacy = {
+      ...record,
+      status: "UNKNOWN" as const,
+      metadata: { statusPolicy: "unknown-non-official-country-with-official-idro" },
+    };
+
+    expect(applyOfficialStatusPolicy([legacy])).toEqual([legacy]);
+  });
 });
 
 const LISTING = { kind: "CROSS_REGISTER_LISTING" as const, observingJurisdiction: "SE" };

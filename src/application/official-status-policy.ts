@@ -6,7 +6,9 @@ import { withUpstreamStatus } from "../domain/upstream-status.js";
  * records as `UNKNOWN`: the observing register cannot speak for the issuer.
  * The upstream status is kept in `source.observation.status`. Idempotent: a
  * record still carrying the marks of an earlier rewrite (published, or
- * carried forward by the merge) gets its upstream status back first.
+ * carried forward by the merge) gets its recorded upstream status back first.
+ * A rewrite older than that field is left as is: its upstream status is only
+ * inferred, and an inferred status is never written.
  */
 export function applyOfficialStatusPolicy(records: NormalizedRegistryRecord[]) {
   const countriesWithOfficialRecords = new Set(
@@ -28,7 +30,8 @@ export function applyOfficialStatusPolicy(records: NormalizedRegistryRecord[]) {
       ...record,
       status: "UNKNOWN" as const,
       // Every connector writes the block; a record without one keeps the
-      // `statusPolicy` mark, from which `withUpstreamStatus` derives ACTIVE.
+      // `statusPolicy` mark alone and stays UNKNOWN until its source
+      // re-ingests it.
       source: observation
         ? { ...record.source, observation: { ...observation, status: record.status } }
         : record.source,

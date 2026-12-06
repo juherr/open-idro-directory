@@ -367,8 +367,11 @@ confirmation, confirmedBy }` block saying what the registers of the
 - A rebuild no longer carries `metadata.statusPolicy` over from the previous
   publication: the status policy sets it again on every build. The `gb-evroam`
   IE listings that kept a stale mark, although the connector publishes them
-  `UNKNOWN` itself, lose it on their next rebuild instead of gaining a false
-  upstream `ACTIVE`; the change report lists them as updated once (#133).
+  `UNKNOWN` itself, lose it on `gb-evroam`'s next successful rebuild; the
+  change report lists them as updated once. A record carried from the
+  previous publication (its source not rebuilt, or failing) never gains an
+  upstream status inferred from that mark: it keeps it as published until
+  its source re-ingests it (#133).
 - Website accessibility: every page (the landing, the explorer, the country
   pages and their error page) now has one `banner`, one `main` and one
   `contentinfo` landmark. The top bar is a `header`, the landing hero moves

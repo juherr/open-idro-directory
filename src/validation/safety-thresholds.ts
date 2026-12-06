@@ -1,7 +1,7 @@
 import type { NormalizedRegistryRecord } from "../domain/registry-record.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import type { ValidationIssue } from "../domain/validation-issue.js";
-import { withUpstreamStatus } from "../domain/upstream-status.js";
+import { withInferredUpstreamStatus } from "../domain/upstream-status.js";
 
 /**
  * Whether the rows a source rejected exceed its `maxParseErrorRatio`: parse
@@ -77,7 +77,7 @@ export function checkSafetyThresholds(
 // record the status policy rewrote is compared as its register published it,
 // as the connector writes it: the rewrite is not an upstream change.
 function stableRecord(published: NormalizedRegistryRecord) {
-  const record = withUpstreamStatus(published);
+  const record = withInferredUpstreamStatus(published);
   return {
     ...record,
     issuing: undefined,

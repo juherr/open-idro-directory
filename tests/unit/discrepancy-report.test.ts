@@ -425,6 +425,23 @@ const rows: Row[] = [
     ],
     expected: [],
   },
+  // The status policy publishes the Benelux listing UNKNOWN; its register says ACTIVE.
+  {
+    name: "a listing ACTIVE upstream conflicts with an INACTIVE issuing record",
+    records: [
+      record("pl-eipa", "PL", "XYZ", "CPO", { status: "INACTIVE" }),
+      record("benelux-idro", "PL", "XYZ", "CPO", { status: "UNKNOWN", upstreamStatus: "ACTIVE" }),
+    ],
+    expected: ["CONFLICTING_STATUS pl-eipa>benelux-idro PLXYZ medium/high"],
+  },
+  {
+    name: "a listing ACTIVE upstream does not conflict with an ACTIVE issuing record",
+    records: [
+      record("pl-eipa", "PL", "XYZ"),
+      record("benelux-idro", "PL", "XYZ", "CPO", { status: "UNKNOWN", upstreamStatus: "ACTIVE" }),
+    ],
+    expected: [],
+  },
   {
     name: "a stale non-authoritative source is a low-severity finding",
     records: [record("fr-secondary", "FR", "ABC")],
@@ -485,6 +502,30 @@ describe("buildDiscrepancyReport", () => {
     expect(conflict?.evidence).toEqual([
       expect.objectContaining({ registryId: "benelux-idro", healthState: "STALE" }),
       expect.objectContaining({ registryId: "pl-eipa", healthState: "CURRENT" }),
+    ]);
+  });
+
+  // The status policy published the Benelux listing UNKNOWN: the evidence
+  // must show the ACTIVE its register published, which is what conflicted.
+  it("gives each conflicting record the upstream status the conflict compared", () => {
+    const report = build({
+      records: [
+        record("pl-eipa", "PL", "XYZ", "CPO", { status: "INACTIVE" }),
+        record("benelux-idro", "PL", "XYZ", "CPO", { status: "UNKNOWN", upstreamStatus: "ACTIVE" }),
+      ],
+    });
+    const conflict = findings(report).find((finding) => finding.category === "CONFLICTING_STATUS");
+    expect(conflict?.evidence).toEqual([
+      expect.objectContaining({
+        registryId: "benelux-idro",
+        status: "UNKNOWN",
+        upstreamStatus: "ACTIVE",
+      }),
+      expect.objectContaining({
+        registryId: "pl-eipa",
+        status: "INACTIVE",
+        upstreamStatus: "INACTIVE",
+      }),
     ]);
   });
 
@@ -851,6 +892,8 @@ function record(
   options: {
     tombstone?: boolean;
     status?: NormalizedRegistryRecord["status"];
+    /** The status the status policy rewrote, on a cross-register listing. */
+    upstreamStatus?: NormalizedRegistryRecord["status"];
     name?: string;
     firstSeenAt?: string;
   } = {},
@@ -872,6 +915,13 @@ function record(
       firstSeenAt: options.firstSeenAt ?? EARLIER,
       lastSeenAt: options.tombstone ? EARLIER : RETRIEVED_AT,
       retrievedAt: RETRIEVED_AT,
+      ...(options.upstreamStatus && {
+        observation: {
+          kind: "CROSS_REGISTER_LISTING" as const,
+          observingJurisdiction: null,
+          status: options.upstreamStatus,
+        },
+      }),
     },
     metadata: options.tombstone ? { inactiveReason: "missing-from-official-source" } : {},
   };

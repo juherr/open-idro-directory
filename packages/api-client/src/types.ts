@@ -167,6 +167,14 @@ export interface Observation {
   /** `null` until the first import after migration 0006. */
   observationKind: string | null;
   observingJurisdiction: string | null;
+  /**
+   * The status the register published, when the status policy rewrote
+   * `status`; `null` otherwise. Read `upstreamStatus ?? status` for what the
+   * observing register says. An observation rewritten before the field
+   * existed reads `null` with `status` `UNKNOWN` until a dataset in which its
+   * source was rebuilt is imported: that fallback then returns `UNKNOWN`.
+   */
+  upstreamStatus: string | null;
   firstSeenAt: string;
   lastSeenAt: string;
   retrievedAt: string;

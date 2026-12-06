@@ -296,9 +296,10 @@ describe("buildRegistry issuing confirmation", () => {
   const NORDIC = ["dk-fstyr", "se-energimyndigheten"];
 
   // dk-fstyr assigns DK*BBB; the Swedish register lists DK*BBB and DK*MON
-  // besides its own. The status policy marks published foreign listings
-  // UNKNOWN, which a rebuild compares with the connector's ACTIVE: the Swedish
-  // assignments keep that below the mass-change threshold, as upstream.
+  // besides its own. The status policy publishes the foreign listings UNKNOWN
+  // and keeps the connector's ACTIVE in `source.observation.status`, so a
+  // rebuild does not count the rewrite as a change ("rebuilds listings the
+  // status policy rewrote ..." below).
   async function nordicConnectors(dkErrors: ValidationIssue[] = []) {
     const swedish = await swedishListings("SE*AAA", "SE*BBB", "SE*CCC", "DK*BBB", "DK*MON");
     const connectors: Record<string, () => RegistryConnector> = {
@@ -409,6 +410,145 @@ describe("buildRegistry issuing confirmation", () => {
         ).toMatchObject({ updated: [] });
       },
       { sourceIds: NORDIC, published: [] },
+    );
+  });
+
+  // `data/registry.json` publishes the listings the status policy rewrote as
+  // UNKNOWN with `metadata.statusPolicy` and no `source.observation.status`.
+  // Three DK listings out of four would trip MASS_CHANGE if the rewrite
+  // counted as a change.
+  it("rebuilds listings the status policy rewrote before the upstream status existed without a change", async () => {
+    const swedish = await swedishListings("SE*AAA", "DK*BBB", "DK*MON", "DK*XYZ");
+    const connectors: Record<string, () => RegistryConnector> = {
+      "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
+      "se-energimyndigheten": connectorReturning(swedish),
+    };
+    const published = [sampleRecord("dk-fstyr", "DK", "BBB"), ...rewrittenDkListings(swedish)];
+    await withWorkspace(
+      async ({ build, sources }) => {
+        const { records, results } = await build({
+          createConnector: (source) => connectors[source.id]!(),
+        });
+
+        expect(results.flatMap((result) => result.errors)).toEqual([]);
+        expect(diffRecords(withPublishedObservations(published, sources), records)).toMatchObject({
+          updated: [],
+        });
+        const listings = records.filter((record) => record.metadata.statusPolicy !== undefined);
+        expect(listings.map((record) => record.source.sourceValue).toSorted()).toEqual([
+          "DK*BBB",
+          "DK*MON",
+          "DK*XYZ",
+        ]);
+        expect(
+          listings.map((record) => [record.status, record.source.observation?.status]),
+        ).toEqual(listings.map(() => ["UNKNOWN", "ACTIVE"]));
+      },
+      { sourceIds: NORDIC, published },
+    );
+  });
+
+  // gb-evroam publishes listings it does not assign as UNKNOWN itself, and
+  // `data/registry.json` still carries the `statusPolicy` mark of an older
+  // rewrite on them. The merge must not carry that mark over: it would read
+  // as an upstream ACTIVE the feed never published.
+  it("does not carry a stale status policy mark onto a listing the connector publishes UNKNOWN", async () => {
+    const swedish = (await swedishListings("SE*AAA", "DK*MON")).map((record) =>
+      record.countryCode === "DK" ? { ...record, status: "UNKNOWN" as const } : record,
+    );
+    const connectors: Record<string, () => RegistryConnector> = {
+      "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
+      "se-energimyndigheten": connectorReturning(swedish),
+    };
+    await withWorkspace(
+      async ({ build }) => {
+        const { records } = await build({
+          createConnector: (source) => connectors[source.id]!(),
+        });
+
+        const listing = records.find((record) => record.source.sourceValue === "DK*MON");
+        expect(listing?.status).toBe("UNKNOWN");
+        expect(listing?.metadata).not.toHaveProperty("statusPolicy");
+        expect(listing?.source.observation).not.toHaveProperty("status");
+      },
+      {
+        sourceIds: NORDIC,
+        published: [sampleRecord("dk-fstyr", "DK", "BBB"), ...rewrittenDkListings(swedish)],
+      },
+    );
+  });
+
+  // The same stale mark on a listing carried from the publication, because
+  // its source was not rebuilt or failed: the mark alone does not say the
+  // register published ACTIVE, so no upstream status may be written from it.
+  it.each([
+    { case: "another source only is rebuilt", options: { sourceId: "dk-fstyr" } },
+    {
+      case: "its source fails to fetch",
+      options: {
+        fetchErrors: { "se-energimyndigheten": "HTTP 503 while fetching https://example.test/" },
+      },
+    },
+  ])(
+    "never writes an inferred upstream status onto a carried listing when $case",
+    async ({ options }) => {
+      const swedish = (await swedishListings("SE*AAA", "DK*MON")).map((record) =>
+        record.countryCode === "DK" ? { ...record, status: "UNKNOWN" as const } : record,
+      );
+      const connectors: Record<string, () => RegistryConnector> = {
+        "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
+        "se-energimyndigheten": connectorReturning(swedish),
+      };
+      await withWorkspace(
+        async ({ build }) => {
+          const { records } = await build({
+            ...options,
+            createConnector: (source) => connectors[source.id]!(),
+          });
+
+          const listing = records.find((record) => record.source.sourceValue === "DK*MON");
+          expect(listing?.status).toBe("UNKNOWN");
+          expect(listing?.source.observation).not.toHaveProperty("status");
+        },
+        {
+          sourceIds: NORDIC,
+          published: [sampleRecord("dk-fstyr", "DK", "BBB"), ...rewrittenDkListings(swedish)],
+        },
+      );
+    },
+  );
+
+  it("keeps the upstream status a carried listing already records", async () => {
+    const swedish = await swedishListings("SE*AAA", "DK*MON");
+    const recorded = rewrittenDkListings(swedish).map((record) =>
+      record.countryCode === "DK"
+        ? {
+            ...record,
+            source: {
+              ...record.source,
+              observation: { ...record.source.observation!, status: "ACTIVE" as const },
+            },
+          }
+        : record,
+    );
+    const connectors: Record<string, () => RegistryConnector> = {
+      "dk-fstyr": connectorReturning([assignedThisRun("dk-fstyr", "DK", "BBB")]),
+    };
+    await withWorkspace(
+      async ({ build }) => {
+        const { records } = await build({
+          sourceId: "dk-fstyr",
+          createConnector: (source) => connectors[source.id]!(),
+        });
+
+        const listing = records.find((record) => record.source.sourceValue === "DK*MON");
+        expect(listing?.status).toBe("UNKNOWN");
+        expect(listing?.source.observation?.status).toBe("ACTIVE");
+        expect(listing?.metadata.statusPolicy).toBe(
+          "unknown-non-official-country-with-official-idro",
+        );
+      },
+      { sourceIds: NORDIC, published: [sampleRecord("dk-fstyr", "DK", "BBB"), ...recorded] },
     );
   });
 
@@ -929,6 +1069,26 @@ function removedDkRecord(): NormalizedRegistryRecord {
     },
     source: { ...record.source, lastSeenAt: "2026-06-01T00:00:00.000Z" },
   };
+}
+
+/**
+ * The DK listings as `data/registry.json` publishes the ones the status
+ * policy rewrote before `source.observation.status` existed: UNKNOWN with
+ * `metadata.statusPolicy` only.
+ */
+function rewrittenDkListings(records: NormalizedRegistryRecord[]) {
+  return records.map((record) =>
+    record.countryCode === "DK"
+      ? {
+          ...record,
+          status: "UNKNOWN" as const,
+          metadata: {
+            ...record.metadata,
+            statusPolicy: "unknown-non-official-country-with-official-idro",
+          },
+        }
+      : record,
+  );
 }
 
 async function swedishListings(...sourceValues: string[]) {

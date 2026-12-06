@@ -11,6 +11,7 @@ import {
 } from "../domain/registry-observation.js";
 import type { SourceDefinition } from "../domain/source-definition.js";
 import type { SourceBuildResult } from "../domain/source-result.js";
+import { withoutStatus } from "../domain/upstream-status.js";
 import { fromRoot } from "../infrastructure/filesystem/paths.js";
 import { isDiscoveryFailedCode, TII_REGISTER_DATE_KEY } from "../domain/source-discovery.js";
 import { currentDetections } from "./invalid-record-history.js";
@@ -366,12 +367,17 @@ function filter(records: NormalizedRegistryRecord[], sourceId?: string) {
 
 // The `issuing` block is derived on every build, and committed records may
 // predate it: neither its arrival nor its recomputation is a record update.
+// Nor is `source.observation.status`: the status policy only records the
+// ACTIVE it rewrote, which `metadata.statusPolicy` already says. The published
+// `status` stays compared, so a rewrite that starts or stops is an update.
 function stableRecord(record: NormalizedRegistryRecord) {
+  const { observation } = record.source;
   return {
     ...record,
     issuing: undefined,
     source: {
       ...record.source,
+      observation: observation && withoutStatus(observation),
       firstSeenAt: "",
       lastSeenAt: "",
       retrievedAt: "",

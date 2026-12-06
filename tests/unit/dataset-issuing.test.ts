@@ -58,12 +58,35 @@ describe("issuing confirmation in the published datasets", () => {
     await write([assigned]);
 
     const header = (await readFile(join(outputDir, "registry.csv"), "utf8")).split("\n")[0];
-    expect(header?.split(",").slice(-4)).toEqual([
+    expect(header?.split(",").slice(-5)).toEqual([
       "retrievedAt",
       "issuingCountry",
       "issuingConfirmation",
       "observationKind",
+      "upstreamStatus",
     ]);
+  });
+
+  it("writes the upstream status of a record the status policy rewrote, and only then", async () => {
+    const rewritten = {
+      ...listedDkMon,
+      status: "UNKNOWN" as const,
+      source: {
+        ...listedDkMon.source,
+        observation: { ...listedDkMon.source.observation!, status: "ACTIVE" as const },
+      },
+    };
+    await write([rewritten, assigned]);
+
+    const rows = await csvRows();
+    expect(rows.find((row) => row.key === rewritten.key)).toMatchObject({
+      status: "UNKNOWN",
+      upstreamStatus: "ACTIVE",
+    });
+    expect(rows.find((row) => row.key === assigned.key)).toMatchObject({
+      status: "ACTIVE",
+      upstreamStatus: "",
+    });
   });
 
   it("writes the issuing block and the observation kind of each record", async () => {

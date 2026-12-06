@@ -115,19 +115,27 @@ function observationRow(
     raw_record_checksum: null,
     observation_kind: null,
     observing_jurisdiction: null,
+    upstream_status: null,
     dataset_release_id: release.id,
     ...overrides,
   };
 }
 
 const monta = partyRow("DK", "MON", "Monta ApS");
-/** Issued in Denmark, also listed by the Swedish national dataset. */
+/**
+ * Issued in Denmark, also listed by the Swedish national dataset, whose ACTIVE
+ * the status policy published as UNKNOWN.
+ */
 export const dkMon: IssuingScenario = {
   party: monta,
   roles: [roleRow(monta, "CONFIRMED", ["dk-fstyr"])],
   observations: [
     assignment(monta, "dk-fstyr", "Monta ApS"),
-    listing(monta, "se-energimyndigheten", "Monta AB", "SE"),
+    {
+      ...listing(monta, "se-energimyndigheten", "Monta AB", "SE"),
+      status: "UNKNOWN",
+      upstream_status: "ACTIVE",
+    },
   ],
 };
 

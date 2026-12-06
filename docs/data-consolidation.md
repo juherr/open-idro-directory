@@ -32,7 +32,10 @@ authority confirms it.
 Findings are grouped by country, then by pair of issuing register and observed
 source. Each carries its evidence: the records involved, or the source-level
 observation, with their retrieval timestamps; a record's or a register's
-evidence also carries the effective health of its source (`healthState`). The report is deterministic: it
+evidence also carries the effective health of its source (`healthState`). A
+record's evidence carries its published `status` and its `upstreamStatus`, the
+status its register published (`source.observation.status ?? status`), which
+`CONFLICTING_STATUS` compares. The report is deterministic: it
 depends neither on the clock nor on the order of its inputs, only on the build's
 records, the source descriptors, their health, the exclusion history, and the
 duplicate warnings the connectors raised.

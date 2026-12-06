@@ -363,7 +363,10 @@ confirmation, confirmedBy }` block saying what the registers of the
 - A cross-register listing `ACTIVE` in its register now raises
   `CONFLICTING_STATUS` against an `INACTIVE` issuing record: status conflicts
   compare `source.observation.status ?? status` instead of the `UNKNOWN` the
-  status policy published (#133).
+  status policy published. Each record's evidence in
+  `data/reports/discrepancies.json`, served as is by the API, now carries
+  that compared status as `upstreamStatus` next to the published `status`
+  (#133).
 - A rebuild no longer carries `metadata.statusPolicy` over from the previous
   publication: the status policy sets it again on every build. The `gb-evroam`
   IE listings that kept a stale mark, although the connector publishes them

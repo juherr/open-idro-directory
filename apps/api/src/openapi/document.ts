@@ -660,7 +660,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
         DiscrepancyEvidence: {
           type: "object",
           description:
-            "One evidence entry, as the report writes it. Entries carry more fields depending on the category (role, status, healthState, firstSeenAt...), all kept.",
+            "One evidence entry, as the report writes it. Entries carry more fields depending on the category (role, status, upstreamStatus, healthState, firstSeenAt...), all kept. On a record entry, `status` is the published status and `upstreamStatus` the status its register published, which `CONFLICTING_STATUS` compares.",
           required: ["recordKey", "registryId", "retrievedAt", "lastSeenAt"],
           additionalProperties: true,
           properties: {

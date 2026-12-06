@@ -505,6 +505,30 @@ describe("buildDiscrepancyReport", () => {
     ]);
   });
 
+  // The status policy published the Benelux listing UNKNOWN: the evidence
+  // must show the ACTIVE its register published, which is what conflicted.
+  it("gives each conflicting record the upstream status the conflict compared", () => {
+    const report = build({
+      records: [
+        record("pl-eipa", "PL", "XYZ", "CPO", { status: "INACTIVE" }),
+        record("benelux-idro", "PL", "XYZ", "CPO", { status: "UNKNOWN", upstreamStatus: "ACTIVE" }),
+      ],
+    });
+    const conflict = findings(report).find((finding) => finding.category === "CONFLICTING_STATUS");
+    expect(conflict?.evidence).toEqual([
+      expect.objectContaining({
+        registryId: "benelux-idro",
+        status: "UNKNOWN",
+        upstreamStatus: "ACTIVE",
+      }),
+      expect.objectContaining({
+        registryId: "pl-eipa",
+        status: "INACTIVE",
+        upstreamStatus: "INACTIVE",
+      }),
+    ]);
+  });
+
   it("keeps the identifier's confirmation on a removal another issuing register contradicts", () => {
     const report = build({
       records: [

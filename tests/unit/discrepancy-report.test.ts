@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import {
+  discrepancyCategorySchema,
+  discrepancyConfidenceSchema,
+  discrepancyImportReportSchema,
+  discrepancySeveritySchema,
+  parseDiscrepancyReport,
+} from "../../packages/registry-model/src/index.js";
 import { discrepanciesSchema } from "../../src/application/discrepancy-report-schema.js";
 import {
   buildDiscrepancyReport,
   DISCREPANCY_CATEGORIES,
+  DISCREPANCY_CONFIDENCES,
+  DISCREPANCY_SEVERITIES,
   readDuplicateFindings,
   type DiscrepancyReport,
   type DiscrepancySourceHealth,
@@ -614,6 +623,41 @@ describe("buildDiscrepancyReport", () => {
       const firstNull = issuing.indexOf(null);
       if (firstNull >= 0) expect(issuing.slice(firstNull).every((id) => id === null)).toBe(true);
     }
+  });
+});
+
+describe("the D1 import's discrepancy report contract", () => {
+  it("accepts the reports the pipeline writes", () => {
+    // Round-trip through JSON: the import reads the file, not the object.
+    const parsed = discrepancyImportReportSchema.safeParse(
+      JSON.parse(JSON.stringify(everyCategoryReport())),
+    );
+
+    expect(parsed.error?.issues).toBeUndefined();
+    const imported = parsed.data!.countries.flatMap((country) =>
+      country.pairs.flatMap((pair) => pair.findings),
+    );
+    expect(imported).toHaveLength(findings(everyCategoryReport()).length);
+    expect(imported.some((finding) => finding.identifier === null)).toBe(true);
+    expect(imported.some((finding) => finding.category === "SOURCE_UNAVAILABLE")).toBe(true);
+  });
+
+  it("knows every category, severity and confidence the pipeline writes", () => {
+    expect(discrepancyCategorySchema.options).toEqual([...DISCREPANCY_CATEGORIES]);
+    expect(discrepancySeveritySchema.options).toEqual([...DISCREPANCY_SEVERITIES]);
+    expect(discrepancyConfidenceSchema.options).toEqual([...DISCREPANCY_CONFIDENCES]);
+  });
+
+  it("names the field of a report it rejects", () => {
+    const report = JSON.parse(JSON.stringify(everyCategoryReport())) as DiscrepancyReport;
+    report.countries[0]!.pairs[0]!.findings[0]!.severity = "HIGH" as never;
+
+    expect(() => parseDiscrepancyReport(report)).toThrow(
+      /Malformed discrepancy report: countries\.0\.pairs\.0\.findings\.0\.severity/,
+    );
+    expect(() => parseDiscrepancyReport({ ...report, generatedAt: undefined })).toThrow(
+      /Malformed discrepancy report: generatedAt/,
+    );
   });
 });
 

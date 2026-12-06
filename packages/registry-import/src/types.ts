@@ -1,5 +1,7 @@
 import type {
   AuthorityLevel,
+  DiscrepancyCategory,
+  DiscrepancyConfidence,
   IssuingConfirmation,
   NonIdrrObservationImportSnapshot,
   ObservationKind,
@@ -8,7 +10,7 @@ import type {
   RegistryStatus,
 } from "../../registry-model/src/index.js";
 
-export const API_SCHEMA_VERSION = "1.5.0";
+export const API_SCHEMA_VERSION = "1.6.0";
 export const IMPORTER_VERSION = "0.1.0";
 
 export interface DatasetReleaseRow {
@@ -187,6 +189,32 @@ export interface NonIdrrObservationRow {
   licence: string | null;
   licence_url: string | null;
   attribution_notice: string | null;
+}
+
+/**
+ * A finding of `data/reports/discrepancies.json` (#120). `key` is the
+ * finding's zero-padded ordinal in report order; the identifier columns and
+ * `party_key` are NULL for a finding without an identifier.
+ */
+export interface DiscrepancyRow {
+  key: string;
+  dataset_release_id: string;
+  /** `CC:PID` like `parties.key`; NULL when the finding has no identifier. */
+  party_key: string | null;
+  country_code: string | null;
+  party_id: string | null;
+  role: RegistryRole | null;
+  e_mobility_id: string | null;
+  category: DiscrepancyCategory;
+  severity: "HIGH" | "MEDIUM" | "LOW" | "INFO";
+  confidence: DiscrepancyConfidence;
+  issuing_registry_id: string | null;
+  observed_registry_id: string;
+  issuing_confirmation: IssuingConfirmation | null;
+  reason: string | null;
+  summary: string;
+  /** The finding's evidence array as the report writes it, every field kept. */
+  evidence_json: string;
 }
 
 /** One country's statistics (`CountryStats`), stored by the import (#175). */

@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { OBSERVATION_TYPES } from "../domain/constants.js";
+import {
+  DISCREPANCY_CATEGORIES,
+  DISCREPANCY_SEVERITIES,
+  OBSERVATION_TYPES,
+} from "../domain/constants.js";
 import { parseEmobilityIdentifierInput } from "../domain/identifier.js";
 import { ApiError } from "./errors.js";
 
@@ -79,6 +83,23 @@ export const nonIdrrObservationQuerySchema = paginationSchema
     observationType: z.enum(OBSERVATION_TYPES).optional(),
   })
   .strict();
+
+export const discrepancyQuerySchema = paginationSchema
+  .extend({
+    country: z.string().length(2).transform(uppercase).optional(),
+    issuingRegistry: z.string().min(1).max(80).optional(),
+    observedRegistry: z.string().min(1).max(80).optional(),
+    category: z.enum(DISCREPANCY_CATEGORIES).optional(),
+    severity: z.enum(DISCREPANCY_SEVERITIES).optional(),
+  })
+  .strict();
+
+/** A party's findings: the path already names the party, so no country or registry filter. */
+export const partyDiscrepancyQuerySchema = discrepancyQuerySchema.omit({
+  country: true,
+  issuingRegistry: true,
+  observedRegistry: true,
+});
 
 export function parseQuery<T>(schema: z.ZodType<T>, query: Record<string, string | undefined>) {
   const result = schema.safeParse(query);

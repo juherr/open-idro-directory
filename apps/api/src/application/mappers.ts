@@ -3,6 +3,7 @@ import { API_PREFIX, SOURCE_DISCLAIMER } from "../domain/constants.js";
 import type {
   ConflictRow,
   DatasetRelease,
+  DiscrepancyRow,
   NonIdrrObservationRow,
   ObservationRow,
   PartyRoleRow,
@@ -340,6 +341,46 @@ export function conflictPayload(row: ConflictRow) {
     details: parseJson<unknown>(row.details_json),
     sourceIds: parseJson<string[]>(row.source_ids_json),
     detectedAt: row.detected_at,
+  };
+}
+
+/**
+ * One discrepancy finding (#120), with the report's category, confidence and
+ * evidence (source timestamps and health states included) as written. A
+ * stale or unavailable source keeps its own category: never a removal.
+ */
+export function discrepancyPayload(row: DiscrepancyRow) {
+  return {
+    key: row.key,
+    countryCode: row.country_code,
+    issuingRegistryId: row.issuing_registry_id,
+    observedRegistryId: row.observed_registry_id,
+    category: row.category,
+    severity: row.severity,
+    confidence: row.confidence,
+    identifier: discrepancyIdentifier(row),
+    issuingConfirmation: row.issuing_confirmation,
+    reason: row.reason,
+    summary: row.summary,
+    evidence: parseJson<unknown[]>(row.evidence_json),
+  };
+}
+
+/**
+ * The identifier a finding names, or `null` unless the row holds all of it:
+ * the import writes party_key, party_id, role and e_mobility_id together, so
+ * a partial identifier is never answered. party_key is `CC:PID`, built from
+ * the identifier itself (country_code is the finding's country).
+ */
+function discrepancyIdentifier({ party_key, party_id, role, e_mobility_id }: DiscrepancyRow) {
+  if (party_key === null || party_id === null || role === null || e_mobility_id === null) {
+    return null;
+  }
+  return {
+    countryCode: party_key.slice(0, party_key.indexOf(":")),
+    partyId: party_id,
+    role,
+    eMobilityId: e_mobility_id,
   };
 }
 

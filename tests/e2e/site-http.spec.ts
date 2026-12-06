@@ -147,9 +147,9 @@ async function internalPaths(page: Page, origin: string) {
 }
 
 // Every internal link of the pages resolves. Country pages exist for the
-// countries the served dataset knows; the landing's popular chips are
-// hard-coded and name Belgium, which the fixture has no source for: that
-// one link, and only it, is checked against the fixture rather than fetched.
+// countries the served dataset knows. The landing's popular chips are
+// hard-coded and name Belgium, which the fixture's Benelux register covers:
+// every country link is fetched, none is left unserved.
 test("every internal link of the pages resolves", async ({ page, request, baseURL }) => {
   const origin = new URL(baseURL ?? "").origin;
   const sources = (await (await request.get("/api/v1/sources")).json()) as SourceList;
@@ -179,5 +179,6 @@ test("every internal link of the pages resolves", async ({ page, request, baseUR
     if (response.status() !== 200) failures.push(`${response.status()} ${path}`);
   }
   expect(failures).toEqual([]);
-  expect([...unserved]).toEqual(["be"]);
+  expect([...unserved]).toEqual([]);
+  expect([...paths].some((path) => /^\/countries\/be\/(?:\?|$)/.test(path))).toBe(true);
 });

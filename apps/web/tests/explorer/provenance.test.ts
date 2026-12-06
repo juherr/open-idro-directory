@@ -162,6 +162,22 @@ describe("observationFacts", () => {
         .published,
     ).toBe("Actif");
   });
+
+  it("claims no published status for a record rewritten before the upstream status was kept", () => {
+    // A dataset built before #133 marks the rewrite but never recorded what the
+    // register published: UNKNOWN is the policy's status, not the register's.
+    const legacyRewrite = observation({
+      status: "UNKNOWN",
+      upstreamStatus: null,
+      metadata: { statusPolicy: "unknown-non-official-country-with-official-idro" },
+    });
+    expect(observationFacts(legacyRewrite, ctx("en")).published).toBeNull();
+    // Without the mark, UNKNOWN is what the register published.
+    expect(
+      observationFacts(observation({ status: "UNKNOWN", upstreamStatus: null }), ctx("en"))
+        .published,
+    ).toBe("Unknown");
+  });
 });
 
 describe("confirmationText", () => {

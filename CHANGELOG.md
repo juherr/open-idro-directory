@@ -38,8 +38,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   is worded as invalidity. Each observation card says whether it is an
   assignment or a listing by another country's register ("Observed/listed in
   Sweden" for `DK*MON`), never calling a listing an official assignment, shows
-  the status the register published, and gives its status dot a text label
-  (#51, #129).
+  the status the register published (left out when a dataset built before
+  that status was kept only marks the record as rewritten), and gives its
+  status dot a text label (#51, #129).
 - `GET /api/v1/discrepancies` lists the findings of the discrepancy report,
   where the issuing registers and the other sources disagree, in report order,
   filtered by `country`, `issuingRegistry`, `observedRegistry`, `category` and

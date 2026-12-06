@@ -271,7 +271,7 @@ function observationHtml(observation: Observation, ctx: DetailContext): string {
     `<div class="source-level"><span class="status-dot" style="background:${dot}" aria-hidden="true"></span>${escapeHtml(facts.level)}</div>` +
     `<div class="observation-grid">` +
     cellHtml(copy.obType, facts.type) +
-    cellHtml(copy.publishedStatus, facts.published) +
+    (facts.published === null ? "" : cellHtml(copy.publishedStatus, facts.published)) +
     cellHtml(copy.scheme, formatEnum(observation.scheme)) +
     cellHtml(copy.sourceValue, observation.sourceValue || observation.sourceRecordId || "—") +
     cellHtml(copy.retrieved, relativeTime(retrieved, lang, ctx.now)) +

@@ -182,6 +182,22 @@ describe("detailPanelView", () => {
     });
   });
 
+  it("leaves out the published status of a rewrite the dataset did not record", () => {
+    const view = detailPanelView(
+      loaded(detail(), [
+        observation({
+          status: "UNKNOWN",
+          upstreamStatus: null,
+          metadata: { statusPolicy: "unknown-non-official-country-with-official-idro" },
+        }),
+      ]),
+      context(),
+    );
+
+    expect(view.observationsHtml).not.toContain("Published status");
+    expect(view.observationsHtml).toContain("<div><span>Scheme</span><div>Emi3</div></div>");
+  });
+
   it("falls back as the legacy does on missing names, roles and dates", () => {
     const view = detailPanelView(
       loaded(

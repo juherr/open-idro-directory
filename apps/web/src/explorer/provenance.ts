@@ -72,8 +72,23 @@ export interface ObservationFacts {
   type: string;
   /** The visible text of the status dot. */
   level: string;
-  /** The status the register published, before the status policy. */
-  published: string;
+  /**
+   * The status the register published, before the status policy; `null` when
+   * the dataset marks a rewrite without recording that status.
+   */
+  published: string | null;
+}
+
+/**
+ * The status the register published. A dataset built before the upstream
+ * status was kept marks a rewrite with `metadata.statusPolicy` only: its
+ * `status` is the policy's, so the register's is unknown rather than guessed.
+ */
+function publishedStatus(observation: Observation): Observation["status"] | null {
+  if (observation.upstreamStatus) return observation.upstreamStatus;
+  // `metadataHtml` already reads a missing `metadata`: the payload may omit it.
+  const metadata: Record<string, unknown> | null | undefined = observation.metadata;
+  return metadata?.statusPolicy === undefined ? observation.status : null;
 }
 
 export function observationFacts(
@@ -82,6 +97,7 @@ export function observationFacts(
 ): ObservationFacts {
   const listing = observationRelation(observation) === "listing";
   const jurisdiction = observation.observingJurisdiction;
+  const published = publishedStatus(observation);
   return {
     relation:
       listing && jurisdiction
@@ -92,7 +108,7 @@ export function observationFacts(
       "{level}",
       authorityLevelLabel(observation.authorityLevel, lang),
     ),
-    published: statusLabel(observation.upstreamStatus ?? observation.status, lang),
+    published: published === null ? null : statusLabel(published, lang),
   };
 }
 

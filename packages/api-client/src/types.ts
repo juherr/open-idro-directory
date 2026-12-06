@@ -170,7 +170,9 @@ export interface Observation {
   /**
    * The status the register published, when the status policy rewrote
    * `status`; `null` otherwise. Read `upstreamStatus ?? status` for what the
-   * observing register says.
+   * observing register says. An observation rewritten before the field
+   * existed reads `null` with `status` `UNKNOWN` until a dataset in which its
+   * source was rebuilt is imported: that fallback then returns `UNKNOWN`.
    */
   upstreamStatus: string | null;
   firstSeenAt: string;

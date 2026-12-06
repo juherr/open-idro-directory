@@ -32,9 +32,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   upstream status back, without `metadata.statusPolicy`. The API serves it as
   `upstreamStatus` on each observation (`null` unless rewritten), loaded by
   the D1 import into a new `observations.upstream_status` column (migration
-  `0013_observation_upstream_status.sql`); observations stay `null` until a
-  dataset rebuilt with the field is imported. API schema version is now
-  1.7.0 (#133).
+  `0013_observation_upstream_status.sql`). A record rewritten before the
+  field existed reads `null` with `status` `UNKNOWN` until a dataset in
+  which its source was rebuilt is imported, so `upstreamStatus ?? status`
+  returns `UNKNOWN` until then, not the register's status. API schema
+  version is now 1.7.0 (#133).
 - `GET /api/v1/parties/{countryCode}/{partyId}/non-idrr-observations` lists
   the observations of non-IDRR sources such as the TII DXP for a party, with
   their scheme, source, observation type, evidence URL, licence attribution,

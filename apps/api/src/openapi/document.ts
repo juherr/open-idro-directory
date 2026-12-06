@@ -1025,7 +1025,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
               type: ["string", "null"],
               enum: [...PARTY_STATUSES, null],
               description:
-                "The status the register published, when the status policy rewrote `status` (an ACTIVE listing of a country with official records is published UNKNOWN: the observing register cannot speak for the issuer). Null when `status` is as published, and until the first import after migration 0013. Read `upstreamStatus ?? status` for what the observing register says.",
+                "The status the register published, when the status policy rewrote `status` (an ACTIVE listing of a country with official records is published UNKNOWN: the observing register cannot speak for the issuer). Null when `status` is as published. Read `upstreamStatus ?? status` for what the observing register says. An observation rewritten before the field existed (migration 0013) reads null with `status` UNKNOWN until a dataset in which its source was rebuilt is imported: `upstreamStatus ?? status` then returns UNKNOWN, not the register's status.",
             },
             firstSeenAt: dateTime,
             lastSeenAt: dateTime,

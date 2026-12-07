@@ -1,4 +1,146 @@
 {
-  "generatedAt": "2026-11-30T13:46:47.324Z",
-  "overlap": []
+  "generatedAt": "2026-12-07T13:33:37.688Z",
+  "attributions": [
+    {
+      "sourceId": "ie-tii-dxp",
+      "notice": "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0",
+      "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode"
+    }
+  ],
+  "staleSources": [],
+  "overlap": [
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:APG:CPO:IE-APG",
+      "officialKey": "ie-tii:IE:APG:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "APG",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:BLK:CPO:IE-BLK",
+      "officialKey": "ie-tii:IE:BLK:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "BLK",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:CKE:CPO:IE-CKE",
+      "officialKey": "ie-tii:IE:CKE:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "CKE",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EPO:CPO:IE-EPO",
+      "officialKey": "ie-tii:IE:EPO:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "EPO",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:IE-ESB",
+      "officialKey": "ie-tii:IE:ESB:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "ESB",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EZO:CPO:IE-EZO",
+      "officialKey": "ie-tii:IE:EZO:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "EZO",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ICP:CPO:IE-ICP",
+      "officialKey": "ie-tii:IE:ICP:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "ICP",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:IOY:CPO:IE-IOY",
+      "officialKey": "ie-tii:IE:IOY:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "IOY",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:LDL:CPO:IE-LDL",
+      "officialKey": "ie-tii:IE:LDL:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "LDL",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:QPA:CPO:IE-QPA",
+      "officialKey": "ie-tii:IE:QPA:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "QPA",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:TSL:CPO:IE-TSL",
+      "officialKey": "ie-tii:IE:TSL:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "TSL",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:WNI:CPO:IE-WNI",
+      "officialKey": "ie-tii:IE:WNI:CPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "WNI",
+      "role": "CPO",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    }
+  ]
 }

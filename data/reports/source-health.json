@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T13:46:47.324Z",
+  "generatedAt": "2026-12-07T13:33:37.688Z",
   "sources": [
     {
       "sourceId": "at-ladestellen",
@@ -8,7 +8,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "benelux-idro",
@@ -17,7 +19,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "ch-suisseenergie",
@@ -26,7 +30,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "cy-ems",
@@ -35,7 +41,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "disabled"
+      "status": "disabled",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "de-bdew",
@@ -44,7 +52,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "dk-fstyr",
@@ -53,7 +63,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "es-ripree",
@@ -62,7 +74,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "fi-traficom",
@@ -71,7 +85,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "fr-afirev",
@@ -80,7 +96,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "gb-evroam",
@@ -89,7 +107,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "gr-electrokinisi",
@@ -98,7 +118,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "hr-croidro",
@@ -107,7 +129,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "hu-idro",
@@ -116,7 +140,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "ie-tii",
@@ -125,7 +151,20 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
+    },
+    {
+      "sourceId": "ie-tii-dxp",
+      "enabled": true,
+      "authorityLevel": "SECONDARY",
+      "observationType": "INFRASTRUCTURE_OBSERVATION",
+      "assessment": null,
+      "observationCount": 24,
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "lt-vialietuva",
@@ -134,7 +173,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "lv-lvceli",
@@ -143,7 +184,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "pl-eipa",
@@ -152,7 +195,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "pt-mobie",
@@ -161,7 +206,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "se-energimyndigheten",
@@ -170,7 +217,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     },
     {
       "sourceId": "si-nap",
@@ -179,7 +228,9 @@
       "observationType": "OFFICIAL_ASSIGNMENT",
       "assessment": null,
       "observationCount": 0,
-      "status": "current"
+      "status": "current",
+      "latestError": null,
+      "rowIssues": []
     }
   ]
 }

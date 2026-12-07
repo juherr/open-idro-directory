@@ -1,0 +1,954 @@
+{
+  "generatedAt": "2026-12-07T13:33:37.688Z",
+  "sources": [
+    {
+      "sourceId": "ie-tii-dxp",
+      "authorityLevel": "SECONDARY",
+      "observationType": "INFRASTRUCTURE_OBSERVATION",
+      "name": "TII Data Exchange Platform (DXP) OCPI static data",
+      "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "attributionNotice": "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0",
+      "status": "current",
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    }
+  ],
+  "observations": [
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:APG:CPO:IE-APG",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "APG",
+      "normalizedValue": "IEAPG",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Applegreen Electric",
+        "legalName": "Applegreen Electric IRL Service Areas Ltd",
+        "website": "https://www.applegreenelectric.com/"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-APG",
+        "sourceValue": "IE-APG",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-APG",
+        "dxpLegalEntityName": "Applegreen Electric IRL Service Areas Ltd",
+        "dxpTradingName": "Applegreen Electric",
+        "dxpOperatorWebsites": "https://www.applegreenelectric.com/"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:BLK:CPO:IE-BLK",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "BLK",
+      "normalizedValue": "IEBLK",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Blink Charging",
+        "legalName": "Blink Charging Ireland Ltd.",
+        "website": "https://blinkcharging.com"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-BLK",
+        "sourceValue": "IE-BLK",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-BLK",
+        "dxpLegalEntityName": "Blink Charging Ireland Ltd.",
+        "dxpTradingName": "Blink Charging",
+        "dxpOperatorWebsites": "https://blinkcharging.com"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:CKE:CPO:IE-CKE",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "CKE",
+      "normalizedValue": "IECKE",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Circle K Energy Ltd (RoI)",
+        "legalName": "Circle K Ireland",
+        "website": "https://www.circlek.ie/circle-k-service-station/electric-vehicle-charging"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-CKE",
+        "sourceValue": "IE-CKE",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-CKE",
+        "dxpLegalEntityName": "Circle K Ireland",
+        "dxpTradingName": "Circle K Energy Ltd (RoI)",
+        "dxpOperatorWebsites": "https://www.circlek.ie/circle-k-service-station/electric-vehicle-charging"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EPO:CPO:IE-EPO",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "EPO",
+      "normalizedValue": "IEEPO",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "ePower",
+        "legalName": "Hall Power Ltd",
+        "website": "https://www.epower.ie/"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-EPO",
+        "sourceValue": "IE-EPO",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-EPO",
+        "dxpLegalEntityName": "Hall Power Ltd",
+        "dxpTradingName": "ePower",
+        "dxpOperatorWebsites": "https://www.epower.ie/"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:IE-ESB",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "ESB",
+      "normalizedValue": "IEESB",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "ESB ecars",
+        "legalName": "ESB Innovation ROI Limited",
+        "website": "https://www.esb.ie/ecars"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-ESB",
+        "sourceValue": "IE-ESB",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-ESB",
+        "dxpLegalEntityName": "ESB Innovation ROI Limited",
+        "dxpTradingName": "ESB ecars",
+        "dxpOperatorWebsites": "https://www.esb.ie/ecars"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EZO:CPO:IE-EZO",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "EZO",
+      "normalizedValue": "IEEZO",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "EZO",
+        "legalName": "EZO Charging Limited",
+        "website": "https://ezo.ie/"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-EZO",
+        "sourceValue": "IE-EZO",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-EZO",
+        "dxpLegalEntityName": "EZO Charging Limited",
+        "dxpTradingName": "EZO",
+        "dxpOperatorWebsites": "https://ezo.ie/"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ICP:CPO:IE-ICP",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "ICP",
+      "normalizedValue": "IEICP",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "InstaVolt Europe Ltd",
+        "legalName": "InstaVolt Europe Ltd",
+        "website": "https://instavolt.ie"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-ICP",
+        "sourceValue": "IE-ICP",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-ICP",
+        "dxpLegalEntityName": "InstaVolt Europe Ltd",
+        "dxpTradingName": "InstaVolt Europe Ltd",
+        "dxpOperatorWebsites": "https://instavolt.ie"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:IOY:CPO:IE-IOY",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "IOY",
+      "normalizedValue": "IEIOY",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "IONITY",
+        "legalName": "IONITY GmbH",
+        "website": "https://ionity.eu"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-IOY",
+        "sourceValue": "IE-IOY",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-IOY",
+        "dxpLegalEntityName": "IONITY GmbH",
+        "dxpTradingName": "IONITY",
+        "dxpOperatorWebsites": "https://ionity.eu"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:LDL:CPO:IE-LDL",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "LDL",
+      "normalizedValue": "IELDL",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Lidl Ireland GmbH",
+        "legalName": "Lidl Ireland GmbH",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-LDL",
+        "sourceValue": "IE-LDL",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-LDL",
+        "dxpLegalEntityName": "Lidl Ireland GmbH",
+        "dxpTradingName": "Lidl Ireland GmbH",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:QPA:CPO:IE-QPA",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "QPA",
+      "normalizedValue": "IEQPA",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Q-Park",
+        "legalName": "Q-Park Recharge Ireland Ltd.",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-QPA",
+        "sourceValue": "IE-QPA",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-QPA",
+        "dxpLegalEntityName": "Q-Park Recharge Ireland Ltd.",
+        "dxpTradingName": "Q-Park",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:TSL:CPO:IE-TSL",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "TSL",
+      "normalizedValue": "IETSL",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Tesla Motors Ireland Limited",
+        "legalName": "Tesla Motors Ireland Limited",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-TSL",
+        "sourceValue": "IE-TSL",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-TSL",
+        "dxpLegalEntityName": "Tesla Motors Ireland Limited",
+        "dxpTradingName": "Tesla Motors Ireland Limited",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:WNI:CPO:IE-WNI",
+      "scheme": "EMI3_OPERATOR_ID",
+      "countryCode": "IE",
+      "partyId": "WNI",
+      "normalizedValue": "IEWNI",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Weev",
+        "legalName": "Weev Charging Limited",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-WNI",
+        "sourceValue": "IE-WNI",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "IDRO identifier the CPO declares on the TII DXP; CPO-supplied data, not an attribution."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-WNI",
+        "dxpLegalEntityName": "Weev Charging Limited",
+        "dxpTradingName": "Weev",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:GB:WNI:CPO:IE-WNI",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "GB",
+      "partyId": "WNI",
+      "normalizedValue": "GBWNI",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Weev",
+        "legalName": "Weev Charging Limited",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-WNI",
+        "sourceValue": "GB-WNI",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-WNI",
+        "dxpLegalEntityName": "Weev Charging Limited",
+        "dxpTradingName": "Weev",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:APG:CPO:IE-APG",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "APG",
+      "normalizedValue": "IEAPG",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Applegreen Electric",
+        "legalName": "Applegreen Electric IRL Service Areas Ltd",
+        "website": "https://www.applegreenelectric.com/"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-APG",
+        "sourceValue": "IE-APG",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-APG",
+        "dxpLegalEntityName": "Applegreen Electric IRL Service Areas Ltd",
+        "dxpTradingName": "Applegreen Electric",
+        "dxpOperatorWebsites": "https://www.applegreenelectric.com/"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:BLK:CPO:IE-BLK",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "BLK",
+      "normalizedValue": "IEBLK",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Blink Charging",
+        "legalName": "Blink Charging Ireland Ltd.",
+        "website": "https://blinkcharging.com"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-BLK",
+        "sourceValue": "IE-BLK",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-BLK",
+        "dxpLegalEntityName": "Blink Charging Ireland Ltd.",
+        "dxpTradingName": "Blink Charging",
+        "dxpOperatorWebsites": "https://blinkcharging.com"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:CKE:CPO:IE-CKE",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "CKE",
+      "normalizedValue": "IECKE",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Circle K Energy Ltd (RoI)",
+        "legalName": "Circle K Ireland",
+        "website": "https://www.circlek.ie/circle-k-service-station/electric-vehicle-charging"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-CKE",
+        "sourceValue": "IE-CKE",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-CKE",
+        "dxpLegalEntityName": "Circle K Ireland",
+        "dxpTradingName": "Circle K Energy Ltd (RoI)",
+        "dxpOperatorWebsites": "https://www.circlek.ie/circle-k-service-station/electric-vehicle-charging"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:EGO:CPO:IE-EZO",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "EGO",
+      "normalizedValue": "IEEGO",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "EZO",
+        "legalName": "EZO Charging Limited",
+        "website": "https://ezo.ie/"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-EZO",
+        "sourceValue": "IE-EGO",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-EZO",
+        "dxpLegalEntityName": "EZO Charging Limited",
+        "dxpTradingName": "EZO",
+        "dxpOperatorWebsites": "https://ezo.ie/"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:EPO:CPO:IE-EPO",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "EPO",
+      "normalizedValue": "IEEPO",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "ePower",
+        "legalName": "Hall Power Ltd",
+        "website": "https://www.epower.ie/"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-EPO",
+        "sourceValue": "IE-EPO",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-EPO",
+        "dxpLegalEntityName": "Hall Power Ltd",
+        "dxpTradingName": "ePower",
+        "dxpOperatorWebsites": "https://www.epower.ie/"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:ESB:CPO:IE-ESB",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "ESB",
+      "normalizedValue": "IEESB",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "ESB ecars",
+        "legalName": "ESB Innovation ROI Limited",
+        "website": "https://www.esb.ie/ecars"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-ESB",
+        "sourceValue": "IE-ESB",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-ESB",
+        "dxpLegalEntityName": "ESB Innovation ROI Limited",
+        "dxpTradingName": "ESB ecars",
+        "dxpOperatorWebsites": "https://www.esb.ie/ecars"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:ICP:CPO:IE-ICP",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "ICP",
+      "normalizedValue": "IEICP",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "InstaVolt Europe Ltd",
+        "legalName": "InstaVolt Europe Ltd",
+        "website": "https://instavolt.ie"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-ICP",
+        "sourceValue": "IE-ICP",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-ICP",
+        "dxpLegalEntityName": "InstaVolt Europe Ltd",
+        "dxpTradingName": "InstaVolt Europe Ltd",
+        "dxpOperatorWebsites": "https://instavolt.ie"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:IOY:CPO:IE-IOY",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "IOY",
+      "normalizedValue": "IEIOY",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "IONITY",
+        "legalName": "IONITY GmbH",
+        "website": "https://ionity.eu"
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-IOY",
+        "sourceValue": "IE-IOY",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-IOY",
+        "dxpLegalEntityName": "IONITY GmbH",
+        "dxpTradingName": "IONITY",
+        "dxpOperatorWebsites": "https://ionity.eu"
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:LDL:CPO:IE-LDL",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "LDL",
+      "normalizedValue": "IELDL",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Lidl Ireland GmbH",
+        "legalName": "Lidl Ireland GmbH",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-LDL",
+        "sourceValue": "IE-LDL",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-LDL",
+        "dxpLegalEntityName": "Lidl Ireland GmbH",
+        "dxpTradingName": "Lidl Ireland GmbH",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:QPA:CPO:IE-QPA",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "QPA",
+      "normalizedValue": "IEQPA",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Q-Park",
+        "legalName": "Q-Park Recharge Ireland Ltd.",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-QPA",
+        "sourceValue": "IE-QPA",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-QPA",
+        "dxpLegalEntityName": "Q-Park Recharge Ireland Ltd.",
+        "dxpTradingName": "Q-Park",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    },
+    {
+      "key": "ie-tii-dxp:OCPI_PARTY_ID:IE:TSL:CPO:IE-TSL",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "TSL",
+      "normalizedValue": "IETSL",
+      "role": "CPO",
+      "status": "ACTIVE",
+      "organization": {
+        "name": "Tesla Motors Ireland Limited",
+        "legalName": "Tesla Motors Ireland Limited",
+        "website": null
+      },
+      "source": {
+        "sourceId": "ie-tii-dxp",
+        "authorityLevel": "SECONDARY",
+        "observationType": "INFRASTRUCTURE_OBSERVATION",
+        "sourceRecordId": "IE-TSL",
+        "sourceValue": "IE-TSL",
+        "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+        "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
+        "firstSeenAt": "2026-12-07T13:33:37.691Z",
+        "lastSeenAt": "2026-12-07T13:33:37.691Z",
+        "retrievedAt": "2026-12-07T13:33:37.691Z"
+      },
+      "confidence": {
+        "score": 0.6,
+        "reasons": [
+          "OCPI party ID the CPO's locations are published under on the TII DXP."
+        ]
+      },
+      "metadata": {
+        "dxpIdroId": "IE-TSL",
+        "dxpLegalEntityName": "Tesla Motors Ireland Limited",
+        "dxpTradingName": "Tesla Motors Ireland Limited",
+        "dxpOperatorWebsites": ""
+      },
+      "carriedOver": false
+    }
+  ]
+}

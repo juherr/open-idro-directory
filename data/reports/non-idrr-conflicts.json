@@ -1,4 +1,140 @@
 {
-  "generatedAt": "2026-11-30T13:46:47.324Z",
-  "conflicts": []
+  "generatedAt": "2026-12-07T13:33:37.688Z",
+  "attributions": [
+    {
+      "sourceId": "ie-tii-dxp",
+      "notice": "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0",
+      "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode"
+    }
+  ],
+  "staleSources": [],
+  "conflicts": [
+    {
+      "category": "IDENTIFIER_HOLDER_MISMATCH",
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:CKE:CPO:IE-CKE",
+      "officialKey": "ie-tii:IE:CKE:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "Observed holder Circle K Energy Ltd (RoI) differs from official holder Circle K.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "IDENTIFIER_HOLDER_MISMATCH",
+      "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:TSL:CPO:IE-TSL",
+      "officialKey": "ie-tii:IE:TSL:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "Observed holder Tesla Motors Ireland Limited differs from official holder Tesla Motors Ireland Ltd.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:APG:CPO:IE-APG",
+      "officialKey": "ie-tii:IE:APG:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:BLK:CPO:IE-BLK",
+      "officialKey": "ie-tii:IE:BLK:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:CKE:CPO:IE-CKE",
+      "officialKey": "ie-tii:IE:CKE:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "IDENTIFIER_HOLDER_MISMATCH",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:CKE:CPO:IE-CKE",
+      "officialKey": "ie-tii:IE:CKE:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "Observed holder Circle K Energy Ltd (RoI) differs from official holder Circle K.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:EPO:CPO:IE-EPO",
+      "officialKey": "ie-tii:IE:EPO:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:ESB:CPO:IE-ESB",
+      "officialKey": "ie-tii:IE:ESB:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:ICP:CPO:IE-ICP",
+      "officialKey": "ie-tii:IE:ICP:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:IOY:CPO:IE-IOY",
+      "officialKey": "ie-tii:IE:IOY:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:LDL:CPO:IE-LDL",
+      "officialKey": "ie-tii:IE:LDL:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:QPA:CPO:IE-QPA",
+      "officialKey": "ie-tii:IE:QPA:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "OCPI_VS_EMI3_CONFUSION",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:TSL:CPO:IE-TSL",
+      "officialKey": "ie-tii:IE:TSL:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "OCPI party identifier matches an official eMI3 country/party/role tuple but must remain a separate scheme.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "IDENTIFIER_HOLDER_MISMATCH",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:TSL:CPO:IE-TSL",
+      "officialKey": "ie-tii:IE:TSL:CPO",
+      "sourceId": "ie-tii-dxp",
+      "message": "Observed holder Tesla Motors Ireland Limited differs from official holder Tesla Motors Ireland Ltd.",
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    }
+  ]
 }

@@ -145,6 +145,32 @@ reports an `ACTIVE` listing as `UNKNOWN` (`metadata.statusPolicy`) when the
 issuing country has official records: the observing register cannot speak for
 the issuer. Neither value is a statement about the identifier's legal validity.
 
+The status the register published is kept in `source.observation.status`,
+present only on a record the status policy rewrote (`ACTIVE` today); `status`
+holds the policy result. Read `status` for the published standing, and
+`source.observation.status ?? status` for what the observing register says;
+on a record rewritten before the field existed, that fallback returns
+`UNKNOWN`, not the register's status, until its source is rebuilt. A record
+the policy no longer covers gets its recorded upstream status back, without
+`metadata.statusPolicy` nor `source.observation.status`. Records rewritten
+before the field existed carry only `metadata.statusPolicy` on an `UNKNOWN`
+status. The safety thresholds read that mark as an upstream `ACTIVE` when they
+compare a publication with a rebuild, but no build ever writes a
+`source.observation.status` inferred from it. A record carried from the
+previous publication (its source not rebuilt, or failing) keeps the mark as
+published. Ingesting a source does not carry the mark over, so a stale one,
+such as on the `gb-evroam` listings the connector itself publishes `UNKNOWN`,
+goes on that source's next successful rebuild.
+The API serves the field as `upstreamStatus` on each observation
+(`observations.upstream_status` in D1, see `docs/d1-import.md`).
+
+The safety thresholds compare records as their register published them, so a
+rewrite is never counted as an upstream change. A status conflict
+(`CONFLICTING_STATUS`) compares `source.observation.status ?? status`: a
+listing `ACTIVE` upstream conflicts with an `INACTIVE` issuing record, while a
+status still `UNKNOWN`, such as the one `gb-evroam` writes for the listings it
+does not assign, conflicts with nothing.
+
 When a register stops publishing a listing, the record is dropped rather than
 kept as a tombstone: a listing records an observation, not an assignment that
 could have been withdrawn.
@@ -288,15 +314,17 @@ health is unavailable, not current.
 
 ### CSV And Statistics
 
-`data/registry.csv` carries the block and the observation kind in three
-columns appended after `retrievedAt`:
+`data/registry.csv` carries the block, the observation kind and the upstream
+status in four columns appended after `retrievedAt`:
 
 - `issuingCountry`: `issuing.country`;
 - `issuingConfirmation`: `issuing.confirmation`;
 - `observationKind`: `source.observation.kind`, derived from the source's
   jurisdictions for a record that carries no observation block (see
   [Backward Compatibility](#backward-compatibility)), and empty for a record of
-  a register no source describes.
+  a register no source describes;
+- `upstreamStatus`: `source.observation.status`, empty unless the status policy
+  rewrote `status`.
 
 `DK*MON` listed by `se-energimyndigheten` reads `DK`, `CONFIRMED`,
 `CROSS_REGISTER_LISTING`. `confirmedBy` stays in the JSON exports only.

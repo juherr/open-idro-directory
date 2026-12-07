@@ -107,6 +107,15 @@ bundle build, since the import replaces the whole table.
 - The import fingerprint covers the table: it hashes the rendered `import.sql`,
   which holds every row.
 
+## Upstream status (migration 0013)
+
+`apps/api/migrations/0013_observation_upstream_status.sql` adds the nullable
+`observations.upstream_status`: the record's `source.observation.status`, the
+status its register published when the status policy rewrote `status`. It is
+`NULL` on every other row, and on every row until the first import of a
+dataset rebuilt with the field: the import does not derive it from
+`metadata.statusPolicy`. The API serves it as `Observation.upstreamStatus`.
+
 ## Migration 0006
 
 `apps/api/migrations/0006_issuing_confirmation.sql` adds four nullable columns:

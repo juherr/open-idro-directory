@@ -13,6 +13,8 @@ const OBSERVATION = {
     observingJurisdiction: {
       anyOf: [{ type: "string", pattern: "^[A-Z]{2}$" }, { type: "null" }],
     },
+    // Optional: only on a record whose status the status policy rewrote.
+    status: { enum: ["ACTIVE", "INACTIVE", "RESERVED", "REVOKED", "UNKNOWN"] },
   },
 };
 

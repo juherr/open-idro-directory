@@ -80,7 +80,10 @@ export interface DiscrepancyEvidence {
   lastSeenAt: string | null;
   firstSeenAt?: string;
   role?: RegistryRole;
+  /** The published status, after the official status policy. */
   status?: RegistryStatus;
+  /** The status the register published, which a status conflict compares. */
+  upstreamStatus?: RegistryStatus;
   organizationName?: string;
   sourceValue?: string;
   healthState?: SourceHealthState;
@@ -180,6 +183,7 @@ export function buildDiscrepancyReport(input: DiscrepancyReportInput): Discrepan
     firstSeenAt: record.source.firstSeenAt,
     role: record.role,
     status: record.status,
+    upstreamStatus: comparedStatus(record),
     organizationName: record.organization.name,
     sourceValue: record.source.sourceValue,
     healthState: healthOf(record.source.registryId),
@@ -633,9 +637,16 @@ function normalizeName(name: string) {
     .trim();
 }
 
-// Cross-register listings are all published `UNKNOWN`, which says nothing.
+// A listing the status policy published `UNKNOWN` is compared by the status
+// its register published. A status still `UNKNOWN` says nothing.
 function sameStatus(left: NormalizedRegistryRecord, right: NormalizedRegistryRecord) {
-  return left.status === right.status || left.status === "UNKNOWN" || right.status === "UNKNOWN";
+  const [leftStatus, rightStatus] = [left, right].map(comparedStatus);
+  return leftStatus === rightStatus || leftStatus === "UNKNOWN" || rightStatus === "UNKNOWN";
+}
+
+/** The status a record's register published, which status conflicts compare. */
+function comparedStatus(record: NormalizedRegistryRecord) {
+  return record.source.observation?.status ?? record.status;
 }
 
 function identifierOf(record: NormalizedRegistryRecord) {

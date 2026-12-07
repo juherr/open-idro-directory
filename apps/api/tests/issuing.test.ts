@@ -4,6 +4,7 @@ import {
   observationKindSchema,
   observationTypeSchema,
   registryRoleSchema,
+  registryStatusSchema,
 } from "@open-idro-directory/registry-model";
 import { describe, expect, it } from "vitest";
 import { observationPayload, partyPayload } from "../src/application/mappers.js";
@@ -23,6 +24,8 @@ type Observation = {
   observationKind: string | null;
   observingJurisdiction: string | null;
   authorityLevel: string;
+  status: string;
+  upstreamStatus: string | null;
 };
 
 async function get<T>(path: string) {
@@ -55,12 +58,18 @@ describe("issuing confirmation in party responses", () => {
         sourceId: "dk-fstyr",
         observationKind: "ASSIGNMENT",
         observingJurisdiction: "DK",
+        status: "ACTIVE",
+        upstreamStatus: null,
       }),
+      // The status policy published the Swedish listing UNKNOWN: Sweden
+      // cannot speak for the Danish issuer. Its register said ACTIVE.
       expect.objectContaining({
         sourceId: "se-energimyndigheten",
         observationKind: "CROSS_REGISTER_LISTING",
         observingJurisdiction: "SE",
         authorityLevel: "SECONDARY",
+        status: "UNKNOWN",
+        upstreamStatus: "ACTIVE",
       }),
     ]);
   });
@@ -98,6 +107,7 @@ describe("issuing confirmation in party responses", () => {
     expect(observations.items[0]).toMatchObject({
       observationKind: null,
       observingJurisdiction: null,
+      upstreamStatus: null,
     });
   });
 });
@@ -118,9 +128,9 @@ describe("OpenAPI party and observation components", () => {
   const role = schemas.PartyRole as Schema;
   const observation = schemas.Observation as Schema;
 
-  it("is version 1.6.0", () => {
-    expect(SCHEMA_VERSION).toBe("1.6.0");
-    expect(document.info.version).toBe("1.6.0");
+  it("is version 1.7.0", () => {
+    expect(SCHEMA_VERSION).toBe("1.7.0");
+    expect(document.info.version).toBe("1.7.0");
   });
 
   it("references the components from the party and observation responses", () => {
@@ -146,6 +156,10 @@ describe("OpenAPI party and observation components", () => {
     ]);
     expect(observation.properties?.observationKind?.enum).toEqual([
       ...observationKindSchema.options,
+      null,
+    ]);
+    expect(observation.properties?.upstreamStatus?.enum).toEqual([
+      ...registryStatusSchema.options,
       null,
     ]);
   });

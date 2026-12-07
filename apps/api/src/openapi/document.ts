@@ -660,7 +660,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
         DiscrepancyEvidence: {
           type: "object",
           description:
-            "One evidence entry, as the report writes it. Entries carry more fields depending on the category (role, status, healthState, firstSeenAt...), all kept.",
+            "One evidence entry, as the report writes it. Entries carry more fields depending on the category (role, status, upstreamStatus, healthState, firstSeenAt...), all kept. On a record entry, `status` is the published status and `upstreamStatus` the status its register published, which `CONFLICTING_STATUS` compares.",
           required: ["recordKey", "registryId", "retrievedAt", "lastSeenAt"],
           additionalProperties: true,
           properties: {
@@ -982,6 +982,7 @@ export function openApiDocument(origin = "http://localhost:8787") {
             "observationType",
             "observationKind",
             "observingJurisdiction",
+            "upstreamStatus",
             "firstSeenAt",
             "lastSeenAt",
             "retrievedAt",
@@ -1019,6 +1020,12 @@ export function openApiDocument(origin = "http://localhost:8787") {
             observingJurisdiction: {
               ...nullableString,
               description: `Country of the register that published the observation. Also null for a listing by a register covering several countries. ${NULL_UNTIL_0006}`,
+            },
+            upstreamStatus: {
+              type: ["string", "null"],
+              enum: [...PARTY_STATUSES, null],
+              description:
+                "The status the register published, when the status policy rewrote `status` (an ACTIVE listing of a country with official records is published UNKNOWN: the observing register cannot speak for the issuer). Null when `status` is as published. Read `upstreamStatus ?? status` for what the observing register says. An observation rewritten before the field existed (migration 0013) reads null with `status` UNKNOWN until a dataset in which its source was rebuilt is imported: `upstreamStatus ?? status` then returns UNKNOWN, not the register's status.",
             },
             firstSeenAt: dateTime,
             lastSeenAt: dateTime,

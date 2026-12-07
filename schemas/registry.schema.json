@@ -79,6 +79,15 @@
                     "type": "null"
                   }
                 ]
+              },
+              "status": {
+                "enum": [
+                  "ACTIVE",
+                  "INACTIVE",
+                  "RESERVED",
+                  "REVOKED",
+                  "UNKNOWN"
+                ]
               }
             }
           }

@@ -70,8 +70,19 @@ export function partyPayload(row: PartyRow, roles: PartyRoleRow[] = []) {
         confirmedBy: role.issuing_confirmed_by_json
           ? parseJson<string[]>(role.issuing_confirmed_by_json)
           : null,
+        // Only a confirmation has a date and a confirming register; NULL until
+        // the first import after migration 0014 of a dataset carrying them.
+        ...confirmationFreshness(role),
       },
     })),
+  };
+}
+
+function confirmationFreshness(role: PartyRoleRow) {
+  const confirmed = role.issuing_confirmation === "CONFIRMED";
+  return {
+    confirmedAt: confirmed ? role.issuing_confirmed_at : null,
+    confirmingHealth: confirmed ? role.issuing_confirming_health : null,
   };
 }
 

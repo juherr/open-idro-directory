@@ -56,6 +56,8 @@ function roleRow(
     has_conflict: 0,
     issuing_confirmation: confirmation,
     issuing_confirmed_by_json: confirmedBy ? JSON.stringify(confirmedBy) : null,
+    issuing_confirmed_at: null,
+    issuing_confirming_health: null,
     dataset_release_id: release.id,
     ...overrides,
   };
@@ -128,7 +130,12 @@ const monta = partyRow("DK", "MON", "Monta ApS");
  */
 export const dkMon: IssuingScenario = {
   party: monta,
-  roles: [roleRow(monta, "CONFIRMED", ["dk-fstyr"])],
+  roles: [
+    roleRow(monta, "CONFIRMED", ["dk-fstyr"], {
+      issuing_confirmed_at: seenAt,
+      issuing_confirming_health: "CURRENT",
+    }),
+  ],
   observations: [
     assignment(monta, "dk-fstyr", "Monta ApS"),
     {
@@ -140,10 +147,18 @@ export const dkMon: IssuingScenario = {
 };
 
 const shell = partyRow("NL", "TNM", "Shell Recharge");
-/** Issued in the Netherlands, also listed by the Polish register. */
+/**
+ * Issued in the Netherlands, also listed by the Polish register. The Benelux
+ * register confirming it has gone stale since it was last retrieved.
+ */
 export const nlTnm: IssuingScenario = {
   party: shell,
-  roles: [roleRow(shell, "CONFIRMED", ["benelux-idro"])],
+  roles: [
+    roleRow(shell, "CONFIRMED", ["benelux-idro"], {
+      issuing_confirmed_at: "2026-10-01T05:00:00.000Z",
+      issuing_confirming_health: "STALE",
+    }),
+  ],
   observations: [
     assignment(shell, "benelux-idro", "Shell Recharge"),
     listing(shell, "pl-eipa", "Shell Recharge Polska", "PL"),

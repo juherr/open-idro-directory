@@ -326,6 +326,8 @@ describe("buildRegistry issuing confirmation", () => {
           country: "DK",
           confirmation: "CONFIRMED",
           confirmedBy: ["dk-fstyr"],
+          confirmedAt: GENERATED_AT,
+          confirmingHealth: "CURRENT",
         });
         expect(issuingOf(records, "DK:MON:CPO")).toEqual({
           country: "DK",
@@ -342,22 +344,35 @@ describe("buildRegistry issuing confirmation", () => {
   // carried ones included: dk-fstyr's published DK*BBB keeps confirming it,
   // even when dk-fstyr failed and its records were republished.
   it.each([
-    { case: "current", fetchErrors: {}, dkErrors: [], expected: "NOT_FOUND" },
+    // The confirmation is dated by the retrieval that listed DK*BBB: this
+    // run's when dk-fstyr was current, the published one's otherwise.
+    {
+      case: "current",
+      fetchErrors: {},
+      dkErrors: [],
+      expected: "NOT_FOUND",
+      confirmedAt: GENERATED_AT,
+      confirmingHealth: "CURRENT",
+    },
     {
       case: "unreachable",
       fetchErrors: { "dk-fstyr": "HTTP 503 while fetching https://example.test/" },
       dkErrors: [],
       expected: "SOURCE_UNAVAILABLE",
+      confirmedAt: PREVIOUS_RETRIEVAL,
+      confirmingHealth: "UNAVAILABLE",
     },
     {
       case: "answering but not ingested",
       fetchErrors: {},
       dkErrors: [{ severity: "error" as const, code: "MASS_CHANGE", message: "1 of 1 changed." }],
       expected: "SOURCE_STALE",
+      confirmedAt: PREVIOUS_RETRIEVAL,
+      confirmingHealth: "STALE",
     },
   ])(
     "classifies a Swedish-only update as the full build, carried confirmations included, with DK*MON $expected when dk-fstyr was $case",
-    async ({ fetchErrors, dkErrors, expected }) => {
+    async ({ fetchErrors, dkErrors, expected, confirmedAt, confirmingHealth }) => {
       const createConnector = await nordicConnectors(dkErrors);
       await withWorkspace(
         async ({ build, publishOutput }) => {
@@ -370,6 +385,8 @@ describe("buildRegistry issuing confirmation", () => {
             country: "DK",
             confirmation: "CONFIRMED",
             confirmedBy: ["dk-fstyr"],
+            confirmedAt,
+            confirmingHealth,
           });
           expect(issuingByIdentifier(partial.records)).toEqual(issuingByIdentifier(full.records));
         },

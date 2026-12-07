@@ -1201,9 +1201,17 @@
       "status": "INACTIVE"
     },
     {
+      "prefixId": "FRD46",
+      "name": "SDE46",
+      "amenageurName": "TE46 TERRITOIRE D'ENERGIE LOT",
+      "exploitantName": "SAS LOAD STATIONS",
+      "type": "CHARGE",
+      "status": "AWAITING_PAYMENT"
+    },
+    {
       "prefixId": "FRD65",
       "name": "SDE65",
-      "amenageurName": "SYNDICAT DEPARTEMENTAL D'ENERGIE (SDE) des Hautes-Pyrénées",
+      "amenageurName": "TE46 TERRITOIRE D'ENERGIE LOT",
       "exploitantName": "SAS LOAD STATIONS",
       "type": "CHARGE",
       "status": "AWAITING_PAYMENT"
@@ -2073,6 +2081,14 @@
       "status": "SUSPENDED"
     },
     {
+      "prefixId": "FRG9A",
+      "name": "ECOLOBAT",
+      "amenageurName": "ECOLOBAT",
+      "exploitantName": "ECOLOBAT",
+      "type": "CHARGE",
+      "status": "AWAITING_PAYMENT"
+    },
+    {
       "prefixId": "FRGAR",
       "name": "GARDIEN TRANSPORTS",
       "amenageurName": "GARDIEN TRANSPORTS",
@@ -2807,6 +2823,14 @@
       "exploitantName": "",
       "type": "CHARGE",
       "status": "SUSPENDED"
+    },
+    {
+      "prefixId": "FRLWT",
+      "name": "Lawatt",
+      "amenageurName": "LAWATT",
+      "exploitantName": "LAWATT",
+      "type": "CHARGE",
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRLYK",
@@ -4481,6 +4505,14 @@
       "status": "ACTIVE"
     },
     {
+      "prefixId": "FRSPK",
+      "name": "HELLOSPARK",
+      "amenageurName": "HELLOSPARK",
+      "exploitantName": "HELLOSPARK",
+      "type": "CHARGE",
+      "status": "ACTIVE"
+    },
+    {
       "prefixId": "FRSPS",
       "name": "Réseau de bornes électriques Shell France",
       "amenageurName": "SHELL FRANCE",
@@ -5502,7 +5534,7 @@
       "amenageurName": "YES55",
       "exploitantName": "",
       "type": "CHARGE",
-      "status": "SUSPENDED"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRYAW",
@@ -5697,5 +5729,5 @@
       "status": "ACTIVE"
     }
   ],
-  "total": 712
+  "total": 716
 }

@@ -12,12 +12,12 @@ treating their data as current.
 
 ## at-ladestellen
 
-- Previous records: 1143
-- Current records: 1148
-- Added: 5
+- Previous records: 1148
+- Current records: 1152
+- Added: 4
 - Updated: 0
 - Removed: 0
-- Unchanged: 1143
+- Unchanged: 1148
 - Unreadable values: 0
 - Cross-register listings: 0
 
@@ -26,22 +26,21 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | at-ladestellen:AT:BKW:CPO | n/a |
-| Added | at-ladestellen:AT:MML:CPO | n/a |
-| Added | at-ladestellen:AT:VEP:CPO | n/a |
-| Added | at-ladestellen:AT:VIS:CPO | n/a |
-| Added | at-ladestellen:AT:ZH9:CPO | n/a |
+| Added | at-ladestellen:AT:09B:CPO | n/a |
+| Added | at-ladestellen:AT:BKR:CPO | n/a |
+| Added | at-ladestellen:AT:G4S:CPO | n/a |
+| Added | at-ladestellen:AT:LEX:CPO | n/a |
 
 </details>
 
 ## benelux-idro
 
-- Previous records: 1089
-- Current records: 1094
-- Added: 5
+- Previous records: 1094
+- Current records: 1100
+- Added: 6
 - Updated: 0
 - Removed: 0
-- Unchanged: 1089
+- Unchanged: 1094
 - Unreadable values: 0
 - Cross-register listings: 0
 
@@ -50,19 +49,20 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | benelux-idro:BE:RAN:EMSP | n/a |
-| Added | benelux-idro:LU:RAN:EMSP | n/a |
-| Added | benelux-idro:NL:ELB:CPO | n/a |
-| Added | benelux-idro:NL:EYO:EMSP | n/a |
-| Added | benelux-idro:NL:RAN:EMSP | n/a |
+| Added | benelux-idro:BE:BCM:EMSP | n/a |
+| Added | benelux-idro:LU:BCM:EMSP | n/a |
+| Added | benelux-idro:LU:MON:CPO | n/a |
+| Added | benelux-idro:LU:MON:EMSP | n/a |
+| Added | benelux-idro:NL:BCM:EMSP | n/a |
+| Added | benelux-idro:NL:CCO:CPO | n/a |
 
 </details>
 
 ## ch-suisseenergie
 
 - Previous records: 194
-- Current records: 194
-- Added: 0
+- Current records: 196
+- Added: 2
 - Updated: 0
 - Removed: 0
 - Unchanged: 194
@@ -74,18 +74,19 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| None | n/a | n/a |
+| Added | ch-suisseenergie:CH:EWL:CPO | n/a |
+| Added | ch-suisseenergie:CH:WAG:CPO | n/a |
 
 </details>
 
 ## de-bdew
 
-- Previous records: 3349
-- Current records: 3365
-- Added: 16
-- Updated: 9
+- Previous records: 3365
+- Current records: 3379
+- Added: 14
+- Updated: 5
 - Removed: 0
-- Unchanged: 3340
+- Unchanged: 3360
 - Unreadable values: 0
 - Cross-register listings: 0
 
@@ -94,42 +95,36 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | de-bdew:DE:442:EMSP | n/a |
-| Added | de-bdew:DE:ACL:CPO | n/a |
-| Added | de-bdew:DE:BAE:CPO | n/a |
-| Added | de-bdew:DE:E00:CPO | n/a |
-| Added | de-bdew:DE:EPL:CPO | n/a |
-| Added | de-bdew:DE:JBU:CPO | n/a |
-| Added | de-bdew:DE:JFY:CPO | n/a |
-| Added | de-bdew:DE:JFY:EMSP | n/a |
-| Added | de-bdew:DE:LBG:CPO | n/a |
-| Added | de-bdew:DE:LBG:EMSP | n/a |
-| Added | de-bdew:DE:RVK:CPO | n/a |
-| Added | de-bdew:DE:UCF:EMSP | n/a |
-| Added | de-bdew:DE:VAI:CPO | n/a |
-| Added | de-bdew:DE:VAI:EMSP | n/a |
-| Added | de-bdew:DE:VI2:CPO | n/a |
-| Added | de-bdew:DE:VLT:EMSP | n/a |
-| Updated | de-bdew:DE:560:CPO | n/a |
-| Updated | de-bdew:DE:ITN:CPO | n/a |
-| Updated | de-bdew:DE:ITN:EMSP | n/a |
-| Updated | de-bdew:DE:NDF:CPO | n/a |
-| Updated | de-bdew:DE:NDF:EMSP | n/a |
-| Updated | de-bdew:DE:OEP:CPO | n/a |
-| Updated | de-bdew:DE:SNW:CPO | n/a |
-| Updated | de-bdew:DE:SNW:EMSP | n/a |
-| Updated | de-bdew:DE:XYZ:CPO | n/a |
+| Added | de-bdew:DE:420:CPO | n/a |
+| Added | de-bdew:DE:420:EMSP | n/a |
+| Added | de-bdew:DE:BF1:CPO | n/a |
+| Added | de-bdew:DE:BF1:EMSP | n/a |
+| Added | de-bdew:DE:BHB:CPO | n/a |
+| Added | de-bdew:DE:BSA:CPO | n/a |
+| Added | de-bdew:DE:BTR:CPO | n/a |
+| Added | de-bdew:DE:FES:CPO | n/a |
+| Added | de-bdew:DE:HSG:CPO | n/a |
+| Added | de-bdew:DE:M1W:EMSP | n/a |
+| Added | de-bdew:DE:MMM:CPO | n/a |
+| Added | de-bdew:DE:MUS:CPO | n/a |
+| Added | de-bdew:DE:MW2:CPO | n/a |
+| Added | de-bdew:DE:TRE:CPO | n/a |
+| Updated | de-bdew:DE:DS7:CPO | n/a |
+| Updated | de-bdew:DE:HVR:CPO | n/a |
+| Updated | de-bdew:DE:REM:CPO | n/a |
+| Updated | de-bdew:DE:REM:EMSP | n/a |
+| Updated | de-bdew:DE:RMO:EMSP | n/a |
 
 </details>
 
 ## dk-fstyr
 
-- Previous records: 98
-- Current records: 100
-- Added: 2
+- Previous records: 100
+- Current records: 101
+- Added: 1
 - Updated: 0
 - Removed: 0
-- Unchanged: 98
+- Unchanged: 100
 - Unreadable values: 2
 - Cross-register listings: 0
 
@@ -138,8 +133,7 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | dk-fstyr:DK:DAU:CPO | n/a |
-| Added | dk-fstyr:DK:DAU:EMSP | n/a |
+| Added | dk-fstyr:DK:ETA:CPO | n/a |
 | Unreadable | DL-PLU | n/a |
 | Unreadable | KD-NSS | n/a |
 
@@ -147,12 +141,12 @@ treating their data as current.
 
 ## es-ripree
 
-- Previous records: 342
-- Current records: 344
-- Added: 2
+- Previous records: 344
+- Current records: 349
+- Added: 5
 - Updated: 0
 - Removed: 0
-- Unchanged: 342
+- Unchanged: 344
 - Unreadable values: 0
 - Cross-register listings: 1
 
@@ -161,20 +155,23 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | es-ripree:ES:ECI:CPO | n/a |
-| Added | es-ripree:SE:VGC:EMSP | n/a |
+| Added | es-ripree:ES:CTR:CPO | n/a |
+| Added | es-ripree:ES:CTR:EMSP | n/a |
+| Added | es-ripree:ES:GCE:CPO | n/a |
+| Added | es-ripree:ES:IME:CPO | n/a |
+| Added | es-ripree:ES:MTH:CPO | n/a |
 | Cross-register listing | SE*VGC | SE |
 
 </details>
 
 ## fi-traficom
 
-- Previous records: 46
-- Current records: 48
-- Added: 2
+- Previous records: 48
+- Current records: 51
+- Added: 3
 - Updated: 0
 - Removed: 0
-- Unchanged: 46
+- Unchanged: 48
 - Unreadable values: 0
 - Cross-register listings: 0
 
@@ -183,19 +180,20 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | fi-traficom:FI:PLU:CPO | n/a |
-| Added | fi-traficom:FI:PLU:EMSP | n/a |
+| Added | fi-traficom:FI:911:CPO | n/a |
+| Added | fi-traficom:FI:FPP:CPO | n/a |
+| Added | fi-traficom:FI:FPP:EMSP | n/a |
 
 </details>
 
 ## fr-afirev
 
-- Previous records: 769
-- Current records: 770
-- Added: 1
-- Updated: 3
+- Previous records: 770
+- Current records: 774
+- Added: 4
+- Updated: 2
 - Removed: 0
-- Unchanged: 766
+- Unchanged: 768
 - Unreadable values: 0
 - Cross-register listings: 0
 
@@ -204,21 +202,23 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | fr-afirev:FR:ALB:CPO | n/a |
-| Updated | fr-afirev:FR:S13:CPO | n/a |
-| Updated | fr-afirev:FR:SIP:CPO | n/a |
+| Added | fr-afirev:FR:D46:CPO | n/a |
+| Added | fr-afirev:FR:G9A:CPO | n/a |
+| Added | fr-afirev:FR:LWT:CPO | n/a |
+| Added | fr-afirev:FR:SPK:CPO | n/a |
+| Updated | fr-afirev:FR:D65:CPO | n/a |
 | Updated | fr-afirev:FR:Y55:CPO | n/a |
 
 </details>
 
 ## gb-evroam
 
-- Previous records: 297
-- Current records: 291
-- Added: 0
-- Updated: 2
-- Removed: 6
-- Unchanged: 289
+- Previous records: 291
+- Current records: 293
+- Added: 2
+- Updated: 6
+- Removed: 0
+- Unchanged: 285
 - Unreadable values: 0
 - Cross-register listings: 46
 
@@ -227,14 +227,14 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
+| Added | gb-evroam:GB:AC1:CPO | n/a |
+| Added | gb-evroam:GB:CC1:CPO | n/a |
+| Updated | gb-evroam:GB:007:CPO | n/a |
+| Updated | gb-evroam:GB:007:EMSP | n/a |
 | Updated | gb-evroam:GB:DGN:CPO | n/a |
 | Updated | gb-evroam:GB:DGN:EMSP | n/a |
-| Removed | gb-evroam:IE:253:CPO | no longer present in source |
-| Removed | gb-evroam:IE:MBX:CPO | no longer present in source |
-| Removed | gb-evroam:IE:TCS:CPO | no longer present in source |
-| Removed | gb-evroam:IE:VOQ:CPO | no longer present in source |
-| Removed | gb-evroam:IE:WNI:CPO | no longer present in source |
-| Removed | gb-evroam:IE:WNI:EMSP | no longer present in source |
+| Updated | gb-evroam:GB:ZRA:CPO | n/a |
+| Updated | gb-evroam:GB:ZRA:EMSP | n/a |
 | Cross-register listing | IE*24L | IE |
 | Cross-register listing | IE*311 | IE |
 | Cross-register listing | IE*321 | IE |
@@ -346,12 +346,13 @@ treating their data as current.
 
 ## ie-tii
 
+- Edition: undated (https://www.tii.ie/media/pqigaadi/idro-public-register-19-march-2026.pdf) -> 2026-11-30 (https://www.zevi.ie/sites/default/files/2026-11/20261130-IDRO-Public-Register.pdf)
 - Previous records: 26
-- Current records: 26
-- Added: 0
-- Updated: 0
+- Current records: 38
+- Added: 12
+- Updated: 26
 - Removed: 0
-- Unchanged: 26
+- Unchanged: 0
 - Unreadable values: 0
 - Cross-register listings: 0
 
@@ -360,7 +361,44 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| None | n/a | n/a |
+| Added | ie-tii:IE:911:CPO | n/a |
+| Added | ie-tii:IE:ASP:EMSP | n/a |
+| Added | ie-tii:IE:EXG:CPO | n/a |
+| Added | ie-tii:IE:EXG:EMSP | n/a |
+| Added | ie-tii:IE:EZV:CPO | n/a |
+| Added | ie-tii:IE:EZV:EMSP | n/a |
+| Added | ie-tii:IE:GOC:CPO | n/a |
+| Added | ie-tii:IE:GOC:EMSP | n/a |
+| Added | ie-tii:IE:HAC:CPO | n/a |
+| Added | ie-tii:IE:IAC:CPO | n/a |
+| Added | ie-tii:IE:QPA:CPO | n/a |
+| Added | ie-tii:IE:QPA:EMSP | n/a |
+| Updated | ie-tii:IE:APG:CPO | n/a |
+| Updated | ie-tii:IE:BLK:CPO | n/a |
+| Updated | ie-tii:IE:BLK:EMSP | n/a |
+| Updated | ie-tii:IE:CAR:CPO | n/a |
+| Updated | ie-tii:IE:CAR:EMSP | n/a |
+| Updated | ie-tii:IE:CKE:CPO | n/a |
+| Updated | ie-tii:IE:CKE:EMSP | n/a |
+| Updated | ie-tii:IE:EPO:CPO | n/a |
+| Updated | ie-tii:IE:EPO:EMSP | n/a |
+| Updated | ie-tii:IE:ESB:CPO | n/a |
+| Updated | ie-tii:IE:ESB:EMSP | n/a |
+| Updated | ie-tii:IE:EST:CPO | n/a |
+| Updated | ie-tii:IE:EZO:CPO | n/a |
+| Updated | ie-tii:IE:EZO:EMSP | n/a |
+| Updated | ie-tii:IE:GET:CPO | n/a |
+| Updated | ie-tii:IE:GET:EMSP | n/a |
+| Updated | ie-tii:IE:ICP:CPO | n/a |
+| Updated | ie-tii:IE:IOY:CPO | n/a |
+| Updated | ie-tii:IE:IOY:EMSP | n/a |
+| Updated | ie-tii:IE:LDL:CPO | n/a |
+| Updated | ie-tii:IE:MXL:CPO | n/a |
+| Updated | ie-tii:IE:SIE:CPO | n/a |
+| Updated | ie-tii:IE:SIE:EMSP | n/a |
+| Updated | ie-tii:IE:TSL:CPO | n/a |
+| Updated | ie-tii:IE:WNI:CPO | n/a |
+| Updated | ie-tii:IE:WNI:EMSP | n/a |
 
 </details>
 
@@ -406,12 +444,12 @@ treating their data as current.
 
 ## pl-eipa
 
-- Previous records: 879
-- Current records: 885
-- Added: 6
-- Updated: 2
+- Previous records: 885
+- Current records: 886
+- Added: 1
+- Updated: 3
 - Removed: 0
-- Unchanged: 877
+- Unchanged: 882
 - Unreadable values: 0
 - Cross-register listings: 3
 
@@ -420,14 +458,10 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | pl-eipa:AT:HTB:EMSP | n/a |
-| Added | pl-eipa:LT:IBG:CPO | n/a |
-| Added | pl-eipa:NL:TNM:CPO | n/a |
-| Added | pl-eipa:NL:TNM:EMSP | n/a |
-| Added | pl-eipa:PL:14N:CPO | n/a |
-| Added | pl-eipa:PL:NE6:CPO | n/a |
-| Updated | pl-eipa:PL:9B1:CPO | n/a |
-| Updated | pl-eipa:PL:QK4:CPO | n/a |
+| Added | pl-eipa:PL:P2Q:CPO | n/a |
+| Updated | pl-eipa:PL:A2F:CPO | n/a |
+| Updated | pl-eipa:PL:NH2:CPO | n/a |
+| Updated | pl-eipa:PL:XBG:EMSP | n/a |
 | Cross-register listing | AT-HTB | AT |
 | Cross-register listing | LT*IBG | LT |
 | Cross-register listing | NL*TNM | NL |
@@ -456,12 +490,12 @@ treating their data as current.
 
 ## se-energimyndigheten
 
-- Previous records: 79
+- Previous records: 80
 - Current records: 80
-- Added: 1
+- Added: 0
 - Updated: 0
 - Removed: 0
-- Unchanged: 79
+- Unchanged: 80
 - Unreadable values: 0
 - Cross-register listings: 1
 
@@ -470,7 +504,6 @@ treating their data as current.
 
 | Change | Key | Note |
 | --- | --- | --- |
-| Added | se-energimyndigheten:DK:MON:CPO | n/a |
 | Cross-register listing | DK*MON | DK |
 
 </details>

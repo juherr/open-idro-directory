@@ -1,4 +1,158 @@
 {
-  "generatedAt": "2026-11-30T13:46:47.324Z",
-  "additions": []
+  "generatedAt": "2026-12-07T13:33:37.688Z",
+  "attributions": [
+    {
+      "sourceId": "ie-tii-dxp",
+      "notice": "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0",
+      "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode"
+    }
+  ],
+  "staleSources": [],
+  "additions": [
+    {
+      "category": "INFRASTRUCTURE_USAGE",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:GB:WNI:CPO:IE-WNI",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "GB",
+      "partyId": "WNI",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:APG:CPO:IE-APG",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "APG",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:BLK:CPO:IE-BLK",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "BLK",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:CKE:CPO:IE-CKE",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "CKE",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "INFRASTRUCTURE_USAGE",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:EGO:CPO:IE-EZO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "EGO",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:EPO:CPO:IE-EPO",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "EPO",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:ESB:CPO:IE-ESB",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "ESB",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:ICP:CPO:IE-ICP",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "ICP",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:IOY:CPO:IE-IOY",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "IOY",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:LDL:CPO:IE-LDL",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "LDL",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:QPA:CPO:IE-QPA",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "QPA",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    },
+    {
+      "category": "NEW_SCHEME_FOR_KNOWN_PARTY",
+      "observationKey": "ie-tii-dxp:OCPI_PARTY_ID:IE:TSL:CPO:IE-TSL",
+      "sourceId": "ie-tii-dxp",
+      "scheme": "OCPI_PARTY_ID",
+      "countryCode": "IE",
+      "partyId": "TSL",
+      "role": "CPO",
+      "confidence": 0.6,
+      "carriedOver": false,
+      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+    }
+  ]
 }

@@ -1,0 +1,619 @@
+{
+  "generatedAt": "2026-12-07T13:33:37.688Z",
+  "retrievedAt": "2026-12-07T13:33:37.691Z",
+  "sourceId": "ie-tii-dxp",
+  "sourceUrl": "https://dxp.tii.ie/ocpi/static",
+  "registerSourceId": "ie-tii",
+  "attribution": {
+    "notice": "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0",
+    "licence": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode"
+  },
+  "counts": {
+    "IDRO_ID_CONFIRMED": 12,
+    "IDRO_ID_NOT_IN_REGISTER": 0,
+    "ALTERNATIVE_ID_CORROBORATED": 2,
+    "ALTERNATIVE_ID_UNDECLARED": 0,
+    "REGISTER_CPO_NOT_IN_DXP": 11,
+    "NAME_DIFFERS": 2
+  },
+  "items": [
+    {
+      "idroId": "IE-APG",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:APG:CPO",
+      "dxp": {
+        "legalName": "Applegreen Electric IRL Service Areas Ltd",
+        "tradingName": "Applegreen Electric"
+      },
+      "register": {
+        "name": "Applegreen Electric",
+        "legalName": "Applegreen Electric IRL Service Areas Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:APG:CPO:IE-APG"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-BLK",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:BLK:CPO",
+      "dxp": {
+        "legalName": "Blink Charging Ireland Ltd.",
+        "tradingName": "Blink Charging"
+      },
+      "register": {
+        "name": "Blink Charging",
+        "legalName": "Blink Charge Ireland Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:BLK:CPO:IE-BLK"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-CKE",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:CKE:CPO",
+      "dxp": {
+        "legalName": "Circle K Ireland",
+        "tradingName": "Circle K Energy Ltd (RoI)"
+      },
+      "register": {
+        "name": "Circle K",
+        "legalName": "Circle K Energy Ltd (ROI)",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:CKE:CPO:IE-CKE"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-EPO",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:EPO:CPO",
+      "dxp": {
+        "legalName": "Hall Power Ltd",
+        "tradingName": "ePower"
+      },
+      "register": {
+        "name": "ePower",
+        "legalName": "Hall Power Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EPO:CPO:IE-EPO"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-ESB",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:ESB:CPO",
+      "dxp": {
+        "legalName": "ESB Innovation ROI Limited",
+        "tradingName": "ESB ecars"
+      },
+      "register": {
+        "name": "ESB ecars",
+        "legalName": "ESB Innovation ROI Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:IE-ESB"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-EZO",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:EZO:CPO",
+      "dxp": {
+        "legalName": "EZO Charging Limited",
+        "tradingName": "EZO"
+      },
+      "register": {
+        "name": "EZO",
+        "legalName": "EZO Charging Ltd",
+        "alternativePartyIds": [
+          "IE-EGO"
+        ]
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EZO:CPO:IE-EZO"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-ICP",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:ICP:CPO",
+      "dxp": {
+        "legalName": "InstaVolt Europe Ltd",
+        "tradingName": "InstaVolt Europe Ltd"
+      },
+      "register": {
+        "name": "InstaVolt Europe Ltd",
+        "legalName": "InstaVolt Europe Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ICP:CPO:IE-ICP"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-IOY",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:IOY:CPO",
+      "dxp": {
+        "legalName": "IONITY GmbH",
+        "tradingName": "IONITY"
+      },
+      "register": {
+        "name": "IONITY",
+        "legalName": "IONITY GmbH",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:IOY:CPO:IE-IOY"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-LDL",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:LDL:CPO",
+      "dxp": {
+        "legalName": "Lidl Ireland GmbH",
+        "tradingName": "Lidl Ireland GmbH"
+      },
+      "register": {
+        "name": "Lidl Ireland GmbH",
+        "legalName": "Lidl Ireland GmbH",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:LDL:CPO:IE-LDL"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-QPA",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:QPA:CPO",
+      "dxp": {
+        "legalName": "Q-Park Recharge Ireland Ltd.",
+        "tradingName": "Q-Park"
+      },
+      "register": {
+        "name": "Q-Park",
+        "legalName": "Q-Park Recharge Ireland Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:QPA:CPO:IE-QPA"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-TSL",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:TSL:CPO",
+      "dxp": {
+        "legalName": "Tesla Motors Ireland Limited",
+        "tradingName": "Tesla Motors Ireland Limited"
+      },
+      "register": {
+        "name": "Tesla Motors Ireland Ltd",
+        "legalName": "Tesla Motors Ireland Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:TSL:CPO:IE-TSL"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-WNI",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:WNI:CPO",
+      "dxp": {
+        "legalName": "Weev Charging Limited",
+        "tradingName": "Weev"
+      },
+      "register": {
+        "name": "Weev",
+        "legalName": "Weev Charging Ltd",
+        "alternativePartyIds": [
+          "GB-WNI"
+        ]
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:WNI:CPO:IE-WNI"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
+    {
+      "idroId": "IE-EZO",
+      "locationPartyId": "IE-EGO",
+      "registerKey": "ie-tii:IE:EZO:CPO",
+      "dxp": {
+        "legalName": "EZO Charging Limited",
+        "tradingName": "EZO"
+      },
+      "register": {
+        "name": "EZO",
+        "legalName": "EZO Charging Ltd",
+        "alternativePartyIds": [
+          "IE-EGO"
+        ]
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:OCPI_PARTY_ID:IE:EGO:CPO:IE-EZO"
+        ],
+        "registerObservationKey": "ie-tii:OCPI_PARTY_ID:IE:EGO:CPO:IEEZO"
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "ALTERNATIVE_ID_CORROBORATED"
+    },
+    {
+      "idroId": "IE-WNI",
+      "locationPartyId": "GB-WNI",
+      "registerKey": "ie-tii:IE:WNI:CPO",
+      "dxp": {
+        "legalName": "Weev Charging Limited",
+        "tradingName": "Weev"
+      },
+      "register": {
+        "name": "Weev",
+        "legalName": "Weev Charging Ltd",
+        "alternativePartyIds": [
+          "GB-WNI"
+        ]
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:OCPI_PARTY_ID:GB:WNI:CPO:IE-WNI"
+        ],
+        "registerObservationKey": "ie-tii:OCPI_PARTY_ID:GB:WNI:CPO:IEWNI"
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "ALTERNATIVE_ID_CORROBORATED"
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-911",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:911:CPO",
+      "dxp": null,
+      "register": {
+        "name": "Porsche",
+        "legalName": "Porsche Sales & Marketplace",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-CAR",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:CAR:CPO",
+      "dxp": null,
+      "register": {
+        "name": "Carra Group",
+        "legalName": "Carra Ireland Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-EST",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:EST:CPO",
+      "dxp": null,
+      "register": {
+        "name": "eStation",
+        "legalName": "Ubicharge Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-EXG",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:EXG:CPO",
+      "dxp": null,
+      "register": {
+        "name": "Driving Green",
+        "legalName": "Exegy Data Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-EZV",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:EZV:CPO",
+      "dxp": null,
+      "register": {
+        "name": "EZVolt / EZFlex",
+        "legalName": "GM Engineering & Electrical Services Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-GET",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:GET:CPO",
+      "dxp": null,
+      "register": {
+        "name": "GEV",
+        "legalName": "GlenEV Technologies Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-GOC",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:GOC:CPO",
+      "dxp": null,
+      "register": {
+        "name": "GOcharge",
+        "legalName": "GO Platform Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-HAC",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:HAC:CPO",
+      "dxp": null,
+      "register": {
+        "name": "EVHACS",
+        "legalName": "Puma Social Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-IAC",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:IAC:CPO",
+      "dxp": null,
+      "register": {
+        "name": "IA Charger",
+        "legalName": "iAccess Corporation Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-MXL",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:MXL:CPO",
+      "dxp": null,
+      "register": {
+        "name": "Maxol Ltd",
+        "legalName": "Maxol Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "category": "REGISTER_CPO_NOT_IN_DXP",
+      "idroId": "IE-SIE",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:SIE:CPO",
+      "dxp": null,
+      "register": {
+        "name": "Source EV Ireland Ltd",
+        "legalName": "Source EV Ireland Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "idroId": "IE-BLK",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:BLK:CPO",
+      "dxp": {
+        "legalName": "Blink Charging Ireland Ltd.",
+        "tradingName": "Blink Charging"
+      },
+      "register": {
+        "name": "Blink Charging",
+        "legalName": "Blink Charge Ireland Ltd",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:BLK:CPO:IE-BLK"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [
+        {
+          "field": "legalName",
+          "dxp": "Blink Charging Ireland Ltd.",
+          "register": "Blink Charge Ireland Ltd",
+          "normalizedDxp": "blink charging ireland",
+          "normalizedRegister": "blink charge ireland"
+        }
+      ],
+      "note": "Informational: names compared after normalizing case, punctuation and legal-form suffixes.",
+      "category": "NAME_DIFFERS"
+    },
+    {
+      "idroId": "IE-CKE",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:CKE:CPO",
+      "dxp": {
+        "legalName": "Circle K Ireland",
+        "tradingName": "Circle K Energy Ltd (RoI)"
+      },
+      "register": {
+        "name": "Circle K",
+        "legalName": "Circle K Energy Ltd (ROI)",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:CKE:CPO:IE-CKE"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [
+        {
+          "field": "legalName",
+          "dxp": "Circle K Ireland",
+          "register": "Circle K Energy Ltd (ROI)",
+          "normalizedDxp": "circle k ireland",
+          "normalizedRegister": "circle k energy ltd roi"
+        },
+        {
+          "field": "tradingName",
+          "dxp": "Circle K Energy Ltd (RoI)",
+          "register": "Circle K",
+          "normalizedDxp": "circle k energy ltd roi",
+          "normalizedRegister": "circle k"
+        }
+      ],
+      "note": "Informational: names compared after normalizing case, punctuation and legal-form suffixes.",
+      "category": "NAME_DIFFERS"
+    }
+  ]
+}

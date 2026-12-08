@@ -40,9 +40,9 @@
     "health": {
       "stale": false,
       "recordCount": 1152,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "ad33c78a45a9bf8dfb637bad77b522969c068a1a54d3016108bf584245bb0985",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "181fb418a1462212392b8f9ec360d080f4c670b27daf48602c8c6ee9fba00ac4",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -92,10 +92,10 @@
     },
     "health": {
       "stale": false,
-      "recordCount": 1100,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "47d7a4691b2872ec79c318f95c15dd14f63c0d331d0eddbb6c3f68750b5f2dc0",
+      "recordCount": 1101,
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "8ab95906cce7e74a170c454df710bbf933659b30dfc180b1507969f429c56e36",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -141,10 +141,10 @@
     },
     "health": {
       "stale": false,
-      "recordCount": 196,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "0769d8a69414fbfcdb84a6ea046c00a019e7f942e32bebaf38509099b9b86cc8",
+      "recordCount": 198,
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "45a47fd35706396d71a5ec27f6db6a62b89c6371a06d086eb454a2b82fac6f51",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -239,10 +239,10 @@
     },
     "health": {
       "stale": false,
-      "recordCount": 3379,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "e8ad9d2de2ac1587b360331cec0307bb4da0ce7603d1f5dd992847dc72f4e790",
+      "recordCount": 3387,
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "eaab094019ddb2683eafa004823f15fa5429e15f7d68e394b1259e5cb55c7e22",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -289,9 +289,9 @@
     "health": {
       "stale": false,
       "recordCount": 101,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "356fe18c74d13cc41afdc67ed8468dfee782e1753b4bdc6111f508213792546d",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "4e446ae670977422b33262cff6db145a0434d0b3c3966f7959712c6a91058e73",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -341,8 +341,8 @@
     "health": {
       "stale": false,
       "recordCount": 349,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
       "checksum": "1ffc4570c80d55df1f8184529878ba902fd8bab47e496a33fc130124079522f3",
       "freshness": "current",
       "latestErrorSummary": null
@@ -393,9 +393,9 @@
     "health": {
       "stale": false,
       "recordCount": 51,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "6b37fd896d5969c482e16f08bf5abeec41d8e7885c7b8be05a0999284381d4da",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "e11969409552e9d67274d68ff2716ab935fd5bff780cd6173e737cebfcd55ee0",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -441,10 +441,10 @@
     },
     "health": {
       "stale": false,
-      "recordCount": 774,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "ba11f376c649b9ec82b2ffe663ba12fc41b53b173c442fdf806a4e6acb65ee8f",
+      "recordCount": 775,
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "9b2869ecb3853a4734873fef5b68a7e40aa22869541de1f17c0eb72665cfb9b9",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -491,10 +491,10 @@
     },
     "health": {
       "stale": false,
-      "recordCount": 293,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "fefb0ad50a7e18764c82123af81fb40032b9c10a8a8faa6a765c651c6a7493a5",
+      "recordCount": 294,
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "a5e533b65a6566b39048e1301124378483e4284afed5fae445d659a6265873cf",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -540,10 +540,10 @@
     },
     "health": {
       "stale": false,
-      "recordCount": 143,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "10daacef6f32100dac81d1336aa9268c979f91e42848032705a577a693acc08d",
+      "recordCount": 144,
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "abaeec1ae056d55db2634a1b36e1430ad95e477eed1915cfdebaf487ae6bbdb7",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -590,8 +590,8 @@
     "health": {
       "stale": false,
       "recordCount": 88,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
       "checksum": "233a8b79d68174e4e3b8036a63fe1832d75859383a3fccf3287903afdcda7f63",
       "freshness": "current",
       "latestErrorSummary": null
@@ -639,9 +639,9 @@
     "health": {
       "stale": false,
       "recordCount": 1,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "4f224653bc66ba27feabca0d655c18e6e2608819db15f75ff669e4e05e3a95af",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "0e9cfbcde891eaa5363e20590ff770c9deb5c3243d9d1a877176565afe91386a",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -691,8 +691,8 @@
     "health": {
       "stale": false,
       "recordCount": 38,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
       "checksum": "3e79be3d2f767811d656739ee3301d171eb288b0b28f72c5c3ff66ee815636f8",
       "freshness": "current",
       "latestErrorSummary": null
@@ -740,13 +740,13 @@
       "notes": null
     },
     "health": {
-      "stale": true,
+      "stale": false,
       "recordCount": 14,
-      "lastAttemptedRetrieval": "2026-12-07T13:33:35.734Z",
-      "lastSuccessfulRetrieval": "2026-11-23T12:48:29.197Z",
-      "checksum": "5d07cfdb50dcd5a2600946e28ca2b7219c4fa10639f9db55e4745132dd8d51bf",
-      "freshness": "stale",
-      "latestErrorSummary": "Timeout while fetching https://ev.vialietuva.lt/ocpi/2.3.0/locations?limit=1000"
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "045a4c96793d667b208c2eb3fdd6973d4af4cc39c0e9f9744dbf3803372fb10a",
+      "freshness": "current",
+      "latestErrorSummary": null
     }
   },
   {
@@ -791,8 +791,8 @@
     "health": {
       "stale": false,
       "recordCount": 19,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
       "checksum": "ddeab049bfab821ebcb8657f773ca7366a33ced7266ad74ec11d030f4fd82e3f",
       "freshness": "current",
       "latestErrorSummary": null
@@ -840,9 +840,9 @@
     "health": {
       "stale": false,
       "recordCount": 886,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "9bb6f64143881bfce72d8d4e61aabd3550e3279379a5ecb8703b16a30b56d7d8",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "12d7b1ed459d59981a6633706200d7684bbac3e8d369bf5d6673faa9204c654b",
       "freshness": "current",
       "latestErrorSummary": null
     }
@@ -889,7 +889,7 @@
     "health": {
       "stale": true,
       "recordCount": 98,
-      "lastAttemptedRetrieval": "2026-12-07T13:33:35.734Z",
+      "lastAttemptedRetrieval": "2026-12-08T15:31:55.268Z",
       "lastSuccessfulRetrieval": "2026-11-02T11:12:44.201Z",
       "checksum": "5609896209afce912b5d42024a774ae0f36b37bc881404faaf420c637f9b29ab",
       "freshness": "stale",
@@ -938,8 +938,8 @@
     "health": {
       "stale": false,
       "recordCount": 80,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
       "checksum": "729a9b29a0cc79a8c2de6455fefc42969ba1855a61fb0ee93a8ff17f84dffc09",
       "freshness": "current",
       "latestErrorSummary": null
@@ -987,9 +987,9 @@
     "health": {
       "stale": false,
       "recordCount": 59,
-      "lastAttemptedRetrieval": "2026-12-07T13:31:34.104Z",
-      "lastSuccessfulRetrieval": "2026-12-07T13:31:34.104Z",
-      "checksum": "046b40817153b7acc8fe5d1621521ba8c4f3ad6067e6098c3b71b69b117f8650",
+      "lastAttemptedRetrieval": "2026-12-08T15:30:59.737Z",
+      "lastSuccessfulRetrieval": "2026-12-08T15:30:59.737Z",
+      "checksum": "cd1984432c7896c5e4d98c0a510cbdf239637aae69235d4954245deb248f36e5",
       "freshness": "current",
       "latestErrorSummary": null
     }

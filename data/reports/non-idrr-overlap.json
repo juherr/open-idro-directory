@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T13:33:37.688Z",
+  "generatedAt": "2026-12-08T15:31:57.385Z",
   "attributions": [
     {
       "sourceId": "ie-tii-dxp",
@@ -19,7 +19,7 @@
       "partyId": "APG",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:BLK:CPO:IE-BLK",
@@ -30,7 +30,7 @@
       "partyId": "BLK",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:CKE:CPO:IE-CKE",
@@ -41,7 +41,7 @@
       "partyId": "CKE",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EPO:CPO:IE-EPO",
@@ -52,7 +52,7 @@
       "partyId": "EPO",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ESB:CPO:IE-ESB",
@@ -63,7 +63,7 @@
       "partyId": "ESB",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:EZO:CPO:IE-EZO",
@@ -74,7 +74,7 @@
       "partyId": "EZO",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:ICP:CPO:IE-ICP",
@@ -85,7 +85,7 @@
       "partyId": "ICP",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:IOY:CPO:IE-IOY",
@@ -96,7 +96,7 @@
       "partyId": "IOY",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:LDL:CPO:IE-LDL",
@@ -107,7 +107,7 @@
       "partyId": "LDL",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:QPA:CPO:IE-QPA",
@@ -118,7 +118,7 @@
       "partyId": "QPA",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:TSL:CPO:IE-TSL",
@@ -129,7 +129,7 @@
       "partyId": "TSL",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     },
     {
       "observationKey": "ie-tii-dxp:EMI3_OPERATOR_ID:IE:WNI:CPO:IE-WNI",
@@ -140,7 +140,7 @@
       "partyId": "WNI",
       "role": "CPO",
       "carriedOver": false,
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     }
   ]
 }

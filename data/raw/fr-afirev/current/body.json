@@ -241,6 +241,14 @@
       "status": "AWAITING_PAYMENT"
     },
     {
+      "prefixId": "FR964",
+      "name": "Leclerc PAU ( Univerdis)",
+      "amenageurName": "UNIVERDIS",
+      "exploitantName": "ENERSTOCK",
+      "type": "CHARGE",
+      "status": "AWAITING_PAYMENT"
+    },
+    {
       "prefixId": "FRA02",
       "name": "Communauté d'Agglomération de Marne et Gondoire",
       "amenageurName": "CLEM'",
@@ -1286,7 +1294,7 @@
       "amenageurName": "DRIVECO",
       "exploitantName": "DRIVECO",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRDRX",
@@ -4534,7 +4542,7 @@
       "amenageurName": "DRIVECO",
       "exploitantName": "DRIVECO",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRSTB",
@@ -5729,5 +5737,5 @@
       "status": "ACTIVE"
     }
   ],
-  "total": 716
+  "total": 717
 }

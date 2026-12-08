@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T13:33:37.688Z",
+  "generatedAt": "2026-12-08T15:31:57.385Z",
   "sources": [
     {
       "sourceId": "ie-tii-dxp",
@@ -10,7 +10,7 @@
       "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode",
       "attributionNotice": "Source: Transport Infrastructure Ireland (TII), Data Exchange Platform (DXP) OCPI API, licensed under CC BY 4.0",
       "status": "current",
-      "lastObservedAt": "2026-12-07T13:33:37.691Z"
+      "lastObservedAt": "2026-12-08T15:31:57.391Z"
     }
   ],
   "observations": [
@@ -35,9 +35,9 @@
         "sourceValue": "IE-APG",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -74,9 +74,9 @@
         "sourceValue": "IE-BLK",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -113,9 +113,9 @@
         "sourceValue": "IE-CKE",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -152,9 +152,9 @@
         "sourceValue": "IE-EPO",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -191,9 +191,9 @@
         "sourceValue": "IE-ESB",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -230,9 +230,9 @@
         "sourceValue": "IE-EZO",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -269,9 +269,9 @@
         "sourceValue": "IE-ICP",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -308,9 +308,9 @@
         "sourceValue": "IE-IOY",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -347,9 +347,9 @@
         "sourceValue": "IE-LDL",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -386,9 +386,9 @@
         "sourceValue": "IE-QPA",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -425,9 +425,9 @@
         "sourceValue": "IE-TSL",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -464,9 +464,9 @@
         "sourceValue": "IE-WNI",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -503,9 +503,9 @@
         "sourceValue": "GB-WNI",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -542,9 +542,9 @@
         "sourceValue": "IE-APG",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -581,9 +581,9 @@
         "sourceValue": "IE-BLK",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -620,9 +620,9 @@
         "sourceValue": "IE-CKE",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -659,9 +659,9 @@
         "sourceValue": "IE-EGO",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -698,9 +698,9 @@
         "sourceValue": "IE-EPO",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -737,9 +737,9 @@
         "sourceValue": "IE-ESB",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -776,9 +776,9 @@
         "sourceValue": "IE-ICP",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -815,9 +815,9 @@
         "sourceValue": "IE-IOY",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -854,9 +854,9 @@
         "sourceValue": "IE-LDL",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -893,9 +893,9 @@
         "sourceValue": "IE-QPA",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,
@@ -932,9 +932,9 @@
         "sourceValue": "IE-TSL",
         "sourceUrl": "https://dxp.tii.ie/ocpi/static",
         "evidenceUrl": "https://dxp.tii.ie/ocpi/static",
-        "firstSeenAt": "2026-12-07T13:33:37.691Z",
-        "lastSeenAt": "2026-12-07T13:33:37.691Z",
-        "retrievedAt": "2026-12-07T13:33:37.691Z"
+        "firstSeenAt": "2026-12-08T15:31:57.391Z",
+        "lastSeenAt": "2026-12-08T15:31:57.391Z",
+        "retrievedAt": "2026-12-08T15:31:57.391Z"
       },
       "confidence": {
         "score": 0.6,

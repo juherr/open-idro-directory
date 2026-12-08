@@ -1,19 +1,19 @@
 {
-  "totalRecords": 8821,
+  "totalRecords": 8835,
   "totalInvalidRecords": 0,
   "totalRejectedRows": 3,
   "totalOutOfJurisdictionRows": 51,
   "recordsByCountry": {
     "AT": 1153,
-    "BE": 416,
-    "CH": 196,
-    "DE": 3379,
+    "BE": 417,
+    "CH": 198,
+    "DE": 3387,
     "DK": 102,
     "ES": 348,
     "FI": 51,
-    "FR": 774,
-    "GB": 223,
-    "GR": 143,
+    "FR": 775,
+    "GB": 224,
+    "GR": 144,
     "HR": 88,
     "HU": 1,
     "IE": 108,
@@ -32,16 +32,16 @@
       "EMSP": 1
     },
     "BE": {
-      "CPO": 234,
+      "CPO": 235,
       "EMSP": 182
     },
     "CH": {
-      "CPO": 112,
-      "EMSP": 84
+      "CPO": 113,
+      "EMSP": 85
     },
     "DE": {
-      "CPO": 1838,
-      "EMSP": 1541
+      "CPO": 1845,
+      "EMSP": 1542
     },
     "DK": {
       "CPO": 67,
@@ -56,15 +56,15 @@
       "EMSP": 21
     },
     "FR": {
-      "CPO": 618,
+      "CPO": 619,
       "EMSP": 156
     },
     "GB": {
-      "CPO": 116,
+      "CPO": 117,
       "EMSP": 107
     },
     "GR": {
-      "CPO": 90,
+      "CPO": 91,
       "EMSP": 53
     },
     "HR": {
@@ -111,26 +111,26 @@
     }
   },
   "recordsByRole": {
-    "CPO": 5951,
-    "EMSP": 2870
+    "CPO": 5963,
+    "EMSP": 2872
   },
   "recordsByStatus": {
-    "ACTIVE": 7903,
-    "INACTIVE": 603,
-    "RESERVED": 113,
+    "ACTIVE": 7920,
+    "INACTIVE": 601,
+    "RESERVED": 112,
     "UNKNOWN": 202
   },
   "recordsByRegistry": {
     "at-ladestellen": 1152,
-    "benelux-idro": 1100,
-    "ch-suisseenergie": 196,
-    "de-bdew": 3379,
+    "benelux-idro": 1101,
+    "ch-suisseenergie": 198,
+    "de-bdew": 3387,
     "dk-fstyr": 101,
     "es-ripree": 349,
     "fi-traficom": 51,
-    "fr-afirev": 774,
-    "gb-evroam": 293,
-    "gr-electrokinisi": 143,
+    "fr-afirev": 775,
+    "gb-evroam": 294,
+    "gr-electrokinisi": 144,
     "hr-croidro": 88,
     "hu-idro": 1,
     "ie-tii": 38,
@@ -142,9 +142,8 @@
     "si-nap": 59
   },
   "recordsByIssuingConfirmation": {
-    "CONFIRMED": 8366,
-    "NOT_FOUND": 449,
-    "SOURCE_UNAVAILABLE": 5,
+    "CONFIRMED": 8382,
+    "NOT_FOUND": 452,
     "UNSUPPORTED_ROLE": 1
   },
   "invalidRecordsByReason": {},
@@ -168,8 +167,7 @@
     "SE": 1
   },
   "staleSources": [
-    "lt-vialietuva",
     "pt-mobie"
   ],
-  "generatedAt": "2026-12-07T13:33:35.734Z"
+  "generatedAt": "2026-12-08T15:31:55.268Z"
 }

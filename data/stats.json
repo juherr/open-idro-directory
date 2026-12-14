@@ -1,34 +1,34 @@
 {
-  "totalRecords": 8835,
+  "totalRecords": 8872,
   "totalInvalidRecords": 0,
   "totalRejectedRows": 3,
-  "totalOutOfJurisdictionRows": 51,
+  "totalOutOfJurisdictionRows": 52,
   "recordsByCountry": {
-    "AT": 1153,
+    "AT": 1156,
     "BE": 417,
     "CH": 198,
-    "DE": 3387,
+    "DE": 3412,
     "DK": 102,
     "ES": 348,
     "FI": 51,
-    "FR": 775,
-    "GB": 224,
+    "FR": 778,
+    "GB": 225,
     "GR": 144,
     "HR": 88,
     "HU": 1,
-    "IE": 108,
+    "IE": 109,
     "LT": 15,
     "LU": 254,
     "LV": 19,
     "NL": 432,
-    "PL": 882,
+    "PL": 886,
     "PT": 98,
     "SE": 80,
     "SI": 59
   },
   "recordsByCountryRole": {
     "AT": {
-      "CPO": 1152,
+      "CPO": 1155,
       "EMSP": 1
     },
     "BE": {
@@ -40,8 +40,8 @@
       "EMSP": 85
     },
     "DE": {
-      "CPO": 1845,
-      "EMSP": 1542
+      "CPO": 1862,
+      "EMSP": 1550
     },
     "DK": {
       "CPO": 67,
@@ -56,11 +56,11 @@
       "EMSP": 21
     },
     "FR": {
-      "CPO": 619,
+      "CPO": 622,
       "EMSP": 156
     },
     "GB": {
-      "CPO": 117,
+      "CPO": 118,
       "EMSP": 107
     },
     "GR": {
@@ -75,7 +75,7 @@
       "EMSP": 1
     },
     "IE": {
-      "CPO": 58,
+      "CPO": 59,
       "EMSP": 50
     },
     "LT": {
@@ -94,8 +94,8 @@
       "EMSP": 197
     },
     "PL": {
-      "CPO": 755,
-      "EMSP": 127
+      "CPO": 758,
+      "EMSP": 128
     },
     "PT": {
       "CPO": 72,
@@ -111,39 +111,40 @@
     }
   },
   "recordsByRole": {
-    "CPO": 5963,
-    "EMSP": 2872
+    "CPO": 5991,
+    "EMSP": 2881
   },
   "recordsByStatus": {
-    "ACTIVE": 7920,
-    "INACTIVE": 601,
-    "RESERVED": 112,
-    "UNKNOWN": 202
+    "ACTIVE": 7953,
+    "INACTIVE": 606,
+    "RESERVED": 109,
+    "UNKNOWN": 204
   },
   "recordsByRegistry": {
-    "at-ladestellen": 1152,
+    "at-ladestellen": 1155,
     "benelux-idro": 1101,
     "ch-suisseenergie": 198,
-    "de-bdew": 3387,
+    "de-bdew": 3412,
     "dk-fstyr": 101,
     "es-ripree": 349,
     "fi-traficom": 51,
-    "fr-afirev": 775,
-    "gb-evroam": 294,
+    "fr-afirev": 778,
+    "gb-evroam": 296,
     "gr-electrokinisi": 144,
     "hr-croidro": 88,
     "hu-idro": 1,
     "ie-tii": 38,
     "lt-vialietuva": 14,
     "lv-lvceli": 19,
-    "pl-eipa": 886,
+    "pl-eipa": 890,
     "pt-mobie": 98,
     "se-energimyndigheten": 80,
     "si-nap": 59
   },
   "recordsByIssuingConfirmation": {
-    "CONFIRMED": 8382,
-    "NOT_FOUND": 452,
+    "CONFIRMED": 8413,
+    "NOT_FOUND": 454,
+    "SOURCE_UNAVAILABLE": 4,
     "UNSUPPORTED_ROLE": 1
   },
   "invalidRecordsByReason": {},
@@ -154,20 +155,21 @@
   },
   "outOfJurisdictionByRegistry": {
     "es-ripree": 1,
-    "gb-evroam": 46,
+    "gb-evroam": 47,
     "pl-eipa": 3,
     "se-energimyndigheten": 1
   },
   "outOfJurisdictionByCountry": {
     "AT": 1,
     "DK": 1,
-    "IE": 46,
+    "IE": 47,
     "LT": 1,
     "NL": 1,
     "SE": 1
   },
   "staleSources": [
+    "es-ripree",
     "pt-mobie"
   ],
-  "generatedAt": "2026-12-08T15:31:55.268Z"
+  "generatedAt": "2026-12-14T19:22:29.431Z"
 }

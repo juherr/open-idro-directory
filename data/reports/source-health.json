@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T15:31:57.385Z",
+  "generatedAt": "2026-12-14T19:22:31.541Z",
   "sources": [
     {
       "sourceId": "at-ladestellen",
@@ -161,7 +161,7 @@
       "authorityLevel": "SECONDARY",
       "observationType": "INFRASTRUCTURE_OBSERVATION",
       "assessment": null,
-      "observationCount": 24,
+      "observationCount": 26,
       "status": "current",
       "latestError": null,
       "rowIssues": []

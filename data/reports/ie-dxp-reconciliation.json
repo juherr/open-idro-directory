@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-08T15:31:57.385Z",
-  "retrievedAt": "2026-12-08T15:31:57.391Z",
+  "generatedAt": "2026-12-14T19:22:31.541Z",
+  "retrievedAt": "2026-12-14T19:22:31.549Z",
   "sourceId": "ie-tii-dxp",
   "sourceUrl": "https://dxp.tii.ie/ocpi/static",
   "registerSourceId": "ie-tii",
@@ -10,14 +10,37 @@
     "licenceUrl": "https://creativecommons.org/licenses/by/4.0/legalcode"
   },
   "counts": {
-    "IDRO_ID_CONFIRMED": 12,
+    "IDRO_ID_CONFIRMED": 13,
     "IDRO_ID_NOT_IN_REGISTER": 0,
     "ALTERNATIVE_ID_CORROBORATED": 2,
     "ALTERNATIVE_ID_UNDECLARED": 0,
-    "REGISTER_CPO_NOT_IN_DXP": 11,
-    "NAME_DIFFERS": 2
+    "REGISTER_CPO_NOT_IN_DXP": 10,
+    "NAME_DIFFERS": 3
   },
   "items": [
+    {
+      "idroId": "IE-911",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:911:CPO",
+      "dxp": {
+        "legalName": "Porsche Sales & Marketplace GmbH",
+        "tradingName": "Porsche Sales & Marketplace GmbH"
+      },
+      "register": {
+        "name": "Porsche",
+        "legalName": "Porsche Sales & Marketplace",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:911:CPO:IE-911"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [],
+      "note": null,
+      "category": "IDRO_ID_CONFIRMED"
+    },
     {
       "idroId": "IE-APG",
       "locationPartyId": null,
@@ -350,24 +373,6 @@
     },
     {
       "category": "REGISTER_CPO_NOT_IN_DXP",
-      "idroId": "IE-911",
-      "locationPartyId": null,
-      "registerKey": "ie-tii:IE:911:CPO",
-      "dxp": null,
-      "register": {
-        "name": "Porsche",
-        "legalName": "Porsche Sales & Marketplace",
-        "alternativePartyIds": []
-      },
-      "evidence": {
-        "dxpObservationKeys": [],
-        "registerObservationKey": null
-      },
-      "nameComparisons": [],
-      "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
-    },
-    {
-      "category": "REGISTER_CPO_NOT_IN_DXP",
       "idroId": "IE-CAR",
       "locationPartyId": null,
       "registerKey": "ie-tii:IE:CAR:CPO",
@@ -545,6 +550,37 @@
       },
       "nameComparisons": [],
       "note": "Informational: absence from the DXP is not deregistration. The DXP only publishes the CPOs that report infrastructure to it."
+    },
+    {
+      "idroId": "IE-911",
+      "locationPartyId": null,
+      "registerKey": "ie-tii:IE:911:CPO",
+      "dxp": {
+        "legalName": "Porsche Sales & Marketplace GmbH",
+        "tradingName": "Porsche Sales & Marketplace GmbH"
+      },
+      "register": {
+        "name": "Porsche",
+        "legalName": "Porsche Sales & Marketplace",
+        "alternativePartyIds": []
+      },
+      "evidence": {
+        "dxpObservationKeys": [
+          "ie-tii-dxp:EMI3_OPERATOR_ID:IE:911:CPO:IE-911"
+        ],
+        "registerObservationKey": null
+      },
+      "nameComparisons": [
+        {
+          "field": "tradingName",
+          "dxp": "Porsche Sales & Marketplace GmbH",
+          "register": "Porsche",
+          "normalizedDxp": "porsche sales marketplace",
+          "normalizedRegister": "porsche"
+        }
+      ],
+      "note": "Informational: names compared after normalizing case, punctuation and legal-form suffixes.",
+      "category": "NAME_DIFFERS"
     },
     {
       "idroId": "IE-BLK",

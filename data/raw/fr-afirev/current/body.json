@@ -246,7 +246,7 @@
       "amenageurName": "UNIVERDIS",
       "exploitantName": "ENERSTOCK",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRA02",
@@ -1313,6 +1313,14 @@
       "status": "INACTIVE"
     },
     {
+      "prefixId": "FRDSI",
+      "name": "DSI charge",
+      "amenageurName": "de Soissan Ingénierie",
+      "exploitantName": "de Soissan Ingénierie",
+      "type": "CHARGE",
+      "status": "AWAITING_PAYMENT"
+    },
+    {
       "prefixId": "FRDWD",
       "name": "Docuworld",
       "amenageurName": "",
@@ -2118,7 +2126,7 @@
       "amenageurName": "SAS",
       "exploitantName": "SAS",
       "type": "MOBILITY",
-      "status": "AWAITING_PAYMENT"
+      "status": "SUSPENDED"
     },
     {
       "prefixId": "FRGF1",
@@ -3257,6 +3265,14 @@
       "status": "AWAITING_PAYMENT"
     },
     {
+      "prefixId": "FROTM",
+      "name": "EV On The Move",
+      "amenageurName": "EG Retail (France) SAS",
+      "exploitantName": "EG Retail (France) SAS",
+      "type": "CHARGE",
+      "status": "ACTIVE"
+    },
+    {
       "prefixId": "FROWA",
       "name": "Oriway",
       "amenageurName": "ORIWAY",
@@ -3878,7 +3894,7 @@
       "amenageurName": "Syndicat Départemental d'Énergie de la Haute-Garonne (SDEHG)",
       "exploitantName": "Freshmile",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRS32",
@@ -4503,6 +4519,14 @@
       "exploitantName": "",
       "type": "CHARGE",
       "status": "SUSPENDED"
+    },
+    {
+      "prefixId": "FRSOW",
+      "name": "SO WATT - recharge publique Corse",
+      "amenageurName": "SO WATT",
+      "exploitantName": "SO WATT",
+      "type": "CHARGE",
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRSPI",
@@ -5646,7 +5670,7 @@
       "amenageurName": "ZEPHYRE",
       "exploitantName": "ZEPHYRE",
       "type": "MOBILITY",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRZMA",
@@ -5737,5 +5761,5 @@
       "status": "ACTIVE"
     }
   ],
-  "total": 717
+  "total": 720
 }

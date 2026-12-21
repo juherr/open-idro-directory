@@ -1214,15 +1214,15 @@
       "amenageurName": "TE46 TERRITOIRE D'ENERGIE LOT",
       "exploitantName": "SAS LOAD STATIONS",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRD65",
       "name": "SDE65",
-      "amenageurName": "TE46 TERRITOIRE D'ENERGIE LOT",
+      "amenageurName": "SYNDICAT DEPARTEMENTAL D'ENERGIE (SDE) des Hautes-Pyrénées",
       "exploitantName": "SAS LOAD STATIONS",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRDCS",
@@ -1574,7 +1574,7 @@
       "amenageurName": "ELEC'CONNECT",
       "exploitantName": "ELEC'CONNECT",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "SUSPENDED"
     },
     {
       "prefixId": "FRELS",
@@ -3161,6 +3161,14 @@
       "status": "ACTIVE"
     },
     {
+      "prefixId": "FRNBE",
+      "name": "Réseau public NOVABORNE",
+      "amenageurName": "NOVABORNE",
+      "exploitantName": "NOVABORNE",
+      "type": "CHARGE",
+      "status": "ACTIVE"
+    },
+    {
       "prefixId": "FRNDA",
       "name": "SDE2A",
       "amenageurName": "SAS LOAD STATIONS",
@@ -3414,7 +3422,7 @@
       "amenageurName": "DRIVECO",
       "exploitantName": "DRIVECO",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "SUSPENDED"
     },
     {
       "prefixId": "FRPL2",
@@ -3782,7 +3790,7 @@
       "amenageurName": "Territoire d'Énergie Bouches-du-Rhône (TE13)",
       "exploitantName": "SMEG DEVELOPPEMENT",
       "type": "CHARGE",
-      "status": "AWAITING_PAYMENT"
+      "status": "ACTIVE"
     },
     {
       "prefixId": "FRS14",
@@ -5081,6 +5089,14 @@
       "status": "ACTIVE"
     },
     {
+      "prefixId": "FRVXM",
+      "name": "Lumelec",
+      "amenageurName": "sas LUMELEC",
+      "exploitantName": "sas LUMELEC",
+      "type": "MOBILITY",
+      "status": "ACTIVE"
+    },
+    {
       "prefixId": "FRW10",
       "name": "WAAT",
       "amenageurName": "WAAT",
@@ -5761,5 +5777,5 @@
       "status": "ACTIVE"
     }
   ],
-  "total": 720
+  "total": 722
 }

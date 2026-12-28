@@ -3,8 +3,8 @@
   "contentType": "application/json; charset=utf-8",
   "finalUrl": "https://api.afirev.fr/public/prefixes",
   "httpStatus": 200,
-  "retrievedAt": "2026-12-14T19:21:31.429Z",
-  "etag": "W/\"19a6d-xgkjmrhalVYPto+H87h9F/n8ZWU\"",
+  "retrievedAt": "2026-12-28T11:35:35.307Z",
+  "etag": "W/\"19d1c-HoNKFGTf8rV0QrmFogi4F27+7Sc\"",
   "lastModified": null,
-  "checksum": "4b16c0d285f5887a8ec2f1beae629dc8d42bd25f7fae33beb0a5d2ee32801fc6"
+  "checksum": "6e7a0f2d4a94a8fbb869b11f0114ef41df6eb505091f78003cacd4dec635cab1"
 }
